@@ -239,4 +239,6 @@
     <string name="link_paused">em pausa. nenhum dispositivo alcança este e este não segue nenhum até você retomar.</string>
     <string name="link_activity">atividade</string>
     <string name="link_activity_none">nada ainda</string>
+    <string name="linux_documents_title">Linux</string>
+    <string name="linux_documents_home">pasta pessoal</string>
 </resources>

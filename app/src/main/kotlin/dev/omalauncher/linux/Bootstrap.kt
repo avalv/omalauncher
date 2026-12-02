@@ -215,6 +215,8 @@ class Bootstrap(
                 }
                 Log.e(TAG, "setup failed", e)
                 _state.value = LinuxState.Failed(stage, e.message ?: e.toString(), log.toList())
+            } finally {
+                LinuxDocumentsProvider.rootsChanged(context)
             }
         }
 
@@ -273,6 +275,7 @@ class Bootstrap(
                 cancelled = false
             }
             _state.value = LinuxState.NotInstalled
+            LinuxDocumentsProvider.rootsChanged(context)
         }
 
     private suspend fun setup() {

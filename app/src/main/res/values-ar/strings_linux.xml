@@ -308,4 +308,6 @@
     <string name="link_paused">متوقف مؤقتا. لا يصل أي جهاز إلى هذا الجهاز ولا يتبع هو أي جهاز حتى تستأنف.</string>
     <string name="link_activity">النشاط</string>
     <string name="link_activity_none">لا شيء بعد</string>
+    <string name="linux_documents_title">Linux</string>
+    <string name="linux_documents_home">المجلد الرئيسي</string>
 </resources>
