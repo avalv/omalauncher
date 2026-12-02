@@ -68,11 +68,25 @@ sealed class Setting<T>(
         takes: String,
     ): String = (value as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: throw IllegalArgumentException(takes)
 
+    class Choice(
+        key: String,
+        default: String,
+        val options: List<String>,
+        doc: String,
+    ) : Setting<String>(key, default, doc) {
+        override fun decode(value: Any): String {
+            val v = (value as? String)?.trim()?.lowercase()
+            require(v != null && v in options) { "takes ${options.joinToString(", ") { "\"$it\"" }}" }
+            return v
+        }
+    }
+
     class Color(
         key: String,
         doc: String,
         val noneAllowed: Boolean = false,
-    ) : Setting<String>(key, ColorSpec.THEME, doc) {
+        default: String = ColorSpec.THEME,
+    ) : Setting<String>(key, default, doc) {
         override fun decode(value: Any): String {
             val v = (value as? String)?.trim()?.lowercase()
             require(v != null && ColorSpec.isValid(v, noneAllowed)) {
@@ -195,6 +209,45 @@ class Style(
         val MONOCHROME_ICONS = Setting.Flag("icons.monochrome", false, "App icons as silhouettes in the accent color, as on Omarchy, rather than in their own colors.")
         val ICON_PACK = Setting.Name("icons.pack", "An installed icon pack's package name (Arcticons: \"com.donnnno.arcticons\") whose icons Android apps take; apps it doesn't cover keep their own. Unset: apps' own icons. Works with icons.monochrome.")
 
+        val FOLDER_OPEN =
+            Setting.Choice(
+                "folders.open",
+                FOLDER_CENTER,
+                listOf(FOLDER_CENTER, FOLDER_IN_PLACE),
+                "Where an open folder shows: \"center\" in the middle of home, \"in-place\" growing out of its icon.",
+            )
+        val FOLDER_DIM = Setting.Number("folders.dim", 0.6, 0.0..1.0, "How much home darkens behind an open folder: 0 not at all, 1 black.")
+        val FOLDER_BACKGROUND = Setting.Color("folders.background", "The open folder's fill: \"theme\" is the theme's background.")
+        val FOLDER_OPACITY = Setting.Number("folders.opacity", 1.0, 0.0..1.0, "How much the open folder covers what's behind it: 0 clear, 1 solid.")
+        val FOLDER_FROST = Setting.Flag("folders.frost", false, "The wallpaper behind the open folder blurred, like frosted glass, under folders.opacity's tint.")
+        val FOLDER_BORDER = Setting.Color("folders.border", "The open folder's outline: \"theme\" is the theme's border color, \"none\" draws none.", noneAllowed = true, default = "accent")
+        val FOLDER_BORDER_WIDTH = Setting.Number("folders.border-width", 2.0, 0.0..8.0, "How thick the open folder's outline is, in dp. 0 draws none.")
+        val FOLDER_COLUMNS = Setting.Count("folders.columns", 0, 0..8, "How many columns an open folder has; 0 picks from how many apps it holds.")
+        val FOLDER_LABELS =
+            Setting.Choice(
+                "folders.labels",
+                FOLDER_AUTO,
+                listOf(FOLDER_AUTO, FOLDER_SHOWN, FOLDER_HIDDEN),
+                "App names in an open folder: \"auto\" where there's room, as on home, \"shown\" always, \"hidden\" never.",
+            )
+        val FOLDER_APP_TILES =
+            Setting.Choice(
+                "folders.app-tiles",
+                FOLDER_AS_HOME,
+                listOf(FOLDER_AS_HOME, FOLDER_BOXED, FOLDER_BARE),
+                "Apps in an open folder: \"home\" as home.app-tiles draws them, \"boxed\" in a tile, \"bare\" as icons alone.",
+            )
+        val FOLDERS = listOf(FOLDER_OPEN, FOLDER_DIM, FOLDER_BACKGROUND, FOLDER_OPACITY, FOLDER_FROST, FOLDER_BORDER, FOLDER_BORDER_WIDTH, FOLDER_COLUMNS, FOLDER_LABELS, FOLDER_APP_TILES)
+
+        const val FOLDER_CENTER = "center"
+        const val FOLDER_IN_PLACE = "in-place"
+        const val FOLDER_AUTO = "auto"
+        const val FOLDER_SHOWN = "shown"
+        const val FOLDER_HIDDEN = "hidden"
+        const val FOLDER_AS_HOME = "home"
+        const val FOLDER_BOXED = "boxed"
+        const val FOLDER_BARE = "bare"
+
         val CORNER_SCALE = Setting.Number("corners.scale", 0.0, 0.0..2.0, "Multiplies every frame's corner radius: 0 square (Omarchy), 0.5 soft, 1 round like stock Android.")
 
         val STATUS_BAR = Bar("status-bar", "Android's status bar at the top of home")
@@ -268,7 +321,7 @@ object StyleFile {
     val ALL: List<Setting<*>> =
         with(Style) {
             listOf(THEME, BACKGROUND, FONT, APP_TILES, RECENT_APPS, EMPTY_PAGE_LEFT, EMPTY_PAGE_RIGHT, HOME_PAGE, COLUMNS, FORCE_SINGLE_PAGE, COVER_SCREEN, UNFOLDED_LAYOUT, UNFOLDED_COLUMNS, GAPS_IN, GAPS_OUT, TILE_OPACITY, TILE_FROST, TILE_BORDER_WIDTH, TILE_BORDER, TILE_BORDER_FOCUSED) +
-                listOf(SCREEN_GAPS_OUT, SCREEN_BORDER_WIDTH, KEYBAR_GAPS_OUT, KEYBAR_BORDER_WIDTH, MONOCHROME_ICONS, ICON_PACK, CORNER_SCALE) +
+                listOf(SCREEN_GAPS_OUT, SCREEN_BORDER_WIDTH, KEYBAR_GAPS_OUT, KEYBAR_BORDER_WIDTH, MONOCHROME_ICONS, ICON_PACK) + FOLDERS + listOf(CORNER_SCALE) +
                 listOf(STATUS_BAR_SHOWN) + STATUS_BAR.all + NAVIGATION_BAR.all + listOf(TERMINAL_BUILT_IN, TERMINAL_FONT, TERMINAL_TEXT, TERMINAL_SUGGESTIONS, KEYBOARD_BUTTON, SWIPE_UP, SWIPE_DOWN)
         }
 

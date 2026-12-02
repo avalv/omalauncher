@@ -30,6 +30,15 @@
     <string name="style_empty_page_left">صفحه خالی چپ</string>
     <string name="style_empty_page_right">صفحه خالی راست</string>
     <string name="style_columns">ستون‌ها</string>
+    <string name="style_folders">پوشه‌ها</string>
+    <string name="style_folders_open">باز شدن</string>
+    <string name="style_folders_center">در وسط</string>
+    <string name="style_folders_in_place">از نماد خودش</string>
+    <string name="style_folders_dim">صفحه اصلی پشت آن</string>
+    <string name="style_folders_labels">نام برنامه‌ها</string>
+    <string name="style_folders_auto">خودکار</string>
+    <string name="style_folders_apps">برنامه‌ها</string>
+    <string name="style_folders_as_home">مثل صفحه اصلی</string>
     <!-- Whether home is one page, or as many as its apps take. -->
     <string name="style_pages">صفحه‌ها</string>
     <string name="style_pages_one">یکی</string>

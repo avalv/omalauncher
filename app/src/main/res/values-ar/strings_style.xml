@@ -30,6 +30,15 @@
     <string name="style_empty_page_left">صفحة فارغة يسارا</string>
     <string name="style_empty_page_right">صفحة فارغة يمينا</string>
     <string name="style_columns">الأعمدة</string>
+    <string name="style_folders">المجلدات</string>
+    <string name="style_folders_open">يفتح</string>
+    <string name="style_folders_center">في المنتصف</string>
+    <string name="style_folders_in_place">من أيقونته</string>
+    <string name="style_folders_dim">الشاشة الرئيسية خلفه</string>
+    <string name="style_folders_labels">أسماء التطبيقات</string>
+    <string name="style_folders_auto">تلقائي</string>
+    <string name="style_folders_apps">التطبيقات</string>
+    <string name="style_folders_as_home">كما في الرئيسية</string>
     <!-- Whether home is one page, or as many as its apps take. -->
     <string name="style_pages">الصفحات</string>
     <string name="style_pages_one">واحدة</string>

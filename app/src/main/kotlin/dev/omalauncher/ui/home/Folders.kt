@@ -1,5 +1,16 @@
 package dev.omalauncher.ui.home
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import dev.omalauncher.theme.Style
+import dev.omalauncher.widgets.HomeFile
+import dev.omalauncher.widgets.render.frost
 import androidx.compose.animation.core.animateIntOffsetAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -79,7 +90,7 @@ fun FolderTile(
     onTap: () -> Unit,
     dot: Boolean = false,
 ) {
-    val spoken = folder.name?.let { stringResource(R.string.home_folder_named, it) } ?: stringResource(R.string.home_folder)
+    val spoken = HomeFile.shownName(folder.name)?.let { stringResource(R.string.home_folder_named, it) } ?: stringResource(R.string.home_folder)
     BoxWithConstraints(
         modifier
             .tileFrame(focused)
@@ -107,7 +118,7 @@ fun FolderTile(
                     }
                 }
             }
-            if (showLabel) TileLabel(folder.name.orEmpty())
+            if (showLabel) TileLabel(HomeFile.shownName(folder.name).orEmpty())
         }
     }
 }
@@ -133,8 +144,10 @@ internal class FolderGeometry(
     gap: Int,
     count: Int,
     density: Density,
+    columns: Int = 0,
+    val anchor: IntRect? = null,
 ) {
-    val cols = ceil(sqrt(count.toFloat())).toInt().coerceIn(2, 4)
+    val cols = if (columns > 0) columns.coerceAtMost(count.coerceAtLeast(1)) else ceil(sqrt(count.toFloat())).toInt().coerceIn(2, 4)
     private val rows = ((count + cols - 1) / cols).coerceAtLeast(1)
     private val pad = with(density) { 16.dp.roundToPx() }
     private val margin = with(density) { 16.dp.roundToPx() }
@@ -153,10 +166,15 @@ internal class FolderGeometry(
         run {
             val pw = (cols * w).roundToInt() + 2 * pad
             val ph = (rows * h).roundToInt() + 2 * pad + head
-            val left = (width - pw) / 2
-            val top = (height - ph) / 2
+            val left = anchor?.let { clamp(it.center.x - pw / 2, width - pw) } ?: ((width - pw) / 2)
+            val top = anchor?.let { clamp(it.center.y - ph / 2, height - ph) } ?: ((height - ph) / 2)
             IntRect(left, top, left + pw, top + ph)
         }
+
+    private fun clamp(
+        at: Int,
+        last: Int,
+    ) = if (last <= 2 * margin) last / 2 else at.coerceIn(margin, last - margin)
 
     val header: IntRect get() = IntRect(panel.left, panel.top, panel.right, panel.top + pad + head)
 
@@ -181,13 +199,32 @@ internal fun FolderPanel(
     onNamed: () -> Unit = {},
 ) {
     val density = LocalDensity.current
-    Box(Modifier.fillMaxSize().zIndex(4f).background(Palette.overlay.copy(alpha = 0.6f)).holdsKeys()) {
+    val anchor = geometry.anchor
+    val grow = remember(folder.key) { Animatable(if (anchor == null) 1f else 0f) }
+    LaunchedEffect(folder.key) { grow.animateTo(1f, spring(stiffness = Spring.StiffnessMediumLow)) }
+    val dim = Palette.overlay
+    Box(
+        Modifier
+            .fillMaxSize()
+            .zIndex(4f)
+            .drawBehind { drawRect(dim.copy(alpha = LauncherStyle.folderDim * grow.value.coerceIn(0f, 1f))) }
+            .holdsKeys()
+            .graphicsLayer {
+                if (anchor == null || size.width <= 0f || size.height <= 0f) return@graphicsLayer
+                val g = grow.value
+                scaleX = 0.3f + 0.7f * g
+                scaleY = 0.3f + 0.7f * g
+                alpha = g.coerceIn(0f, 1f)
+                transformOrigin = TransformOrigin(anchor.center.x / size.width, anchor.center.y / size.height)
+            },
+    ) {
         val p = geometry.panel
         Box(
             Modifier
                 .offset { IntOffset(p.left, p.top) }
                 .size(with(density) { p.width.toDp() }, with(density) { p.height.toDp() })
-                .frame(2.dp, Palette.accent, Palette.background, radius = 20.dp),
+                .frost(if (LauncherStyle.folderFrost) Style.TILE_FROST_DP else 0.0) { 20f * LauncherStyle.cornerScale }
+                .frame(LauncherStyle.folderBorderWidth, LauncherStyle.folderBorder ?: Color.Transparent, LauncherStyle.folderFill, radius = 20.dp),
         )
         val hd = geometry.header
         Box(
@@ -227,13 +264,14 @@ internal fun FolderPanel(
                 )
             } else {
                 BasicText(
-                    folder.name ?: stringResource(R.string.home_folder_tap_to_name),
+                    folder.name?.let { HomeFile.shownName(it).orEmpty() } ?: stringResource(R.string.home_folder_tap_to_name),
                     style = if (folder.name == null) style.copy(color = Palette.muted) else style,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
+        CompositionLocalProvider(LocalTileLabels provides LauncherStyle.folderLabels, LocalBareIcons provides LauncherStyle.folderBareIcons) {
         folder.apps.forEachIndexed { i, app ->
             if (app.key == carried) return@forEachIndexed
             val r = geometry.app(i)
@@ -247,6 +285,7 @@ internal fun FolderPanel(
                     app.key == selected,
                 )
             }
+        }
         }
         val sel = folder.apps.indexOfFirst { it.key == selected }
         if (sel >= 0) {

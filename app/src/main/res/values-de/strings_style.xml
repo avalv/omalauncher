@@ -26,6 +26,15 @@
     <string name="style_empty_page_left">leere seite links</string>
     <string name="style_empty_page_right">leere seite rechts</string>
     <string name="style_columns">spalten</string>
+    <string name="style_folders">ordner</string>
+    <string name="style_folders_open">öffnet</string>
+    <string name="style_folders_center">in der mitte</string>
+    <string name="style_folders_in_place">aus seinem symbol</string>
+    <string name="style_folders_dim">startbildschirm dahinter</string>
+    <string name="style_folders_labels">app-namen</string>
+    <string name="style_folders_auto">automatisch</string>
+    <string name="style_folders_apps">apps</string>
+    <string name="style_folders_as_home">wie auf dem startbildschirm</string>
     <string name="style_pages">seiten</string>
     <string name="style_pages_one">eine</string>
     <string name="style_pages_auto">auto</string>

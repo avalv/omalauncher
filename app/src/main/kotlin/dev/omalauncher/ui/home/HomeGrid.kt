@@ -359,6 +359,17 @@ internal fun HomeGrid(
             shown: List<Int>,
         ) = if (key == null) -1 else shown.indexOfFirst { page -> itemsOn(page).any { it.key == key } }
 
+        fun folderAnchor(
+            folder: Folder,
+            shown: List<Int>,
+            g: Grid,
+        ): IntRect? {
+            if (!LauncherStyle.folderInPlace) return null
+            val side = sideOf(folder.key, shown).takeIf { it >= 0 } ?: return null
+            val (item, cell) = placedOn(shown[side], g).firstOrNull { it.first.key == folder.key } ?: return null
+            return g.screen(g.rect(item, cell), side)
+        }
+
         Box(
             Modifier
                 .fillMaxSize()
@@ -529,7 +540,7 @@ internal fun HomeGrid(
                         val open = folderPage?.let { p -> itemsOn(p).firstOrNull { it.key == arrange.folder } as? Folder }
                         if (open == null) arrange.folder = null
                         if (open != null && folderPage != null) {
-                            val fg = FolderGeometry(size.width, g.height, g.cellW, g.cellH, g.gap, open.apps.size, this)
+                            val fg = FolderGeometry(size.width, g.height, g.cellW, g.cellH, g.gap, open.apps.size, this, LauncherStyle.folderColumns, folderAnchor(open, shown, g))
                             val hit = open.apps.indices.firstOrNull { fg.app(it).has(start) }
                             if (open.apps.any { it.key == sel }) {
                                 if (arrange.bar?.has(start) == true) return@awaitEachGesture
@@ -658,7 +669,7 @@ internal fun HomeGrid(
 
             val openFolder = arrange.folder?.let { key -> pagesAt(pager.currentPage, slots).firstNotNullOfOrNull { p -> itemsOn(p).firstOrNull { it.key == key } as? Folder } }
             if (openFolder != null) {
-                val fg = FolderGeometry(width * per, grid.height, grid.cellW, grid.cellH, gap, openFolder.apps.size, density)
+                val fg = FolderGeometry(width * per, grid.height, grid.cellW, grid.cellH, gap, openFolder.apps.size, density, LauncherStyle.folderColumns, folderAnchor(openFolder, pagesAt(pager.currentPage, slots), grid))
                 FolderPanel(
                     openFolder,
                     fg,

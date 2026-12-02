@@ -26,6 +26,15 @@
     <string name="style_empty_page_left">page vide à gauche</string>
     <string name="style_empty_page_right">page vide à droite</string>
     <string name="style_columns">colonnes</string>
+    <string name="style_folders">dossiers</string>
+    <string name="style_folders_open">s’ouvre</string>
+    <string name="style_folders_center">au milieu</string>
+    <string name="style_folders_in_place">depuis son icône</string>
+    <string name="style_folders_dim">accueil derrière</string>
+    <string name="style_folders_labels">noms des applis</string>
+    <string name="style_folders_auto">auto</string>
+    <string name="style_folders_apps">applis</string>
+    <string name="style_folders_as_home">comme sur l’accueil</string>
     <string name="style_pages">pages</string>
     <string name="style_pages_one">une</string>
     <string name="style_pages_auto">auto</string>

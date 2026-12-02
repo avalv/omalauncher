@@ -151,6 +151,42 @@ object LauncherStyle {
         return color(style[bar.background], Palette.background).copy(alpha = style[bar.opacity].toFloat())
     }
 
+    val folderInPlace get() = style[Style.FOLDER_OPEN] == Style.FOLDER_IN_PLACE
+
+    val folderDim get() = style[Style.FOLDER_DIM].toFloat()
+
+    val folderFill: Color get() = color(style[Style.FOLDER_BACKGROUND], Palette.background).copy(alpha = style[Style.FOLDER_OPACITY].toFloat())
+
+    val folderBorder: Color?
+        get() =
+            when (val spec = style[Style.FOLDER_BORDER]) {
+                ColorSpec.NONE -> null
+                ColorSpec.THEME -> Palette.border
+                else -> color(spec, Palette.accent)
+            }
+
+    val folderBorderWidth: Dp get() = if (folderBorder == null) 0.dp else style[Style.FOLDER_BORDER_WIDTH].toFloat().dp
+
+    val folderFrost get() = style[Style.FOLDER_FROST]
+
+    val folderColumns get() = style[Style.FOLDER_COLUMNS]
+
+    val folderLabels: Boolean?
+        get() =
+            when (style[Style.FOLDER_LABELS]) {
+                Style.FOLDER_SHOWN -> true
+                Style.FOLDER_HIDDEN -> false
+                else -> null
+            }
+
+    val folderBareIcons: Boolean
+        get() =
+            when (style[Style.FOLDER_APP_TILES]) {
+                Style.FOLDER_BOXED -> false
+                Style.FOLDER_BARE -> true
+                else -> bareAppIcons
+            }
+
     fun barLineWidth(bar: Style.Bar): Dp = style[bar.borderWidth].toFloat().dp
 
     fun barLine(bar: Style.Bar): Color? =
