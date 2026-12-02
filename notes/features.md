@@ -26,6 +26,20 @@
   одновременно значением и таблицей.
 - Проверить на Xiaomi 17 Ultra: что открывает `quick-settings` на HyperOS.
 
+## Вид папок — `feature/folders-look`
+- Раздел `[folders]` в style.toml и «папки» в style на телефоне. По умолчанию — как у автора.
+- `open` center|in-place, `dim`, `background`, `opacity`, `frost`, `border` (none), `border-width`,
+  `columns` (0 — по числу приложений), `labels` auto|shown|hidden, `app-tiles` home|boxed|bare.
+- Вид как в Nova: open = "in-place", dim ≈ 0.2, opacity ≈ 0.5, frost = true, border = "none",
+  app-tiles = "bare", labels по вкусу.
+- Имя только из пробелов/невидимых символов = папка без названия: ни заголовка, ни подсказки,
+  ни подписи. Раньше пробелы обрезались и имя пропадало.
+- Расширяется новыми значениями `open`/ключами раздела, без новых флажков.
+
+## Док (#387) — не делаем
+Пользуемся в основном Chrome; док кажется устаревшим. Если понадобится — OWL-виджет или strip.owl
+с `persist` (без Linux), а не вариант из #387.
+
 ## Символы ⏵⏵ в терминале — `fix/terminal-symbols`
 - Claude Code рисует режим символом U+23F5, в шрифтах Linux его нет → квадраты. Лаунчер теперь кладёт
   свой Noto Sans Symbols 2 (подмножество) в `/usr/local/share/fonts/omalauncher/` (ManagedFiles, Owned).
