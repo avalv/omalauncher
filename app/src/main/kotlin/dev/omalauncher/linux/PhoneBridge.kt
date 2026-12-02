@@ -135,7 +135,7 @@ class PhoneBridge(
             try {
                 when (args[0]) {
                     "location" -> location()
-                    "calendar" -> if (allow("calendar", CALENDAR_RATE_MS)) calendar(args.getOrNull(1)) else rateLimited("calendar")
+                    "calendar" -> calendar(args.getOrNull(1))
                     "battery" -> battery()
                     "share" -> share(args.drop(1).filter { it.isNotEmpty() })
                     "version" -> Answer.Ok(Obj(mapOf("version" to Str(BuildConfig.VERSION_NAME), "versionCode" to Num(BuildConfig.VERSION_CODE.toDouble()), "commands" to Lst(COMMANDS.map(::Str)))))
@@ -165,8 +165,6 @@ class PhoneBridge(
         key: String,
         minMs: Long,
     ): Boolean = allowedCall(lastCall, key, minMs, SystemClock.elapsedRealtime())
-
-    private fun rateLimited(command: String) = Answer.Denied("too many '$command' requests; wait a moment and ask again")
 
     private fun record(
         command: String,
@@ -206,8 +204,16 @@ class PhoneBridge(
     }
 
     private suspend fun calendar(days: String?): Answer {
+        if (!visible()) return Answer.Denied(NOT_IN_FRONT)
         val n = if (days.isNullOrEmpty()) DAYS else days.toIntOrNull()?.takeIf { it in 1..MAX_DAYS } ?: return Answer.Usage("days: 1 to $MAX_DAYS")
-        val events = calendar.read(n, MAX_EVENTS) ?: return Answer.Denied(NOT_ALLOWED.format("calendar"))
+        val before = lastCall["calendar"]
+        if (!allow("calendar", CALENDAR_EVERY_MS)) return Answer.Denied(TOO_SOON.format("calendar", CALENDAR_EVERY_MS / 1000))
+        val events =
+            calendar.read(n, MAX_EVENTS) ?: run {
+                if (before == null) lastCall.remove("calendar") else lastCall["calendar"] = before
+                return Answer.Denied(NOT_ALLOWED.format("calendar"))
+            }
+        if (!visible()) return Answer.Denied(NOT_IN_FRONT)
         return Answer.Ok(Lst(events))
     }
 
@@ -379,6 +385,7 @@ class PhoneBridge(
         const val NO_NOTIFICATIONS = "the launcher may not post notifications; turn them on in its settings (permissions), or the \"agents and scripts\" ones in Android's"
         const val NOT_ALLOWED = "the launcher isn't allowed the %s; a widget that shows it asks, or Android's settings for the app"
         const val NOT_IN_FRONT = "the launcher isn't on screen, so no widget could be showing this; bring it to the front and ask again"
+        const val TOO_SOON = "the %s was just read; wait at least %d seconds and ask again"
         const val LOCATION_MS = 10_000L
         const val LOCATION_EVERY_MS = 5_000L
         const val AIRPODS_MS = 12_000L
@@ -388,7 +395,7 @@ class PhoneBridge(
         const val DAYS = 14
         const val MAX_DAYS = 366
         const val MAX_EVENTS = 1000
-        const val CALENDAR_RATE_MS = 2_000L
+        const val CALENDAR_EVERY_MS = 60_000L
         const val MAX_ACTIVITY = 50
         val CONTROLS = Aap.MODES + listOf("next", "conversation", "oneBud", "earDetection", "adaptiveLevel")
 
