@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -201,7 +200,6 @@ private fun DesktopScreen(
     LaunchedEffect(handlers) { runtime.widgets.appHandlers = handlers }
 
     val drawer = runtime.upPanel(state)
-    LaunchedEffect(state) { snapshotFlow { state.drawer.value > 0f }.collect { if (!it) state.upPanel = null } }
     val shownPanels by remember(state, drawer) {
         derivedStateOf { setOfNotNull(drawer?.takeIf { state.drawer.value > 0f }, state.pulled?.takeIf { state.pull.value > 0f }) }
     }

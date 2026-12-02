@@ -155,7 +155,7 @@
     <string name="gestures_zone_left">左の3分の1</string>
     <string name="gestures_zone_center">中央の3分の1</string>
     <string name="gestures_zone_right">右の3分の1</string>
-    <string name="gestures_zone_same">画面全体と同じ</string>
+    <string name="gestures_zone_same">ほかと同じ</string>
     <string name="gestures_has_errors">%1$s（エラーあり）</string>
     <string name="gestures_missing">%1$s（ファイルなし）</string>
     <string name="gestures_edit">編集</string>

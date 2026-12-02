@@ -155,7 +155,7 @@
     <string name="gestures_zone_left">sepertiga kiri</string>
     <string name="gestures_zone_center">sepertiga tengah</string>
     <string name="gestures_zone_right">sepertiga kanan</string>
-    <string name="gestures_zone_same">sama seperti seluruh layar</string>
+    <string name="gestures_zone_same">sama seperti di tempat lain</string>
     <string name="gestures_has_errors">%1$s (ada error)</string>
     <string name="gestures_missing">%1$s (hilang)</string>
     <string name="gestures_edit">edit</string>

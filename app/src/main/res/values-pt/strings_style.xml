@@ -159,7 +159,7 @@
     <string name="gestures_zone_left">terço esquerdo</string>
     <string name="gestures_zone_center">terço central</string>
     <string name="gestures_zone_right">terço direito</string>
-    <string name="gestures_zone_same">como a tela inteira</string>
+    <string name="gestures_zone_same">igual a todo o resto</string>
     <string name="gestures_has_errors">%1$s (tem erros)</string>
     <string name="gestures_missing">%1$s (ausente)</string>
     <string name="gestures_edit">editar</string>

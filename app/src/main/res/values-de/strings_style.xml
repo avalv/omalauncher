@@ -157,7 +157,7 @@
     <string name="gestures_zone_left">linkes drittel</string>
     <string name="gestures_zone_center">mittleres drittel</string>
     <string name="gestures_zone_right">rechtes drittel</string>
-    <string name="gestures_zone_same">wie der ganze bildschirm</string>
+    <string name="gestures_zone_same">wie überall</string>
     <string name="gestures_has_errors">%1$s (hat fehler)</string>
     <string name="gestures_missing">%1$s (fehlt)</string>
     <string name="gestures_edit">bearbeiten</string>

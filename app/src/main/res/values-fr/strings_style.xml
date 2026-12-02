@@ -159,7 +159,7 @@
     <string name="gestures_zone_left">tiers gauche</string>
     <string name="gestures_zone_center">tiers central</string>
     <string name="gestures_zone_right">tiers droit</string>
-    <string name="gestures_zone_same">comme tout l’écran</string>
+    <string name="gestures_zone_same">comme partout</string>
     <string name="gestures_has_errors">%1$s (a des erreurs)</string>
     <string name="gestures_missing">%1$s (manquant)</string>
     <string name="gestures_edit">modifier</string>

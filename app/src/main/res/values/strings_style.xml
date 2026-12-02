@@ -184,13 +184,19 @@
     <string name="gestures_swipe_down">swipe down</string>
     <!-- What a swipe opens when it opens no panel. -->
     <string name="gestures_nothing">nothing</string>
+    <!-- What a swipe opens: Android's notification shade. -->
     <string name="gestures_notifications">notifications</string>
+    <!-- What a swipe opens: Android's quick settings panel. -->
     <string name="gestures_quick_settings">quick settings</string>
+    <!-- Opens settings for swipes on the left, center and right thirds of home separately. -->
     <string name="gestures_zones">by zone: left, center, right</string>
+    <!-- The left third of the screen's width, in every language. -->
     <string name="gestures_zone_left">left third</string>
     <string name="gestures_zone_center">center third</string>
+    <!-- The right third of the screen's width, in every language. -->
     <string name="gestures_zone_right">right third</string>
-    <string name="gestures_zone_same">as the whole screen</string>
+    <!-- A third that does what the swipe does on the rest of home. -->
+    <string name="gestures_zone_same">same as everywhere</string>
     <!-- %1$s is a panel's name. -->
     <string name="gestures_has_errors">%1$s (has errors)</string>
     <!-- %1$s is the file name of a panel that is gone. -->

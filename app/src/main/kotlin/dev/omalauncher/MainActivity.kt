@@ -32,6 +32,7 @@ import dev.omalauncher.ui.keyPressed
 import dev.omalauncher.ui.keysFocused
 import dev.omalauncher.ui.keysStartAgain
 import dev.omalauncher.ui.movesFocus
+import dev.omalauncher.ui.home.Gestures
 import dev.omalauncher.ui.home.panelOf
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.SystemBarsEffect
@@ -205,7 +206,9 @@ class MainActivity : ComponentActivity() {
             KeyEvent.KEYCODE_DPAD_DOWN ->
                 if (state.pulled != null) {
                     state.closePull()
-                } else if (!runtime.gestures.openSystem(runtime.gestures.swipeDown)) {
+                } else if (Gestures.isSystem(runtime.gestures.swipeDown)) {
+                    runtime.gestures.openSystem(runtime.gestures.swipeDown)
+                } else {
                     state.openPull(runtime.panelOf(runtime.gestures.swipeDown) ?: return false)
                 }
             KeyEvent.KEYCODE_A -> state.promptRequest = PromptRequest.Type

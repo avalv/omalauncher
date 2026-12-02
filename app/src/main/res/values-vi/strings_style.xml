@@ -185,7 +185,7 @@
     <string name="gestures_zone_left">một phần ba bên trái</string>
     <string name="gestures_zone_center">một phần ba ở giữa</string>
     <string name="gestures_zone_right">một phần ba bên phải</string>
-    <string name="gestures_zone_same">như toàn màn hình</string>
+    <string name="gestures_zone_same">giống mọi chỗ khác</string>
     <!-- %1$s is a panel's name. -->
     <string name="gestures_has_errors">%1$s (có lỗi)</string>
     <!-- %1$s is the file name of a panel that is gone. -->

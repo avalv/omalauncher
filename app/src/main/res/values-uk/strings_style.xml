@@ -161,7 +161,7 @@
     <string name="gestures_zone_left">ліва третина</string>
     <string name="gestures_zone_center">центральна третина</string>
     <string name="gestures_zone_right">права третина</string>
-    <string name="gestures_zone_same">як на всьому екрані</string>
+    <string name="gestures_zone_same">як усюди</string>
     <string name="gestures_has_errors">%1$s (з помилками)</string>
     <string name="gestures_missing">%1$s (немає файлу)</string>
     <string name="gestures_edit">змінити</string>

@@ -195,7 +195,7 @@
     <string name="gestures_zone_left">الثلث الأيسر</string>
     <string name="gestures_zone_center">الثلث الأوسط</string>
     <string name="gestures_zone_right">الثلث الأيمن</string>
-    <string name="gestures_zone_same">مثل الشاشة كلها</string>
+    <string name="gestures_zone_same">مثل باقي الشاشة</string>
     <!-- %1$s is a panel's name. -->
     <string name="gestures_has_errors">⁨%1$s⁩ (توجد أخطاء)</string>
     <!-- %1$s is the file name of a panel that is gone. -->

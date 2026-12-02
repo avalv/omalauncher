@@ -148,6 +148,12 @@ class Style(
 
     fun <T : Any> common(settings: List<Setting<T>>): T? = settings.map { this[it] }.distinct().singleOrNull()
 
+    fun swipe(
+        whole: Setting.Text,
+        zones: Map<SwipeZone, Setting.Name>,
+        zone: SwipeZone,
+    ) = this[zones.getValue(zone)] ?: this[whole]
+
     override fun equals(other: Any?) = other is Style && StyleFile.ALL.all { this[it] == other[it] }
 
     override fun hashCode() = StyleFile.ALL.map { this[it] }.hashCode()
@@ -301,8 +307,8 @@ class Style(
                 "none",
                 "What swiping down on home opens: \"none\" nothing, \"notifications\" Android's notification shade, \"quick-settings\" its quick settings, or a panel's file name in ~/.config/omalauncher/widgets (\"my-panel.owl\"); one that's gone or doesn't compile opens nothing.",
             )
-        val SWIPE_UP_ZONES = SwipeZone.entries.map { zone("swipe-up", it) }
-        val SWIPE_DOWN_ZONES = SwipeZone.entries.map { zone("swipe-down", it) }
+        val SWIPE_UP_ZONES = SwipeZone.entries.associateWith { zone("swipe-up", it) }
+        val SWIPE_DOWN_ZONES = SwipeZone.entries.associateWith { zone("swipe-down", it) }
 
         private fun zone(
             swipe: String,
@@ -347,7 +353,7 @@ object StyleFile {
         with(Style) {
             listOf(THEME, BACKGROUND, FONT, APP_TILES, RECENT_APPS, PROMPT_BAR, EMPTY_PAGE_LEFT, EMPTY_PAGE_RIGHT, HOME_PAGE, COLUMNS, SUBGRID, FORCE_SINGLE_PAGE, COVER_SCREEN, UNFOLDED_LAYOUT, UNFOLDED_COLUMNS, GAPS_IN, GAPS_OUT, TILE_OPACITY, TILE_FROST, TILE_BORDER_WIDTH, TILE_BORDER, TILE_BORDER_FOCUSED) +
                 listOf(SCREEN_GAPS_OUT, SCREEN_BORDER_WIDTH, KEYBAR_GAPS_OUT, KEYBAR_BORDER_WIDTH, MONOCHROME_ICONS, ICON_PACK) + FOLDERS + listOf(CORNER_SCALE) +
-                listOf(STATUS_BAR_SHOWN) + STATUS_BAR.all + NAVIGATION_BAR.all + listOf(TERMINAL_BUILT_IN, TERMINAL_FONT, TERMINAL_TEXT, TERMINAL_SUGGESTIONS, KEYBOARD_BUTTON, SWIPE_UP, SWIPE_DOWN) + SWIPE_UP_ZONES + SWIPE_DOWN_ZONES
+                listOf(STATUS_BAR_SHOWN) + STATUS_BAR.all + NAVIGATION_BAR.all + listOf(TERMINAL_BUILT_IN, TERMINAL_FONT, TERMINAL_TEXT, TERMINAL_SUGGESTIONS, KEYBOARD_BUTTON, SWIPE_UP, SWIPE_DOWN) + SWIPE_UP_ZONES.values + SWIPE_DOWN_ZONES.values
         }
 
     private val byKey = ALL.associateBy { it.key }
