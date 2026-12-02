@@ -1,5 +1,6 @@
 package dev.omalauncher.linux
 
+import android.Manifest
 import android.content.Context
 import android.os.FileObserver
 import android.os.SystemClock
@@ -18,6 +19,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.PowerManager
 import androidx.core.content.FileProvider
+import dev.omalauncher.system.hasPermission
 import dev.omalauncher.system.postLinuxNotification
 import dev.omalauncher.upgrade.Managed
 import dev.omalauncher.upgrade.Policy
@@ -73,6 +75,7 @@ class PhoneBridge(
     private val context: Context,
     private val proot: Proot,
     private val location: PhoneLocation,
+    private val visible: () -> Boolean,
     private val calendar: PhoneCalendar,
     private val airpods: () -> AirPods,
     private val folders: PhoneFolders,
@@ -131,7 +134,7 @@ class PhoneBridge(
         val reply =
             try {
                 when (args[0]) {
-                    "location" -> if (allow("location", LOCATION_RATE_MS)) location() else rateLimited("location")
+                    "location" -> location()
                     "calendar" -> if (allow("calendar", CALENDAR_RATE_MS)) calendar(args.getOrNull(1)) else rateLimited("calendar")
                     "battery" -> battery()
                     "share" -> share(args.drop(1).filter { it.isNotEmpty() })
@@ -179,14 +182,27 @@ class PhoneBridge(
         activity.update { (it + Entry(System.currentTimeMillis(), command, result)).takeLast(MAX_ACTIVITY) }
     }
 
+    private var lastLocation: Answer? = null
+    private var lastLocationAt = 0L
+
     private suspend fun location(): Answer {
+        if (!visible()) return Answer.Denied(NOT_IN_FRONT)
+        val now = SystemClock.elapsedRealtime()
+        lastLocation?.let {
+            if (now - lastLocationAt < LOCATION_EVERY_MS && (it !is Answer.Ok || context.hasPermission(Manifest.permission.ACCESS_COARSE_LOCATION))) return it
+        }
         location.recheck()
         val v = location.updates().settle(LOCATION_MS) { !it.flag("granted") || it.flag("available") }
-        return when {
-            v == null || !v.flag("granted") -> Answer.Denied(NOT_ALLOWED.format("location"))
-            !v.flag("available") -> Answer.Error("no location yet; is location on, and the launcher in front?")
-            else -> Answer.Ok(v.without("granted", "available"))
-        }
+        if (!visible()) return Answer.Denied(NOT_IN_FRONT)
+        val answer =
+            when {
+                v == null || !v.flag("granted") -> Answer.Denied(NOT_ALLOWED.format("location"))
+                !v.flag("available") -> Answer.Error("no location yet; is location on?")
+                else -> Answer.Ok(v.without("granted", "available"))
+            }
+        lastLocation = answer
+        lastLocationAt = now
+        return answer
     }
 
     private suspend fun calendar(days: String?): Answer {
@@ -362,7 +378,9 @@ class PhoneBridge(
         val COMMANDS = listOf("location", "calendar", "airpods", "battery", "notify", "share", "folders", "ls", "get", "put", "pick", "devices", "version")
         const val NO_NOTIFICATIONS = "the launcher may not post notifications; turn them on in its settings (permissions), or the \"agents and scripts\" ones in Android's"
         const val NOT_ALLOWED = "the launcher isn't allowed the %s; a widget that shows it asks, or Android's settings for the app"
+        const val NOT_IN_FRONT = "the launcher isn't on screen, so no widget could be showing this; bring it to the front and ask again"
         const val LOCATION_MS = 10_000L
+        const val LOCATION_EVERY_MS = 5_000L
         const val AIRPODS_MS = 12_000L
         const val CONTROL_MS = 2_000L
         /** Under the script's 2 minutes, so a picker left open says nothing was picked. */
@@ -370,7 +388,6 @@ class PhoneBridge(
         const val DAYS = 14
         const val MAX_DAYS = 366
         const val MAX_EVENTS = 1000
-        const val LOCATION_RATE_MS = 2_000L
         const val CALENDAR_RATE_MS = 2_000L
         const val MAX_ACTIVITY = 50
         val CONTROLS = Aap.MODES + listOf("next", "conversation", "oneBud", "earDetection", "adaptiveLevel")
