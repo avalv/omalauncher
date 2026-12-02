@@ -289,7 +289,7 @@ private fun UpdatesBox(
             // Play restarts the launcher, which would cut a running system or widget update off halfway.
             val launcherReady = launcher.available && !busy
             val line = launcher.version?.let { stringResource(R.string.settings_launcher_update_github, BuildConfig.VERSION_NAME, it) } ?: stringResource(R.string.settings_launcher_update_available)
-            if (launcher.available) UpdateLines(listOf(line), launcherReady) { launcher.start(playScreen) }
+            if (launcher.available) UpdateLines(listOf(line), launcherReady, maxLinesEach = 3) { launcher.start(playScreen) }
             launcher.progress?.let { p ->
                 val text = if (p >= 100) stringResource(R.string.settings_launcher_update_installing) else stringResource(R.string.settings_launcher_update_downloading, p)
                 BasicText(text, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
@@ -339,7 +339,7 @@ private fun WidgetUpdatesRows(
             markets.any { it.refreshedAt == 0L } -> listOf(stringResource(R.string.settings_not_checked))
             else -> listOf(stringResource(R.string.settings_up_to_date, ago(markets.minOf { it.refreshedAt })))
         }
-    UpdateLines(lines, ready.isNotEmpty() && !engine.updating && !checking, engine::updateAll)
+    UpdateLines(lines, ready.isNotEmpty() && !engine.updating && !checking, onUpdate = engine::updateAll)
     if (!engine.updating && !checking && held.isNotEmpty()) {
         val names = held.joinToString { (m, e) -> "${e.name} ${m.installedVersion(e)?.version} → ${e.version}" }
         BasicText(stringResource(R.string.settings_updates_held, names), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
@@ -351,13 +351,14 @@ private fun WidgetUpdatesRows(
 private fun UpdateLines(
     lines: List<String>,
     ready: Boolean,
+    maxLinesEach: Int = 1,
     onUpdate: () -> Unit,
 ) {
     val shown = if (lines.size > MAX_LINES) lines.take(MAX_LINES - 1) + stringResource(R.string.settings_more_lines, lines.size - MAX_LINES + 1) else lines
     val style = Mono.copy(color = if (ready) Palette.accent else Palette.muted, fontSize = TextSize.Small)
     Row {
         Column(Modifier.weight(1f).padding(top = 4.dp)) {
-            for (line in shown) BasicText(line, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            for (line in shown) BasicText(line, style = style, maxLines = maxLinesEach, overflow = TextOverflow.Ellipsis)
         }
         if (ready) BracketAction(stringResource(R.string.settings_update), Palette.accent, onClick = onUpdate)
     }
