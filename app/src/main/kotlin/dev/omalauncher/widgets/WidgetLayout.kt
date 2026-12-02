@@ -84,7 +84,7 @@ fun regridCells(
     }
     for (page in pages) {
         val kept = ArrayList<Cell>()
-        for (item in page) {
+        for (item in page.sortedByDescending { cells[it.key]?.let { c -> c.w * c.h } ?: 0 }) {
             val c = out[item.key]?.asTile(item.resizable, toSubgrid) ?: continue
             if (kept.any { it.overlaps(c) }) out.remove(item.key) else kept += c
         }
