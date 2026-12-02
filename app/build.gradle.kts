@@ -211,6 +211,8 @@ dependencies {
     testImplementation(libs.org.json)
 }
 
+android.defaultConfig { buildConfigField("String", "UPDATE_REPO", "\"avalv/omalauncher\"") }
+
 providers.gradleProperty("forkBuild").orNull?.toInt()?.let { build ->
     android.defaultConfig {
         versionCode = versionCode!! * 100 + build

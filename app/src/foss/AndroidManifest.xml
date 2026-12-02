@@ -11,6 +11,9 @@
          allows SMS only to the default messaging app; the Play build's sms("send", ...) opens the messaging app instead. -->
     <uses-permission android:name="android.permission.READ_SMS" />
     <uses-permission android:name="android.permission.SEND_SMS" />
+    <!-- The fork updates itself from its GitHub releases (LauncherUpdates): it downloads the APK and installs it. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-feature
         android:name="android.hardware.telephony"
         android:required="false" />
