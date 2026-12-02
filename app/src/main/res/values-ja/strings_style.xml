@@ -31,9 +31,8 @@
     <string name="style_folders_open">開き方</string>
     <string name="style_folders_center">中央に</string>
     <string name="style_folders_in_place">アイコンから</string>
-    <string name="style_folders_dim">背後のホーム</string>
+    <string name="style_folders_dim">暗さ</string>
     <string name="style_folders_labels">アプリ名</string>
-    <string name="style_folders_auto">自動</string>
     <string name="style_folders_apps">アプリ</string>
     <string name="style_folders_as_home">ホームと同じ</string>
     <string name="style_subgrid">サブグリッド</string>

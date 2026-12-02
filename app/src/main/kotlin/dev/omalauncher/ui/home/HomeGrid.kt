@@ -67,6 +67,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Dp
@@ -393,6 +394,30 @@ internal fun HomeGrid(
             return g.screen(g.rect(item, cell), side)
         }
 
+        fun folderGeometry(
+            open: Folder,
+            shown: List<Int>,
+            g: Grid,
+            density: Density,
+        ): FolderGeometry {
+            val width = g.width * g.per
+            return FolderGeometry(
+                width,
+                g.height,
+                IntRect(g.pad.left, g.pad.top, width - g.pad.right, g.height - g.pad.bottom),
+                g.cellW,
+                g.cellH,
+                g.gap,
+                open.apps.size,
+                density,
+                LauncherStyle.folderColumns,
+                folderAnchor(open, shown, g),
+                open.titled(arrange.naming),
+                LauncherStyle.folderBareIcons,
+                LauncherStyle.folderLabels,
+            )
+        }
+
         Box(
             Modifier
                 .fillMaxSize()
@@ -573,7 +598,7 @@ internal fun HomeGrid(
                         val open = folderPage?.let { p -> itemsOn(p).firstOrNull { it.key == arrange.folder } as? Folder }
                         if (open == null) arrange.folder = null
                         if (open != null && folderPage != null) {
-                            val fg = FolderGeometry(size.width, g.height, g.cellW, g.cellH, g.gap, open.apps.size, this, LauncherStyle.folderColumns, folderAnchor(open, shown, g), open.titled(arrange.naming))
+                            val fg = folderGeometry(open, shown, g, this)
                             val hit = open.apps.indices.firstOrNull { fg.app(it).has(start) }
                             if (open.apps.any { it.key == sel }) {
                                 if (arrange.bar?.has(start) == true) return@awaitEachGesture
@@ -706,7 +731,8 @@ internal fun HomeGrid(
 
             val openFolder = arrange.folder?.let { key -> pagesAt(pager.currentPage, slots).firstNotNullOfOrNull { p -> itemsOn(p).firstOrNull { it.key == key } as? Folder } }
             if (openFolder != null) {
-                val fg = FolderGeometry(width * per, grid.height, grid.cellW, grid.cellH, gap, openFolder.apps.size, density, LauncherStyle.folderColumns, folderAnchor(openFolder, pagesAt(pager.currentPage, slots), grid), openFolder.titled(arrange.naming))
+                val shown = pagesAt(pager.currentPage, slots)
+                val fg = folderGeometry(openFolder, shown, gridFor(shown, grid to wide), density)
                 FolderPanel(
                     openFolder,
                     fg,

@@ -35,9 +35,8 @@
     <string name="style_folders_open">باز شدن</string>
     <string name="style_folders_center">در وسط</string>
     <string name="style_folders_in_place">از نماد خودش</string>
-    <string name="style_folders_dim">صفحه اصلی پشت آن</string>
+    <string name="style_folders_dim">تیرگی</string>
     <string name="style_folders_labels">نام برنامه‌ها</string>
-    <string name="style_folders_auto">خودکار</string>
     <string name="style_folders_apps">برنامه‌ها</string>
     <string name="style_folders_as_home">مثل صفحه اصلی</string>
     <string name="style_subgrid">زیرشبکه</string>

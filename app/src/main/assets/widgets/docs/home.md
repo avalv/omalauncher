@@ -33,8 +33,8 @@ tiles = [
 - `x` and `y` count cells from the top left; `w` and `h` are a widget's size.
   Apps and folders are one cell. A tile off the grid or on top of one before it
   takes the first free spot instead.
-- `folder` is the folder's name; `""` leaves it unnamed, and a name of spaces (or other characters that
-  don't show) names it nothing: no title in the open folder and no label under it. How an open folder
+- `folder` is the folder's name; `""` leaves it unnamed, and a name of only spaces (or other characters
+  that don't show) shows no name: no title in the open folder and no label under it. How an open folder
   looks, where it opens and whether it shows app names is `[folders]` in ../style/style.toml (see
   defaults.toml).
 - With `home.subgrid` in ../style/style.toml above 1, each cell is split into

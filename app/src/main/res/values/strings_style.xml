@@ -35,9 +35,8 @@
     <string name="style_folders_open">opens</string>
     <string name="style_folders_center">in the middle</string>
     <string name="style_folders_in_place">from its icon</string>
-    <string name="style_folders_dim">home behind</string>
+    <string name="style_folders_dim">dim</string>
     <string name="style_folders_labels">app names</string>
-    <string name="style_folders_auto">auto</string>
     <string name="style_folders_apps">apps</string>
     <string name="style_folders_as_home">as on home</string>
     <string name="style_subgrid">subgrid</string>

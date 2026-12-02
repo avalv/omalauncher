@@ -153,7 +153,7 @@ object LauncherStyle {
         return color(style[bar.background], Palette.background).copy(alpha = style[bar.opacity].toFloat())
     }
 
-    val folderInPlace get() = style[Style.FOLDER_OPEN] == Style.FOLDER_IN_PLACE
+    val folderInPlace get() = style[Style.FOLDER_OPEN] == Style.FolderLook.IN_PLACE
 
     val folderDim get() = style[Style.FOLDER_DIM].toFloat()
 
@@ -176,16 +176,16 @@ object LauncherStyle {
     val folderLabels: Boolean?
         get() =
             when (style[Style.FOLDER_LABELS]) {
-                Style.FOLDER_SHOWN -> true
-                Style.FOLDER_HIDDEN -> false
+                Style.FolderLook.SHOWN -> true
+                Style.FolderLook.HIDDEN -> false
                 else -> null
             }
 
     val folderBareIcons: Boolean
         get() =
             when (style[Style.FOLDER_APP_TILES]) {
-                Style.FOLDER_BOXED -> false
-                Style.FOLDER_BARE -> true
+                Style.FolderLook.BOXED -> false
+                Style.FolderLook.BARE -> true
                 else -> bareAppIcons
             }
 

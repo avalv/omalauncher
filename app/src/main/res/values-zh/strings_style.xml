@@ -31,9 +31,8 @@
     <string name="style_folders_open">打开方式</string>
     <string name="style_folders_center">居中</string>
     <string name="style_folders_in_place">从图标展开</string>
-    <string name="style_folders_dim">背后的主屏幕</string>
+    <string name="style_folders_dim">变暗</string>
     <string name="style_folders_labels">应用名称</string>
-    <string name="style_folders_auto">自动</string>
     <string name="style_folders_apps">应用</string>
     <string name="style_folders_as_home">与主屏幕相同</string>
     <string name="style_subgrid">子网格</string>

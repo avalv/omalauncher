@@ -31,9 +31,8 @@
     <string name="style_folders_open">terbuka</string>
     <string name="style_folders_center">di tengah</string>
     <string name="style_folders_in_place">dari ikonnya</string>
-    <string name="style_folders_dim">layar utama di belakang</string>
+    <string name="style_folders_dim">redupkan</string>
     <string name="style_folders_labels">nama aplikasi</string>
-    <string name="style_folders_auto">otomatis</string>
     <string name="style_folders_apps">aplikasi</string>
     <string name="style_folders_as_home">seperti di layar utama</string>
     <string name="style_subgrid">subkisi</string>

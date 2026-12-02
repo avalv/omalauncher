@@ -85,6 +85,7 @@ import dev.omalauncher.linux.LinuxState
 import dev.omalauncher.linux.TerminalFont
 import dev.omalauncher.linux.TerminalText
 import dev.omalauncher.terminal.TerminalLibrary
+import dev.omalauncher.theme.ColorSpec
 import dev.omalauncher.theme.OmarchyTheme
 import dev.omalauncher.theme.Setting
 import dev.omalauncher.theme.Style
@@ -189,27 +190,27 @@ fun StyleScreen(
             Flag(R.string.style_frosted_glass, R.string.style_on, R.string.style_off, style, Style.TILE_FROST)
             WidgetPreview()
             Heading(R.string.style_folders)
-            ChoiceOption(R.string.style_folders_open, listOf(Style.FOLDER_CENTER to R.string.style_folders_center, Style.FOLDER_IN_PLACE to R.string.style_folders_in_place), Style.FOLDER_OPEN, style)
+            ChoiceOption(R.string.style_folders_open, listOf(Style.FolderLook.CENTER to R.string.style_folders_center, Style.FolderLook.IN_PLACE to R.string.style_folders_in_place), Style.FOLDER_OPEN, style)
             NumberSlider(R.string.style_folders_dim, style, Style.FOLDER_DIM)
             NumberSlider(R.string.style_opacity, style, Style.FOLDER_OPACITY)
             Flag(R.string.style_frosted_glass, R.string.style_on, R.string.style_off, style, Style.FOLDER_FROST)
-            Stepper(R.string.style_border_width, style, Style.FOLDER_BORDER_WIDTH)
-            val columns = listOf(0) + (2..6)
+            if (style.style[Style.FOLDER_BORDER] != ColorSpec.NONE) Stepper(R.string.style_border_width, style, Style.FOLDER_BORDER_WIDTH)
+            val columns = listOf(0) + (2..Style.FOLDER_COLUMNS.range.last)
             StyleOption(
                 R.string.style_columns,
-                columns.map { if (it == 0) stringResource(R.string.style_folders_auto) else it.toString() },
+                columns.map { if (it == 0) stringResource(R.string.style_pages_auto) else it.toString() },
                 columns.indexOf(style.style[Style.FOLDER_COLUMNS]),
                 style.style[Style.FOLDER_COLUMNS].toString(),
             ) { i -> style.update { it.with(Style.FOLDER_COLUMNS, columns[i]) } }
             ChoiceOption(
                 R.string.style_folders_labels,
-                listOf(Style.FOLDER_AUTO to R.string.style_folders_auto, Style.FOLDER_SHOWN to R.string.style_shown, Style.FOLDER_HIDDEN to R.string.style_hidden),
+                listOf(Style.FolderLook.AUTO to R.string.style_pages_auto, Style.FolderLook.SHOWN to R.string.style_shown, Style.FolderLook.HIDDEN to R.string.style_hidden),
                 Style.FOLDER_LABELS,
                 style,
             )
             ChoiceOption(
                 R.string.style_folders_apps,
-                listOf(Style.FOLDER_AS_HOME to R.string.style_folders_as_home, Style.FOLDER_BOXED to R.string.style_boxed, Style.FOLDER_BARE to R.string.style_icon_only),
+                listOf(Style.FolderLook.AS_HOME to R.string.style_folders_as_home, Style.FolderLook.BOXED to R.string.style_boxed, Style.FolderLook.BARE to R.string.style_icon_only),
                 Style.FOLDER_APP_TILES,
                 style,
             )

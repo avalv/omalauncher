@@ -29,6 +29,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
@@ -125,7 +126,14 @@ internal fun BoxWithConstraintsScope.showsLabel() = LocalTileLabels.current ?: (
 internal fun BoxWithConstraintsScope.tileIconSize(
     label: Boolean,
     full: Boolean = bareIcons(),
-) = min(maxWidth, maxHeight - if (label) 18.dp else 0.dp) * if (full) 0.95f else 0.85f
+) = tileIconSize(maxWidth, maxHeight, label, full)
+
+internal fun tileIconSize(
+    width: Dp,
+    height: Dp,
+    label: Boolean,
+    full: Boolean,
+) = (min(width, height - if (label) 18.dp else 0.dp) * if (full) 0.95f else 0.85f).coerceAtLeast(0.dp)
 
 internal const val PausedAlpha = 0.4f
 

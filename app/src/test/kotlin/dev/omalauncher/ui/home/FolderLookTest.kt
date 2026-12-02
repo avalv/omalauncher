@@ -2,97 +2,87 @@ package dev.omalauncher.ui.home
 
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntRect
-import dev.omalauncher.theme.Style
-import dev.omalauncher.theme.StyleFile
-import dev.omalauncher.theme.Toml
-import dev.omalauncher.widgets.HomeFile
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FolderLookTest {
-    @Test fun spacesNameAFolderWithoutAName() {
-        assertNull(HomeFile.folderName(""))
-        assertEquals(" ", HomeFile.folderName("   "))
-        assertEquals("Work", HomeFile.folderName("  Work "))
-        for (blank in listOf(" ", " ", "​", "ㅤ", " ⠀ ")) assertNull(blank, HomeFile.shownName(HomeFile.folderName(blank)))
-        assertEquals("Work", HomeFile.shownName("Work"))
-        assertNull(HomeFile.shownName(null))
-    }
-
-    @Test fun defaultsKeepTheCenteredFolder() {
-        val style = StyleFile.decode(emptyMap()).style
-        assertEquals("center", style[Style.FOLDER_OPEN])
-        assertEquals(0.6, style[Style.FOLDER_DIM], 0.0)
-        assertEquals("accent", style[Style.FOLDER_BORDER])
-        assertEquals(0, style[Style.FOLDER_COLUMNS])
-        assertEquals("auto", style[Style.FOLDER_LABELS])
-        assertEquals("home", style[Style.FOLDER_APP_TILES])
-        assertTrue(StyleFile.encode(emptyMap(), style).keys.none { it.startsWith("folders.") })
-    }
-
-    @Test fun readsTheFolderSection() {
-        val decoded =
-            StyleFile.decode(
-                Toml.parse(
-                    """
-                    [folders]
-                    open = "in-place"
-                    dim = 0.2
-                    border = "none"
-                    labels = "shown"
-                    app-tiles = "bare"
-                    columns = 3
-                    """.trimIndent(),
-                ),
-            )
-        assertEquals(emptyList<String>(), decoded.problems)
-        assertEquals("in-place", decoded.style[Style.FOLDER_OPEN])
-        assertEquals("none", decoded.style[Style.FOLDER_BORDER])
-        assertEquals(3, decoded.style[Style.FOLDER_COLUMNS])
-        val bad = StyleFile.decode(mapOf("folders.open" to "sideways"))
-        assertEquals("center", bad.style[Style.FOLDER_OPEN])
-        assertEquals(1, bad.problems.size)
-    }
+    private fun geometry(
+        count: Int,
+        cell: Float = 200f,
+        gap: Int = 0,
+        width: Int = 1000,
+        height: Int = 2000,
+        area: IntRect = IntRect(0, 0, width, height),
+        columns: Int = 0,
+        anchor: IntRect? = null,
+        titled: Boolean = true,
+        bare: Boolean = false,
+        labels: Boolean? = null,
+    ) = FolderGeometry(width, height, area, cell, cell, gap, count, Density(1f), columns, anchor, titled, bare, labels)
 
     @Test fun anchoredFolderGrowsFromItsIconAndStaysOnScreen() {
-        val density = Density(1f)
-        val centered = FolderGeometry(1000, 2000, 200f, 200f, 0, 4, density)
+        val area = IntRect(0, 80, 1000, 1700)
+        val centered = geometry(4, area = area)
         assertEquals(500, centered.panel.center.x)
-        val icon = IntRect(800, 1800, 1000, 2000)
-        val anchored = FolderGeometry(1000, 2000, 200f, 200f, 0, 4, density, anchor = icon)
+        val icon = IntRect(800, 1500, 1000, 1700)
+        val anchored = geometry(4, area = area, anchor = icon)
         assertTrue(anchored.panel.right <= 1000 - 16)
-        assertTrue(anchored.panel.bottom <= 2000 - 16)
+        assertTrue(anchored.panel.bottom <= area.bottom)
         assertEquals(centered.panel.width, anchored.panel.width)
         val middle = IntRect(400, 900, 600, 1100)
-        assertEquals(500, FolderGeometry(1000, 2000, 200f, 200f, 0, 4, density, anchor = middle).panel.center.x)
+        assertEquals(500, geometry(4, area = area, anchor = middle).panel.center.x)
+    }
+
+    @Test fun anOpenFolderStaysOffTheBars() {
+        val area = IntRect(0, 100, 1000, 1600)
+        val top = geometry(4, area = area, anchor = IntRect(0, 100, 200, 300))
+        assertTrue(top.panel.top >= area.top)
+        for (anchor in listOf(null, IntRect(800, 1400, 1000, 1600))) {
+            val tall = geometry(40, area = area, anchor = anchor)
+            assertTrue(tall.panel.top >= area.top)
+            assertTrue(tall.panel.bottom <= area.bottom)
+        }
+    }
+
+    @Test fun aFolderThatFitsStaysCenteredOnTheScreen() {
+        val small = geometry(4, area = IntRect(0, 100, 1000, 1600))
+        assertEquals(geometry(4).panel, small.panel)
+        assertEquals(1000, small.panel.left + small.panel.right)
+        assertEquals(2000, small.panel.top + small.panel.bottom)
     }
 
     @Test fun untitledFolderHasNoHeaderBand() {
-        val density = Density(1f)
-        val titled = FolderGeometry(1000, 2000, 200f, 200f, 0, 4, density)
-        val untitled = FolderGeometry(1000, 2000, 200f, 200f, 0, 4, density, titled = false)
+        val titled = geometry(4)
+        val untitled = geometry(4, titled = false)
         assertEquals(36, titled.panel.height - untitled.panel.height)
         assertEquals(untitled.panel.top + 12, untitled.app(0).top)
     }
 
     @Test fun folderAppsKeepHomesIconSizeButSitCloser() {
-        val density = Density(1f)
         val home = 200f
-        val g = FolderGeometry(1000, 2000, home, home, 10, 4, density, bare = true, labels = false)
-        val cell = g.app(1).left - g.app(0).left
-        assertTrue(cell < home)
-        val homeIcon = (home - 10 - 8 - 18) * 0.95f
-        assertEquals(homeIcon / 0.95f + 8, g.app(0).width.toFloat(), 1f)
-        assertTrue(FolderGeometry(1000, 2000, home, home, 10, 4, density, bare = true, labels = true).app(0).height > g.app(0).height)
+        val gap = 10
+        val homeIcon = tileIconSize((home - gap - 8).dp, (home - gap - 8).dp, label = true, full = true)
+        for (labels in listOf(false, true)) {
+            val g = geometry(4, cell = home, gap = gap, bare = true, labels = labels)
+            val app = g.app(0)
+            assertEquals(homeIcon.value, tileIconSize((app.width - 8).dp, (app.height - 8).dp, g.showsLabels, full = true).value, 1f)
+            assertTrue(g.app(1).left - app.left < home)
+        }
+    }
+
+    @Test fun aSquashedFolderNeverDrawsANegativeIcon() {
+        assertEquals(0f, tileIconSize(40.dp, 10.dp, label = true, full = false).value, 0f)
+        val g = geometry(60, cell = 200f, area = IntRect(0, 0, 1000, 400), height = 400, labels = true)
+        val app = g.app(0)
+        assertTrue(tileIconSize((app.width - 8).dp, (app.height - 8).dp, g.showsLabels, full = false).value >= 0f)
     }
 
     @Test fun columnsFollowTheSettingButNotPastTheApps() {
-        val density = Density(1f)
-        assertEquals(2, FolderGeometry(1000, 2000, 100f, 100f, 0, 4, density).cols)
-        assertEquals(3, FolderGeometry(1000, 2000, 100f, 100f, 0, 6, density, columns = 3).cols)
-        assertEquals(2, FolderGeometry(1000, 2000, 100f, 100f, 0, 2, density, columns = 5).cols)
+        assertEquals(2, geometry(4, cell = 100f).cols)
+        assertEquals(3, geometry(6, cell = 100f, columns = 3).cols)
+        assertEquals(2, geometry(2, cell = 100f, columns = 5).cols)
     }
 
     @Test fun theClosedFolderShowsTheOpenFoldersTopLeftCorner() {

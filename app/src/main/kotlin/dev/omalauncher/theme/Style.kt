@@ -47,11 +47,12 @@ sealed class Setting<T>(
         default: Int,
         val range: IntRange,
         doc: String,
+        val clamped: Boolean = false,
     ) : Setting<Int>(key, default, doc) {
         override fun decode(value: Any): Int {
             val v = value as? Double
-            require(v != null && v == Math.rint(v) && v.toInt() in range) { "takes a whole number from ${range.first} to ${range.last}" }
-            return v.toInt()
+            require(v != null && v == Math.rint(v) && (clamped || v.toInt() in range)) { "takes a whole number from ${range.first} to ${range.last}" }
+            return v.toInt().coerceIn(range)
         }
     }
 
@@ -233,8 +234,8 @@ class Style(
         val FOLDER_OPEN =
             Setting.Choice(
                 "folders.open",
-                FOLDER_CENTER,
-                listOf(FOLDER_CENTER, FOLDER_IN_PLACE),
+                FolderLook.CENTER,
+                listOf(FolderLook.CENTER, FolderLook.IN_PLACE),
                 "Where an open folder shows: \"center\" in the middle of home, \"in-place\" growing out of its icon.",
             )
         val FOLDER_DIM = Setting.Number("folders.dim", 0.6, 0.0..1.0, "How much home darkens behind an open folder: 0 not at all, 1 black.")
@@ -243,31 +244,22 @@ class Style(
         val FOLDER_FROST = Setting.Flag("folders.frost", false, "The wallpaper behind the open folder blurred, like frosted glass, under folders.opacity's tint.")
         val FOLDER_BORDER = Setting.Color("folders.border", "The open folder's outline: \"theme\" is the theme's border color, \"none\" draws none.", noneAllowed = true, default = "accent")
         val FOLDER_BORDER_WIDTH = Setting.Number("folders.border-width", 2.0, 0.0..8.0, "How thick the open folder's outline is, in dp. 0 draws none.")
-        val FOLDER_COLUMNS = Setting.Count("folders.columns", 0, 0..8, "How many columns an open folder has; 0 picks from how many apps it holds.")
+        val FOLDER_COLUMNS = Setting.Count("folders.columns", 0, 0..6, "How many columns an open folder has; 0 picks from how many apps it holds.", clamped = true)
         val FOLDER_LABELS =
             Setting.Choice(
                 "folders.labels",
-                FOLDER_AUTO,
-                listOf(FOLDER_AUTO, FOLDER_SHOWN, FOLDER_HIDDEN),
+                FolderLook.AUTO,
+                listOf(FolderLook.AUTO, FolderLook.SHOWN, FolderLook.HIDDEN),
                 "App names in an open folder: \"auto\" where there's room, as on home, \"shown\" always, \"hidden\" never.",
             )
         val FOLDER_APP_TILES =
             Setting.Choice(
                 "folders.app-tiles",
-                FOLDER_AS_HOME,
-                listOf(FOLDER_AS_HOME, FOLDER_BOXED, FOLDER_BARE),
+                FolderLook.AS_HOME,
+                listOf(FolderLook.AS_HOME, FolderLook.BOXED, FolderLook.BARE),
                 "Apps in an open folder: \"home\" as home.app-tiles draws them, \"boxed\" in a tile, \"bare\" as icons alone.",
             )
         val FOLDERS = listOf(FOLDER_OPEN, FOLDER_DIM, FOLDER_BACKGROUND, FOLDER_OPACITY, FOLDER_FROST, FOLDER_BORDER, FOLDER_BORDER_WIDTH, FOLDER_COLUMNS, FOLDER_LABELS, FOLDER_APP_TILES)
-
-        const val FOLDER_CENTER = "center"
-        const val FOLDER_IN_PLACE = "in-place"
-        const val FOLDER_AUTO = "auto"
-        const val FOLDER_SHOWN = "shown"
-        const val FOLDER_HIDDEN = "hidden"
-        const val FOLDER_AS_HOME = "home"
-        const val FOLDER_BOXED = "boxed"
-        const val FOLDER_BARE = "bare"
 
         val CORNER_SCALE = Setting.Number("corners.scale", 0.0, 0.0..2.0, "Multiplies every frame's corner radius: 0 square (Omarchy), 0.5 soft, 1 round like stock Android.")
 
@@ -317,6 +309,17 @@ class Style(
             "gestures.$swipe-${zone.key}",
             "What swiping ${swipe.substringAfter('-')} on the ${zone.key} third of home does, taking the same choices as gestures.$swipe. Unset: gestures.$swipe.",
         )
+    }
+
+    object FolderLook {
+        const val CENTER = "center"
+        const val IN_PLACE = "in-place"
+        const val AUTO = "auto"
+        const val SHOWN = "shown"
+        const val HIDDEN = "hidden"
+        const val AS_HOME = "home"
+        const val BOXED = "boxed"
+        const val BARE = "bare"
     }
 
     @Immutable
