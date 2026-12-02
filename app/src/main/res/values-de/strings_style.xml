@@ -36,6 +36,7 @@
     <string name="style_folders_auto">automatisch</string>
     <string name="style_folders_apps">apps</string>
     <string name="style_folders_as_home">wie auf dem startbildschirm</string>
+    <string name="style_subgrid">feinraster</string>
     <string name="style_pages">seiten</string>
     <string name="style_pages_one">eine</string>
     <string name="style_pages_auto">auto</string>

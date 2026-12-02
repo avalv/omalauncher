@@ -40,6 +40,7 @@
     <string name="style_folders_auto">تلقائي</string>
     <string name="style_folders_apps">التطبيقات</string>
     <string name="style_folders_as_home">كما في الرئيسية</string>
+    <string name="style_subgrid">الشبكة الفرعية</string>
     <!-- Whether home is one page, or as many as its apps take. -->
     <string name="style_pages">الصفحات</string>
     <string name="style_pages_one">واحدة</string>

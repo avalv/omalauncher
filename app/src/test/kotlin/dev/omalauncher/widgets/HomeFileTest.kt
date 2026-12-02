@@ -108,4 +108,37 @@ class HomeFileTest {
             assertTrue(problems, part in problems)
         }
     }
+
+    @Test fun writesTheSubgridOnlyWhenCellsAreSplit() {
+        val whole = Toml.write(HomeFile.encode(emptyMap(), layout), HomeFile.HEADER)
+        assertTrue(whole, "subgrid" !in whole)
+        val fine = layout.copy(subgrid = 3, pages = listOf(TilePage(listOf(WidgetTile("50-memory.owl", Cell(0, 0, 4, 5)), AppTile("org.mozilla.firefox", Cell(6, 0, 3, 3))))))
+        val text = Toml.write(HomeFile.encode(emptyMap(), fine), HomeFile.HEADER)
+        assertTrue(text, "columns = 6\nsubgrid = 3\n" in text)
+        val decoded = HomeFile.decode(Toml.parse(text), 6)
+        assertEquals(emptyList<String>(), decoded.problems)
+        assertEquals(fine.copy(pages = fine.pages.map { p -> if (p is TilePage) TilePage(p.tiles.map(::unsized)) else p }), decoded.layout)
+    }
+
+    @Test fun aFileWithoutASubgridCountsWholeCells() {
+        val decoded = HomeFile.decode(Toml.parse("[[page]]\nface = \"a.owl\"\n[[cover.page]]\nface = \"a.owl\"\n"), 6, subgrid = 3)
+        assertEquals(1, decoded.layout.subgrid)
+        assertEquals(1, decoded.screens.getValue(Screen.COVER).subgrid)
+    }
+
+    @Test fun theSubgridGoesWithTheLayoutNotTheTable() {
+        val table = Toml.parse("version = 1\ncolumns = 6\nsubgrid = 3\n[[page]]\nface = \"a.owl\"\n")
+        val back = HomeFile.encode(table, layout.copy(subgrid = 1))
+        assertTrue(back.keys.toString(), "subgrid" !in back)
+        assertEquals(listOf("version", "columns", "subgrid", "page"), HomeFile.encode(emptyMap(), layout.copy(subgrid = 2), mapOf(Screen.COVER to layout.copy(subgrid = 2))).keys.take(4))
+        assertEquals(1, HomeFile.encode(emptyMap(), layout.copy(subgrid = 2), mapOf(Screen.COVER to layout.copy(subgrid = 2))).keys.count { "subgrid" in it })
+    }
+
+    @Test fun aBadSubgridReadsAsTheCurrentOne() {
+        for (bad in listOf("0", "2.5", "11", "\"3\"")) {
+            val decoded = HomeFile.decode(Toml.parse("subgrid = $bad\n[[page]]\nface = \"a.owl\"\n"), 6, subgrid = 4)
+            assertEquals(bad, 4, decoded.layout.subgrid)
+            assertTrue(decoded.problems.toString(), decoded.problems.single().startsWith("subgrid:"))
+        }
+    }
 }

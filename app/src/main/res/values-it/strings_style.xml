@@ -36,6 +36,7 @@
     <string name="style_folders_auto">automatico</string>
     <string name="style_folders_apps">app</string>
     <string name="style_folders_as_home">come nella home</string>
+    <string name="style_subgrid">sottogriglia</string>
     <string name="style_pages">pagine</string>
     <string name="style_pages_one">una</string>
     <string name="style_pages_auto">auto</string>

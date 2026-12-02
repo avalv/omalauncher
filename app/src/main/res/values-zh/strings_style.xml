@@ -36,6 +36,7 @@
     <string name="style_folders_auto">自动</string>
     <string name="style_folders_apps">应用</string>
     <string name="style_folders_as_home">与主屏幕相同</string>
+    <string name="style_subgrid">子网格</string>
     <string name="style_pages">页数</string>
     <string name="style_pages_one">一页</string>
     <string name="style_pages_auto">自动</string>

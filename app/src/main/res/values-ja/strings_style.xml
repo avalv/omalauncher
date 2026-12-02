@@ -36,6 +36,7 @@
     <string name="style_folders_auto">自動</string>
     <string name="style_folders_apps">アプリ</string>
     <string name="style_folders_as_home">ホームと同じ</string>
+    <string name="style_subgrid">サブグリッド</string>
     <string name="style_pages">ページ</string>
     <string name="style_pages_one">1 ページ</string>
     <string name="style_pages_auto">自動</string>

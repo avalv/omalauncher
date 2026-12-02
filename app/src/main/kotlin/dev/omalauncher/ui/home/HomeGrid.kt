@@ -83,12 +83,13 @@ import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.frame
 
 @Immutable
-private class Grid(
+internal class Grid(
     val width: Int,
     height: Int,
     val gap: Int,
     val pad: GridPad,
-    val cols: Int,
+    columns: Int,
+    val sub: Int = 1,
     val turned: Boolean = false,
     portraitRows: Int? = null,
     used: Int = 0,
@@ -99,10 +100,16 @@ private class Grid(
     private val across = width - pad.left - pad.right + gap
     private val down = height - pad.top - pad.bottom + gap
 
-    val rows = maxOf(if (turned) portraitRows ?: squareRows(down, across, cols) else squareRows(across, down, cols), used)
+    val wholeRows = maxOf(if (turned) portraitRows ?: squareRows(down, across, columns) else squareRows(across, down, columns), (used + sub - 1) / sub)
 
-    val cellW = across / (if (turned) rows else cols).toFloat()
-    val cellH = down / (if (turned) cols else rows).toFloat()
+    val cols = columns * sub
+    val rows = wholeRows * sub
+
+    val cellW = across / (if (turned) wholeRows else columns).toFloat()
+    val cellH = down / (if (turned) columns else wholeRows).toFloat()
+
+    val unitW = cellW / sub
+    val unitH = cellH / sub
 
     fun rect(c: Cell) =
         if (turned) {
@@ -122,24 +129,34 @@ private class Grid(
         x1: Int,
         y1: Int,
     ) = IntRect(
-        (pad.left + x0 * cellW).roundToInt(),
-        (pad.top + y0 * cellH).roundToInt(),
-        (pad.left + x1 * cellW - gap).roundToInt(),
-        (pad.top + y1 * cellH - gap).roundToInt(),
+        (pad.left + x0 * unitW).roundToInt(),
+        (pad.top + y0 * unitH).roundToInt(),
+        (pad.left + x1 * unitW - gap).roundToInt(),
+        (pad.top + y1 * unitH - gap).roundToInt(),
     )
 
     fun fit(
         c: Cell,
         item: HomeItem,
     ): Cell {
-        val w = if (item.resizable) c.w.coerceIn(1, cols) else 1
-        val h = if (item.resizable) c.h.coerceIn(1, rows) else 1
-        return Cell(c.x.coerceIn(0, cols - w), c.y.coerceIn(0, rows - h), w, h)
+        val w = if (item.resizable) c.w.coerceIn(1, cols) else sub
+        val h = if (item.resizable) c.h.coerceIn(1, rows) else sub
+        val x = if (item.resizable) c.x else c.x - c.x % sub
+        val y = if (item.resizable) c.y else c.y - c.y % sub
+        return Cell(x.coerceIn(0, cols - w), y.coerceIn(0, rows - h), w, h)
     }
 
-    fun colLine(p: Offset) = (if (turned) line(p.y, pad.top, cellH) else line(p.x, pad.left, cellW)).coerceIn(0, cols)
+    fun step(item: HomeItem) = if (item.resizable) 1 else sub
 
-    fun rowLine(p: Offset) = (if (turned) line(p.x, pad.left, cellW) else line(p.y, pad.top, cellH)).coerceIn(0, rows)
+    fun colLine(
+        p: Offset,
+        step: Int = 1,
+    ) = ((if (turned) line(p.y, pad.top, unitH * step) else line(p.x, pad.left, unitW * step)) * step).coerceIn(0, cols)
+
+    fun rowLine(
+        p: Offset,
+        step: Int = 1,
+    ) = ((if (turned) line(p.x, pad.left, unitW * step) else line(p.y, pad.top, unitH * step)) * step).coerceIn(0, rows)
 
     private fun line(
         px: Float,
@@ -188,7 +205,7 @@ internal data class GridPad(
 
 internal fun IntRect.has(p: Offset) = p.x >= left && p.x < right && p.y >= top && p.y < bottom
 
-private data class Edges(
+internal data class Edges(
     val left: Boolean,
     val top: Boolean,
     val right: Boolean,
@@ -320,20 +337,21 @@ internal fun HomeGrid(
         val window = LocalWindowInfo.current.containerSize
         val windowSize = "${minOf(window.width, window.height)}x${maxOf(window.width, window.height)}"
         val used by remember(slots, itemsOn, layout) {
-            derivedStateOf { slots.flatten().flatMap(itemsOn).maxOfOrNull { item -> layout.cell(item.key)?.let { if (item.resizable) it.bottom else it.y + 1 } ?: 0 } ?: 0 }
+            derivedStateOf { slots.flatten().flatMap(itemsOn).maxOfOrNull { item -> layout.cell(item.key)?.let { if (item.resizable) it.bottom else it.y + layout.subgrid } ?: 0 } ?: 0 }
         }
         val cols = layout.columns
+        val sub = layout.subgrid
         val grid =
-            remember(width, height, gap, pad, cols, turned, windowSize, used, per) {
-                Grid(width, height, gap, pad, cols, turned, if (turned) layout.portraitRows(windowSize) else null, used, per)
+            remember(width, height, gap, pad, cols, sub, turned, windowSize, used, per) {
+                Grid(width, height, gap, pad, cols, sub, turned, if (turned) layout.portraitRows(windowSize) else null, used, per)
             }
         val wide =
             remember(grid, constraints.maxWidth) {
-                if (per == 1) grid else Grid(constraints.maxWidth, height, gap, pad, cols, turned, if (turned) layout.portraitRows(windowSize) else null, grid.rows)
+                if (per == 1) grid else Grid(constraints.maxWidth, height, gap, pad, cols, sub, turned, if (turned) layout.portraitRows(windowSize) else null, grid.rows)
             }
-        if (!turned) SideEffect { layout.setPortraitRows(windowSize, grid.rows) }
+        if (!turned) SideEffect { layout.setPortraitRows(windowSize, grid.wholeRows) }
         SideEffect {
-            layout.geometry = Triple(grid.cellW, grid.cellH, gap)
+            layout.geometry = Triple(grid.unitW, grid.unitH, gap)
             layout.pageSize = wide.width to wide.height
             layout.turned = turned
         }
@@ -472,8 +490,8 @@ internal fun HomeGrid(
                             val under = others.lastOrNull { (o, r) -> g.rect(o, r).has(at) }
                             val groups = item is Shortcut && (under?.first is Shortcut || under?.first is Folder)
                             val onlyFaces = isFacePage(page) && !item.isFace
-                            val x = g.colLine(at - hold).coerceIn(0, (g.cols - cell.w).coerceAtLeast(0))
-                            val y = g.rowLine(at - hold).coerceIn(0, (g.rows - cell.h).coerceAtLeast(0))
+                            val x = g.colLine(at - hold, g.step(item)).coerceIn(0, (g.cols - cell.w).coerceAtLeast(0))
+                            val y = g.rowLine(at - hold, g.step(item)).coerceIn(0, (g.rows - cell.h).coerceAtLeast(0))
                             val next = Cell(x, y, cell.w, cell.h)
                             arrange.grouping = groups
                             arrange.swapWith = under?.first?.key?.takeIf { groups }
@@ -490,7 +508,8 @@ internal fun HomeGrid(
                                 }
                                 plannedPage != page || plannedCell != next -> {
                                     val cells = others.associate { it.first.key to it.second }
-                                    val plan = reorderCells(cells, next, g.cols, g.rows, before = page == from && y * g.cols + x > cell.y * g.cols + cell.x)
+                                    val steps = others.associate { it.first.key to g.step(it.first) }
+                                    val plan = reorderCells(cells, next, g.cols, g.rows, before = page == from && y * g.cols + x > cell.y * g.cols + cell.x) { steps.getValue(it) }
                                     arrange.displaced = plan?.filter { (key, c) -> cells[key] != c }.orEmpty()
                                     arrange.preview = next.takeIf { plan != null }
                                     plannedPage = page
@@ -563,7 +582,7 @@ internal fun HomeGrid(
                                     arrange.holding = true
                                     val moved =
                                         try {
-                                            moveDrag(down.id, start, open.apps[hit], Cell(0, 0, 1, 1), folderPage, fg.app(hit), fg)
+                                            moveDrag(down.id, start, open.apps[hit], Cell(0, 0, g.sub, g.sub), folderPage, fg.app(hit), fg)
                                         } finally {
                                             arrange.drop()
                                             arrange.holding = false
@@ -586,7 +605,7 @@ internal fun HomeGrid(
                             arrange.holding = true
                             val moved =
                                 try {
-                                    moveDrag(down.id, start, open.apps[hit], Cell(0, 0, 1, 1), folderPage, fg.app(hit), fg)
+                                    moveDrag(down.id, start, open.apps[hit], Cell(0, 0, g.sub, g.sub), folderPage, fg.app(hit), fg)
                                 } finally {
                                     arrange.drop()
                                     arrange.holding = false
@@ -610,8 +629,8 @@ internal fun HomeGrid(
                                     edges.any -> {
                                         val others = placed.filter { it.first.key != item.key }.map { it.second }
                                         trackUntilUp(down.id) { position ->
-                                            val minW = item.minSize.first.coerceAtMost(g.cols)
-                                            val minH = item.minSize.second
+                                            val minW = (item.minSize.first * g.sub).coerceAtMost(g.cols)
+                                            val minH = item.minSize.second * g.sub
                                             val p = g.local(position, selSide)
                                             val x0 = if (edges.left) g.colLine(p).coerceAtMost(cell.right - minW) else cell.x
                                             val x1 = if (edges.right) g.colLine(p).coerceAtLeast(cell.x + minW) else cell.right
@@ -780,9 +799,9 @@ private fun TiledPage(
         val faceSelected = items.any { it.key == selected && it.isFace }
         if ((selected != null && !faceSelected) || (carried != null && arrange.folder == null)) {
             Canvas(Modifier.fillMaxSize()) {
-                for (x in 0 until grid.cols) {
-                    for (y in 0 until grid.rows) {
-                        val r = grid.rect(Cell(x, y, 1, 1))
+                for (x in 0 until grid.cols step grid.sub) {
+                    for (y in 0 until grid.rows step grid.sub) {
+                        val r = grid.rect(Cell(x, y, grid.sub, grid.sub))
                         drawRect(
                             Palette.border.copy(alpha = 0.35f),
                             topLeft = Offset(r.left.toFloat(), r.top.toFloat()),

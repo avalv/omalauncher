@@ -73,4 +73,13 @@ class GridReorderTest {
         valid(cells, target, reorderCells(cells, target, 6, 4), 6, 4)
         assertEquals(Cell(3, 0, 3, 2), reorderCells(cells, target, 6, 4)!!["b"])
     }
+
+    @Test fun aWholeCellTileMovesOnlyToWholeCells() {
+        val cells = mapOf("app" to Cell(3, 0, 3, 3), "w" to Cell(6, 0, 4, 3))
+        val plan = reorderCells(cells, Cell(2, 0, 4, 3), 18, 6) { if (it == "app") 3 else 1 }
+        valid(cells, Cell(2, 0, 4, 3), plan, 18, 6)
+        val app = plan!!.getValue("app")
+        assertEquals(0, app.x % 3)
+        assertEquals(0, app.y % 3)
+    }
 }

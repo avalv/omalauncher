@@ -317,13 +317,15 @@ class WidgetEngine(
 
     private fun seedUnfoldedScreen() {
         val main = itemsByPageOn(Screen.MAIN).values.flatten()
-        val minWidth = main.associate { it.key to it.minSize.first }
+        val byKey = main.associateBy { it.key }
         val seed =
             seedUnfolded(
                 main.map { Triple(it.key, it.page, layout.cell(it.key, Screen.MAIN)) },
                 layout.columnsOf(Screen.MAIN),
                 layout.columnsOf(Screen.UNFOLDED),
-            ) { minWidth[it] ?: 1 }
+                layout.subgrid,
+                { byKey[it]?.resizable == false },
+            ) { byKey[it]?.minSize?.first ?: 1 }
         layout.seed(Screen.UNFOLDED, seed)
     }
 
@@ -572,11 +574,9 @@ class WidgetEngine(
                 }.also { it.startWatching() }
             launch {
                 snapshotFlow { loaded }.first { it }
-                snapshotFlow { runtime.style.style[Style.COLUMNS] }.collect { layout.regrid(it, itemsByPageOn(Screen.MAIN).values.toList()) }
-            }
-            launch {
-                snapshotFlow { loaded }.first { it }
-                snapshotFlow { runtime.style.style[Style.UNFOLDED_COLUMNS] }.collect { layout.regrid(it, itemsByPageOn(Screen.UNFOLDED).values.toList(), Screen.UNFOLDED) }
+                snapshotFlow { runtime.style.style.let { Triple(it[Style.COLUMNS], it[Style.UNFOLDED_COLUMNS], it[Style.SUBGRID]) } }.collect { (main, unfolded, subgrid) ->
+                    layout.regrid(subgrid, { if (it.ownColumns) unfolded else main }) { itemsByPageOn(it).values }
+                }
             }
             launch { AppLanguage.language.drop(1).collect { changes.trySend(false) } }
             context.registerComponentCallbacks(
@@ -763,9 +763,13 @@ class WidgetEngine(
         writeCheck(spec.file, hash, "ok", listOfNotNull(line, screen, home).joinToString("\n"))
     }
 
-    private fun tileCells(spec: WidgetSpec) = (if (spec.isFace) layout.grid ?: (layout.columns to 12) else null) ?: layout.cell(spec.file.name)?.let { it.w to it.h } ?: spec.size?.let { (w, h) -> w.coerceIn(1, layout.columns) to h.coerceAtLeast(1) } ?: (3 to 3)
+    private fun tileCells(spec: WidgetSpec): Pair<Int, Int> {
+        val s = layout.subgrid
+        return (if (spec.isFace) layout.grid ?: (layout.columns * s to 12 * s) else null) ?: layout.cell(spec.file.name)?.let { it.w to it.h }
+            ?: (spec.size?.let { (w, h) -> w.coerceIn(1, layout.columns) to h.coerceAtLeast(1) } ?: (3 to 3)).let { (w, h) -> w * s to h * s }
+    }
 
-    private fun shownCells(cells: Pair<Int, Int>) = if (layout.turned) cells.second to cells.first else cells
+    private fun shownCells(cells: Pair<Int, Int>) = layout.wholeCells(if (layout.turned) cells.second to cells.first else cells)
 
     private fun loadedOf(inst: WidgetInstance): suspend () -> Unit = { snapshotFlow { inst.loaded() }.first { it } }
 

@@ -40,6 +40,7 @@
     <string name="style_folders_auto">tự động</string>
     <string name="style_folders_apps">ứng dụng</string>
     <string name="style_folders_as_home">như màn hình chính</string>
+    <string name="style_subgrid">lưới phụ</string>
     <!-- Whether home is one page, or as many as its apps take. -->
     <string name="style_pages">trang</string>
     <string name="style_pages_one">một</string>

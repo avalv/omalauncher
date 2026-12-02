@@ -40,6 +40,7 @@
     <string name="style_folders_auto">خودکار</string>
     <string name="style_folders_apps">برنامه‌ها</string>
     <string name="style_folders_as_home">مثل صفحه اصلی</string>
+    <string name="style_subgrid">زیرشبکه</string>
     <!-- Whether home is one page, or as many as its apps take. -->
     <string name="style_pages">صفحه‌ها</string>
     <string name="style_pages_one">یکی</string>
