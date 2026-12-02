@@ -71,7 +71,7 @@ for arg in "$@"; do
     fi
     if line=$(grep -E "^home $hash " "$check"); then
       read -r _ _ x y w h <<<"$line"
-      echo "  on home: ${w}x$h cells at x=$x y=$y, as ~/.config/omalauncher/home/layout.toml has it; change it there, not with size:"
+      echo "  on home: ${w}x$h at x=$x y=$y, in cells as ~/.config/omalauncher/home/layout.toml counts them; change it there, not with size:"
     fi
     if line=$(grep -E "^screen $hash " "$check"); then
       read -r _ _ px <<<"$line"

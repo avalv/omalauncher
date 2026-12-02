@@ -40,6 +40,8 @@ data class HomeLayout(
 /** Agents and the user edit layout.toml too: keys it doesn't know at the top are kept, as in style.toml. */
 object HomeFile {
     const val VERSION = 1
+
+    private const val SUBGRID_VERSION = 2
     private const val VERSION_KEY = "version"
     private const val COLUMNS = "columns"
     private const val SUBGRID = "subgrid"
@@ -61,7 +63,8 @@ object HomeFile {
         |# Home's pages, left to right: a face, or tiles on a grid of `columns` columns (home.columns in
         |# ../style/style.toml sets the grid). Moving things on the phone rewrites this file, and home
         |# follows edits to it. A tile is { widget = "file.owl" }, { app = "…" } or { folder = "name", apps = [...] },
-        |# at x, y (cells from the top left) and w, h wide and tall; without x and y it takes the first free spot.
+        |# at x, y (cells from the top left; with `subgrid`, its finer cells) and w, h wide and tall; without x and y
+        |# it takes the first free spot.
         |# A widget file left out stays where it is, and a new one goes by its own page:, order: and size:;
         |# an app left out comes off home. An app is a package, "pkg/activity" (with "@profile" for a work
         |# profile's), "linux:<desktop id>" or "owl:<file>".
@@ -93,7 +96,7 @@ object HomeFile {
         screens: Map<Screen, HomeLayout> = emptyMap(),
     ): LinkedHashMap<String, Any> {
         val out = LinkedHashMap<String, Any>()
-        out[VERSION_KEY] = VERSION.toDouble()
+        out[VERSION_KEY] = (if (layout.subgrid != 1) SUBGRID_VERSION else VERSION).toDouble()
         out[COLUMNS] = layout.columns.toDouble()
         if (layout.subgrid != 1) out[SUBGRID] = layout.subgrid.toDouble()
         for ((k, v) in table) if (k !in OWN) out[k] = v
@@ -140,9 +143,11 @@ object HomeFile {
         columnsOf: (Screen) -> Int = { columns },
     ): Decoded {
         val problems = ArrayList<String>()
+        val version = table[VERSION_KEY]?.let(::whole) ?: VERSION
         val sub =
             when (val v = table[SUBGRID]) {
                 null -> 1
+                else if (version < SUBGRID_VERSION) -> 1.also { problems += "$SUBGRID: counts only with version = $SUBGRID_VERSION; reading the cells as whole cells" }
                 else -> whole(v)?.takeIf { it in SUBGRID_RANGE } ?: subgrid.also { problems += "$SUBGRID: takes a whole number from 1 to ${SUBGRID_RANGE.last}; reading the cells as on $subgrid" }
             }
         val screens = LinkedHashMap<Screen, HomeLayout>()
