@@ -1,8 +1,8 @@
 package dev.omalauncher.ui.home
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
@@ -136,6 +136,8 @@ private fun AppGlyph(
     }
 }
 
+internal fun Folder.titled(naming: Boolean) = naming || name == null || HomeFile.shownName(name) != null
+
 internal class FolderGeometry(
     width: Int,
     height: Int,
@@ -146,21 +148,41 @@ internal class FolderGeometry(
     density: Density,
     columns: Int = 0,
     val anchor: IntRect? = null,
+    val titled: Boolean = true,
+    bare: Boolean = LauncherStyle.folderBareIcons,
+    labels: Boolean? = LauncherStyle.folderLabels,
 ) {
     val cols = if (columns > 0) columns.coerceAtMost(count.coerceAtLeast(1)) else ceil(sqrt(count.toFloat())).toInt().coerceIn(2, 4)
     private val rows = ((count + cols - 1) / cols).coerceAtLeast(1)
-    private val pad = with(density) { 16.dp.roundToPx() }
+    private val pad = with(density) { 12.dp.roundToPx() }
     private val margin = with(density) { 16.dp.roundToPx() }
-    private val head = with(density) { 40.dp.roundToPx() }
+    private val head = if (titled) with(density) { 36.dp.roundToPx() } else 0
+    private val gap = gap
+
+    val showsLabels: Boolean = labels ?: with(density) { cellH - gap > 64.dp.toPx() + 8.dp.toPx() }
+    private val tileW: Float
+    private val tileH: Float
+
+    init {
+        val inset = with(density) { 8.dp.toPx() }
+        val labelH = with(density) { 18.dp.toPx() }
+        val homeW = cellW - gap
+        val homeH = cellH - gap
+        val homeLabels = with(density) { homeH > 64.dp.toPx() + inset }
+        val fill = if (bare) 0.95f else 0.85f
+        val icon = (minOf(homeW - inset, homeH - inset - if (homeLabels) labelH else 0f) * fill).coerceAtLeast(1f)
+        tileW = icon / fill + inset
+        tileH = tileW + if (showsLabels) labelH else 0f
+    }
+
     private val scale =
         minOf(
             1f,
-            (width - 2 * margin - 2 * pad) / (cols * cellW),
-            (height - 2 * margin - 2 * pad - head) / (rows * cellH),
+            (width - 2 * margin - 2 * pad) / (cols * (tileW + gap)),
+            (height - 2 * margin - 2 * pad - head) / (rows * (tileH + gap)),
         )
-    private val w = cellW * scale
-    private val h = cellH * scale
-    private val gap = gap
+    private val w = (tileW + gap) * scale
+    private val h = (tileH + gap) * scale
 
     val panel: IntRect =
         run {
@@ -201,7 +223,7 @@ internal fun FolderPanel(
     val density = LocalDensity.current
     val anchor = geometry.anchor
     val grow = remember(folder.key) { Animatable(if (anchor == null) 1f else 0f) }
-    LaunchedEffect(folder.key) { grow.animateTo(1f, spring(stiffness = Spring.StiffnessMediumLow)) }
+    LaunchedEffect(folder.key) { grow.animateTo(1f, tween(160, easing = FastOutSlowInEasing)) }
     val dim = Palette.overlay
     Box(
         Modifier
@@ -212,8 +234,8 @@ internal fun FolderPanel(
             .graphicsLayer {
                 if (anchor == null || size.width <= 0f || size.height <= 0f) return@graphicsLayer
                 val g = grow.value
-                scaleX = 0.3f + 0.7f * g
-                scaleY = 0.3f + 0.7f * g
+                scaleX = 0.4f + 0.6f * g
+                scaleY = 0.4f + 0.6f * g
                 alpha = g.coerceIn(0f, 1f)
                 transformOrigin = TransformOrigin(anchor.center.x / size.width, anchor.center.y / size.height)
             },
@@ -227,7 +249,7 @@ internal fun FolderPanel(
                 .frame(LauncherStyle.folderBorderWidth, LauncherStyle.folderBorder ?: Color.Transparent, LauncherStyle.folderFill, radius = 20.dp),
         )
         val hd = geometry.header
-        Box(
+        if (geometry.titled) Box(
             Modifier
                 .offset { IntOffset(hd.left, hd.top) }
                 .size(with(density) { hd.width.toDp() }, with(density) { hd.height.toDp() })
@@ -271,7 +293,7 @@ internal fun FolderPanel(
                 )
             }
         }
-        CompositionLocalProvider(LocalTileLabels provides LauncherStyle.folderLabels, LocalBareIcons provides LauncherStyle.folderBareIcons) {
+        CompositionLocalProvider(LocalTileLabels provides geometry.showsLabels, LocalBareIcons provides LauncherStyle.folderBareIcons) {
         folder.apps.forEachIndexed { i, app ->
             if (app.key == carried) return@forEachIndexed
             val r = geometry.app(i)
