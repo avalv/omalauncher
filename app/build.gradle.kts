@@ -22,6 +22,7 @@ android {
 
     defaultConfig {
         applicationId = "dev.omalauncher"
+        applicationIdSuffix = ".avalv"
         minSdk = 29
         targetSdk = 37
         versionCode = 51
