@@ -2,6 +2,7 @@ package dev.omalauncher.theme
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -192,5 +193,49 @@ class StyleTest {
 
     @Test fun aMigrationPerVersion() {
         assertEquals(StyleFile.VERSION - 1, StyleFile.MIGRATIONS.size)
+    }
+
+    @Test fun swipeZonesAreUnsetByDefault() {
+        val style = StyleFile.decode(emptyMap()).style
+        for (setting in Style.SWIPE_UP_ZONES.values + Style.SWIPE_DOWN_ZONES.values) assertNull(style[setting])
+        assertEquals("none", style[Style.SWIPE_DOWN])
+    }
+
+    @Test fun readsSwipeZonesAndSystemPanels() {
+        val table =
+            Toml.parse(
+                """
+                [gestures]
+                swipe-down = "notifications"
+                swipe-down-left = "notifications"
+                swipe-down-right = "quick-settings"
+                swipe-up-center = "controls.owl"
+                """.trimIndent(),
+            )
+        val decoded = StyleFile.decode(table)
+        assertEquals(emptyList<String>(), decoded.problems)
+        assertEquals("notifications", decoded.style[Style.SWIPE_DOWN])
+        assertEquals("notifications", decoded.style[Style.SWIPE_DOWN_ZONES.getValue(SwipeZone.LEFT)])
+        assertNull(decoded.style[Style.SWIPE_DOWN_ZONES.getValue(SwipeZone.CENTER)])
+        assertEquals("quick-settings", decoded.style[Style.SWIPE_DOWN_ZONES.getValue(SwipeZone.RIGHT)])
+        assertEquals("controls.owl", decoded.style[Style.SWIPE_UP_ZONES.getValue(SwipeZone.CENTER)])
+    }
+
+    @Test fun writesOnlyTheSwipeZonesThatAreSet() {
+        val style = StyleFile.decode(emptyMap()).style.with(Style.SWIPE_DOWN_ZONES.getValue(SwipeZone.RIGHT), "quick-settings")
+        val out = StyleFile.encode(emptyMap(), style)
+        assertEquals("quick-settings", out["gestures.swipe-down-right"])
+        assertEquals(listOf("gestures.swipe-down-right"), out.keys.filter { it.startsWith("gestures.") })
+    }
+
+    @Test fun aSwipeZoneFallsBackToTheWholeScreen() {
+        val whole = Style().with(Style.SWIPE_UP, "controls.owl")
+        assertEquals("controls.owl", whole.swipe(Style.SWIPE_UP, Style.SWIPE_UP_ZONES, SwipeZone.LEFT))
+        val none = whole.with(Style.SWIPE_UP_ZONES.getValue(SwipeZone.LEFT), "none")
+        assertEquals("none", none.swipe(Style.SWIPE_UP, Style.SWIPE_UP_ZONES, SwipeZone.LEFT))
+        assertEquals("controls.owl", none.swipe(Style.SWIPE_UP, Style.SWIPE_UP_ZONES, SwipeZone.RIGHT))
+        val panel = Style().with(Style.SWIPE_DOWN_ZONES.getValue(SwipeZone.CENTER), "media.owl")
+        assertEquals("media.owl", panel.swipe(Style.SWIPE_DOWN, Style.SWIPE_DOWN_ZONES, SwipeZone.CENTER))
+        assertEquals("none", panel.swipe(Style.SWIPE_DOWN, Style.SWIPE_DOWN_ZONES, SwipeZone.LEFT))
     }
 }

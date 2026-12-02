@@ -146,7 +146,7 @@
     <string name="gestures_zone_left">sol üçte bir</string>
     <string name="gestures_zone_center">orta üçte bir</string>
     <string name="gestures_zone_right">sağ üçte bir</string>
-    <string name="gestures_zone_same">tüm ekranla aynı</string>
+    <string name="gestures_zone_same">her yerdeki gibi</string>
     <string name="gestures_has_errors">%1$s (hatalı)</string>
     <string name="gestures_missing">%1$s (eksik)</string>
     <string name="gestures_edit">düzenle</string>

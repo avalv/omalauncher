@@ -144,7 +144,7 @@
     <string name="gestures_zone_left">左侧三分之一</string>
     <string name="gestures_zone_center">中间三分之一</string>
     <string name="gestures_zone_right">右侧三分之一</string>
-    <string name="gestures_zone_same">与整个屏幕相同</string>
+    <string name="gestures_zone_same">与其他地方相同</string>
     <string name="gestures_has_errors">%1$s（有错误）</string>
     <string name="gestures_missing">%1$s（缺失）</string>
     <string name="gestures_edit">编辑</string>

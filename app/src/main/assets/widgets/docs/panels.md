@@ -15,17 +15,20 @@ swipe-down = "controls.owl"    # "none" by default: nothing until one is picked
 ```
 
 Besides a panel or "none", a swipe can open Android's own: `"notifications"`, the notification shade, or
-`"quick-settings"`, its quick settings (on phones that split them, like HyperOS, the control center). The left, center
-and right thirds of home can each do something else: `swipe-up-left`, `swipe-up-center`, `swipe-up-right`,
-`swipe-down-left`, `swipe-down-center` and `swipe-down-right` take the same choices, and a third left unset does what
-`swipe-up` or `swipe-down` says (settings › gestures, "by zone"):
+`"quick-settings"`, its quick settings. The left, center and right thirds of home can each do something else:
+`swipe-up-left`, `swipe-up-center`, `swipe-up-right`, `swipe-down-left`, `swipe-down-center` and `swipe-down-right` take
+the same choices, and a third left unset does what `swipe-up` or `swipe-down` says (settings › gestures, "by zone").
+The thirds are the screen's own, so left stays left in right-to-left languages:
 
 ```toml
 [gestures]
 swipe-down-left = "notifications"
 swipe-down-right = "quick-settings"
-swipe-up-right = "controls.owl"  # a panel on a third of swipe up opens above the bar in place of the drawer
+swipe-up-right = "work-drawer.owl"
 ```
+
+A panel on a third of swipe up takes the drawer's place above the bar: the keyboard comes up for it and what's typed in
+the bar goes to it, as in the drawer, so give it `keyboard: false` to keep the keyboard down.
 
 The drawer is the panel picked for swiping up, else `drawer.owl`, else `.stock-drawer.owl`: the drawer as this
 launcher ships it, which it keeps that way. So a drawer that's removed or stops compiling never locks anyone out of
