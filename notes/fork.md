@@ -14,9 +14,10 @@
 - `applicationIdSuffix = ".avalv"` → пакет `dev.omalauncher.avalv`, имя «Omalauncher A»
   (`app/src/foss/res/values*/strings_fork.xml`). Ставится рядом с версией из Play, не трогая её.
 - Собираем flavor `foss` (больше возможностей, без закрытой библиотеки Play).
-- Ключ подписи: `~/.config/omalauncher-avalv/` (release.jks + keystore.properties), в репозиторий
-  попадает только симлинк `keystore.properties` (он в .gitignore). Ключ нужно бэкапить: без него
+- Ключ подписи: `signing/` (release.jks + keystore.properties), на него ссылается симлинк
+  `keystore.properties` в корне. Всё это вне git (.gitignore). Ключ нужно бэкапить: без него
   обновить приложение не получится, только переустановить с потерей данных.
+  Осторожно: `git clean -x` удалит `signing/` и `dist/`.
 
 ## Сборка на сервере (avalv_srv)
 - JDK 17 и 25 (apt), Android SDK `~/Android/Sdk` (platform 37.0, build-tools 37, NDK 30.0.16248370, cmake 3.22.1).
@@ -24,7 +25,11 @@
   `./scripts/fetch-proot.sh`, `./scripts/fetch-ghostty-vt.sh`,
   `JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ./scripts/fetch-sherpa.sh`
 - APK: `JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 ./gradlew :app:assembleFossRelease`
-  → `app/build/outputs/apk/foss/release/`
+  → `app/build/outputs/apk/foss/release/`, готовые сборки копируем в `dist/` (вне git).
+
+## Правило: всё проекта лежит в проекте
+Сборки, ключи, тестовые файлы и заметки хранятся только в папке проекта (лишнее — в .gitignore).
+Вне проекта допустимы только общие инструменты: JDK, `~/Android/Sdk`, кэши `~/.gradle` и `~/.cache/zig`.
 
 ## Потом
 - Автосборка в GitHub Actions форка и автообновление на телефоне. foss-сборка ищет обновления
