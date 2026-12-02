@@ -130,10 +130,12 @@ class HomeFileTest {
 
     @Test fun writesTheSubgridOnlyWhenCellsAreSplit() {
         val whole = Toml.write(HomeFile.encode(emptyMap(), layout), HomeFile.HEADER)
-        assertTrue(whole, "subgrid" !in whole)
+        assertTrue(whole, "\nsubgrid =" !in whole)
+        assertTrue(whole, "version = 1\n" in whole)
+        assertEquals(whole, Toml.write(HomeFile.encode(Toml.parse(whole), HomeFile.decode(Toml.parse(whole), 6).layout), HomeFile.HEADER))
         val fine = layout.copy(subgrid = 3, pages = listOf(TilePage(listOf(WidgetTile("50-memory.owl", Cell(0, 0, 4, 5)), AppTile("org.mozilla.firefox", Cell(6, 0, 3, 3))))))
         val text = Toml.write(HomeFile.encode(emptyMap(), fine), HomeFile.HEADER)
-        assertTrue(text, "columns = 6\nsubgrid = 3\n" in text)
+        assertTrue(text, "version = 2\ncolumns = 6\nsubgrid = 3\n" in text)
         val decoded = HomeFile.decode(Toml.parse(text), 6)
         assertEquals(emptyList<String>(), decoded.problems)
         assertEquals(fine.copy(pages = fine.pages.map { p -> if (p is TilePage) TilePage(p.tiles.map(::unsized)) else p }), decoded.layout)
@@ -155,9 +157,22 @@ class HomeFileTest {
 
     @Test fun aBadSubgridReadsAsTheCurrentOne() {
         for (bad in listOf("0", "2.5", "11", "\"3\"")) {
-            val decoded = HomeFile.decode(Toml.parse("subgrid = $bad\n[[page]]\nface = \"a.owl\"\n"), 6, subgrid = 4)
+            val decoded = HomeFile.decode(Toml.parse("version = 2\nsubgrid = $bad\n[[page]]\nface = \"a.owl\"\n"), 6, subgrid = 4)
             assertEquals(bad, 4, decoded.layout.subgrid)
             assertTrue(decoded.problems.toString(), decoded.problems.single().startsWith("subgrid:"))
         }
+    }
+
+    @Test fun aSubgridLeftByAnOlderAppReadsAsWholeCells() {
+        val decoded = HomeFile.decode(Toml.parse("version = 1\ncolumns = 6\nsubgrid = 3\n[[page]]\ntiles = [ { widget = \"a.owl\", x = 1, y = 0, w = 2, h = 2 } ]\n"), 6, subgrid = 3)
+        assertEquals(1, decoded.layout.subgrid)
+        assertEquals(listOf(TilePage(listOf(WidgetTile("a.owl", Cell(1, 0, 2, 2))))), decoded.layout.pages)
+        assertTrue(decoded.problems.toString(), decoded.problems.single().startsWith("subgrid:"))
+    }
+
+    @Test fun aSubgridWithVersionTwoCounts() {
+        val decoded = HomeFile.decode(Toml.parse("version = 2\ncolumns = 6\nsubgrid = 3\n[[page]]\nface = \"a.owl\"\n"), 6)
+        assertEquals(3, decoded.layout.subgrid)
+        assertEquals(emptyList<String>(), decoded.problems)
     }
 }

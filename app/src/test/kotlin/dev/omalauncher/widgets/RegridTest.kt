@@ -77,7 +77,14 @@ class RegridTest {
 
     @Test fun aTileThatWouldOverlapLosesItsCellForTheFirstFreeSpot() {
         val coarse = regrid(mapOf(clock.key to Cell(0, 0, 1, 1), notes.key to Cell(1, 0, 6, 1)), 3, 1)
-        assertEquals(mapOf(clock.key to Cell(0, 0, 1, 1)), coarse)
+        assertEquals(mapOf(notes.key to Cell(0, 0, 2, 1)), coarse)
+    }
+
+    @Test fun theLargerTileKeepsItsCellWhicheverComesFirst() {
+        val cells = mapOf(clock.key to Cell(4, 0, 1, 3), notes.key to Cell(0, 0, 5, 3))
+        val expected = mapOf(notes.key to Cell(0, 0, 2, 1))
+        assertEquals(expected, regridCells(cells, listOf(listOf(clock, notes)), 6, 6, 3, 1))
+        assertEquals(expected, regridCells(cells, listOf(listOf(notes, clock)), 6, 6, 3, 1))
     }
 
     @Test fun columnsAndSubgridTogether() {

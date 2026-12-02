@@ -6,6 +6,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 
 class GridReorderTest {
     private fun valid(original: Map<String, Cell>, target: Cell, result: Map<String, Cell>?, cols: Int, rows: Int) {
@@ -81,5 +82,32 @@ class GridReorderTest {
         val app = plan!!.getValue("app")
         assertEquals(0, app.x % 3)
         assertEquals(0, app.y % 3)
+    }
+
+    @Test fun candidatesComeNearestFirstAsASortedListWould() {
+        for ((cols, rows) in listOf(6 to 4, 45 to 30)) for (step in listOf(1, 5)) for (before in listOf(false, true)) {
+            for (original in listOf(Cell(0, 0, 1, 1), Cell(20, 10, 5, 5), Cell(cols - 5, rows - 5, 5, 5), Cell(3, 2, 3, 2))) {
+                if (original.x < 0 || original.y < 0 || original.right > cols || original.bottom > rows) continue
+                val sorted =
+                    (0..rows - original.h step step).flatMap { y -> (0..cols - original.w step step).map { x -> original.copy(x = x, y = y) } }.sortedWith(
+                        compareBy<Cell>(
+                            { if ((it.y * cols + it.x < original.y * cols + original.x) == before) 0 else 1 },
+                            { abs(it.x - original.x) + abs(it.y - original.y) },
+                            { it.y * cols + it.x },
+                        ),
+                    )
+                assertEquals("$original $cols $step $before", sorted, nearestCells(original, cols, rows, before, step).toList())
+            }
+        }
+    }
+
+    @Test fun nineColumnsOnASubgridOfFiveReplan() {
+        val cells = HashMap<String, Cell>()
+        for (row in 0 until 6) for (col in 0 until 9) if (row != 2) cells["app$row$col"] = Cell(col * 5, row * 5, 5, 5)
+        cells["w"] = Cell(0, 10, 13, 5)
+        val target = Cell(2, 0, 7, 8)
+        val plan = reorderCells(cells, target, 45, 35) { if (it.startsWith("app")) 5 else 1 }
+        valid(cells, target, plan, 45, 35)
+        plan!!.forEach { (key, c) -> if (key.startsWith("app")) assertTrue("$c", c.x % 5 == 0 && c.y % 5 == 0) }
     }
 }
