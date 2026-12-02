@@ -83,8 +83,7 @@ import dev.omalauncher.ui.holdsKeys
 @Composable
 fun FolderTile(
     folder: Folder,
-    icons: List<ImageBitmap?>,
-    labels: List<String>,
+    preview: List<List<Pair<String, ImageBitmap?>>>,
     focused: Boolean,
     modifier: Modifier,
     onTap: () -> Unit,
@@ -106,14 +105,16 @@ fun FolderTile(
             verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
         ) {
             val mini = badge * 0.47f
-            Column(Modifier.notificationDot(dot), verticalArrangement = Arrangement.spacedBy(badge * 0.06f)) {
-                for (row in 0 until 2) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(badge * 0.06f)) {
-                        for (col in 0 until 2) {
-                            val i = row * 2 + col
-                            Box(Modifier.size(mini), contentAlignment = Alignment.Center) {
-                                labels.getOrNull(i)?.let { AppGlyph(it, icons.getOrNull(i), mini) }
-                            }
+            val gap = badge * 0.06f
+            Column(
+                Modifier.notificationDot(dot).size(mini * 2 + gap),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically),
+            ) {
+                for (row in preview) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                        for ((label, icon) in row) {
+                            Box(Modifier.size(mini), contentAlignment = Alignment.Center) { AppGlyph(label, icon, mini) }
                         }
                     }
                 }
@@ -136,6 +137,19 @@ private fun AppGlyph(
     }
 }
 
+internal fun folderColumns(
+    count: Int,
+    columns: Int,
+) = if (columns > 0) columns.coerceAtMost(count.coerceAtLeast(1)) else ceil(sqrt(count.toFloat())).toInt().coerceIn(2, 4)
+
+internal fun folderPreview(
+    count: Int,
+    columns: Int,
+): List<List<Int>> {
+    val cols = folderColumns(count, columns)
+    return (0 until 2).map { row -> (0 until minOf(2, cols)).map { row * cols + it }.filter { it < count } }.filter { it.isNotEmpty() }
+}
+
 internal fun Folder.titled(naming: Boolean) = naming || name == null || HomeFile.shownName(name) != null
 
 internal class FolderGeometry(
@@ -152,7 +166,7 @@ internal class FolderGeometry(
     bare: Boolean = LauncherStyle.folderBareIcons,
     labels: Boolean? = LauncherStyle.folderLabels,
 ) {
-    val cols = if (columns > 0) columns.coerceAtMost(count.coerceAtLeast(1)) else ceil(sqrt(count.toFloat())).toInt().coerceIn(2, 4)
+    val cols = folderColumns(count, columns)
     private val rows = ((count + cols - 1) / cols).coerceAtLeast(1)
     private val pad = with(density) { 12.dp.roundToPx() }
     private val margin = with(density) { 16.dp.roundToPx() }

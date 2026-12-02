@@ -94,4 +94,15 @@ class FolderLookTest {
         assertEquals(3, FolderGeometry(1000, 2000, 100f, 100f, 0, 6, density, columns = 3).cols)
         assertEquals(2, FolderGeometry(1000, 2000, 100f, 100f, 0, 2, density, columns = 5).cols)
     }
+
+    @Test fun theClosedFolderShowsTheOpenFoldersTopLeftCorner() {
+        assertEquals(listOf(listOf(0)), folderPreview(1, 0))
+        assertEquals(listOf(listOf(0, 1)), folderPreview(2, 0))
+        assertEquals(listOf(listOf(0, 1), listOf(2)), folderPreview(3, 0))
+        assertEquals(listOf(listOf(0, 1), listOf(2, 3)), folderPreview(4, 0))
+        assertEquals(listOf(listOf(0, 1), listOf(3, 4)), folderPreview(7, 0))
+        assertEquals(listOf(listOf(0, 1), listOf(4, 5)), folderPreview(12, 0))
+        assertEquals(listOf(listOf(0, 1), listOf(5, 6)), folderPreview(12, 5))
+        assertEquals(listOf(listOf(0), listOf(1)), folderPreview(3, 1))
+    }
 }

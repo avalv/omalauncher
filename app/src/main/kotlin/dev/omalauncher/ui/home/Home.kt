@@ -682,8 +682,10 @@ private fun HomeTile(
         is Folder ->
             FolderTile(
                 folder = item,
-                icons = item.apps.take(4).map { runtime.shortcutIcon(it, LauncherStyle.monochromeIcons) },
-                labels = item.apps.take(4).map { runtime.shortcutLabel(it) },
+                preview =
+                    folderPreview(item.apps.size, LauncherStyle.folderColumns).map { row ->
+                        row.map { item.apps[it] }.map { runtime.shortcutLabel(it) to runtime.shortcutIcon(it, LauncherStyle.monochromeIcons) }
+                    },
                 focused = highlighted,
                 modifier = tile,
                 onTap = open,
