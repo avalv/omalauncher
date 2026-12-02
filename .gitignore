@@ -25,3 +25,4 @@ store/collage/raw/
 # fork: built APKs and the signing key stay in the project, out of git
 /dist/
 /signing/
+/.worktrees/
