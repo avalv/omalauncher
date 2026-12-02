@@ -87,6 +87,9 @@
     <string name="settings_launcher_updates">launcher</string>
     <string name="settings_launcher_update_available">ein neues Omalauncher ist bei Google Play</string>
     <string name="settings_launcher_update_failed">Google Play konnte Omalauncher nicht aktualisieren</string>
+    <string name="settings_launcher_update_downloading">update wird geladen… %1$d %%</string>
+    <string name="settings_launcher_update_installing">wird installiert…</string>
+    <string name="settings_launcher_update_failed_because">update fehlgeschlagen: %1$s</string>
     <string name="settings_launcher_update_github">Omalauncher %1$s → %2$s auf GitHub</string>
     <string name="settings_update_all">alle aktualisieren</string>
     <string name="settings_check">prüfen</string>

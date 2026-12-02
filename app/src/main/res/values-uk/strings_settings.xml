@@ -84,6 +84,9 @@
     <string name="settings_launcher_updates">лаунчер</string>
     <string name="settings_launcher_update_available">у Google Play є новий Omalauncher</string>
     <string name="settings_launcher_update_failed">Google Play не зміг оновити Omalauncher</string>
+    <string name="settings_launcher_update_downloading">завантаження оновлення… %1$d%%</string>
+    <string name="settings_launcher_update_installing">встановлення…</string>
+    <string name="settings_launcher_update_failed_because">не вдалося оновити: %1$s</string>
     <string name="settings_launcher_update_github">Omalauncher %1$s → %2$s на GitHub</string>
     <string name="settings_update_all">оновити все</string>
     <string name="settings_check">перевірити</string>

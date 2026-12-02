@@ -81,6 +81,9 @@
     <string name="settings_launcher_updates">ランチャー</string>
     <string name="settings_launcher_update_available">Omalauncher の新しいバージョンが Google Play にあります</string>
     <string name="settings_launcher_update_failed">Google Play で Omalauncher を更新できませんでした</string>
+    <string name="settings_launcher_update_downloading">アップデートをダウンロード中… %1$d%%</string>
+    <string name="settings_launcher_update_installing">インストール中…</string>
+    <string name="settings_launcher_update_failed_because">アップデートできませんでした：%1$s</string>
     <string name="settings_launcher_update_github">Omalauncher %1$s → %2$s（GitHub）</string>
     <string name="settings_update_all">すべて更新</string>
     <string name="settings_check">確認</string>

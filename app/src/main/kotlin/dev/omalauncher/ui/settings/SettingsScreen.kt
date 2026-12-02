@@ -290,7 +290,14 @@ private fun UpdatesBox(
             val launcherReady = launcher.available && !busy
             val line = launcher.version?.let { stringResource(R.string.settings_launcher_update_github, BuildConfig.VERSION_NAME, it) } ?: stringResource(R.string.settings_launcher_update_available)
             if (launcher.available) UpdateLines(listOf(line), launcherReady) { launcher.start(playScreen) }
-            if (launcher.failed) BasicText(stringResource(R.string.settings_launcher_update_failed), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small))
+            launcher.progress?.let { p ->
+                val text = if (p >= 100) stringResource(R.string.settings_launcher_update_installing) else stringResource(R.string.settings_launcher_update_downloading, p)
+                BasicText(text, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+            }
+            if (launcher.failed) {
+                val text = launcher.problem?.let { stringResource(R.string.settings_launcher_update_failed_because, it) } ?: stringResource(R.string.settings_launcher_update_failed)
+                BasicText(text, style = Mono.copy(color = Palette.red, fontSize = TextSize.Small))
+            }
         }
     }
 }

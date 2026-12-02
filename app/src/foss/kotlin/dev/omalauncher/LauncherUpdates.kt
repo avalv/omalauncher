@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.omalauncher.net.httpGet
+import dev.omalauncher.net.openHttp
 import dev.omalauncher.system.installerOf
 import dev.omalauncher.system.openUrl
 import dev.omalauncher.system.registerNotExported
@@ -23,7 +24,9 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.security.MessageDigest
 
 /** An install an F-Droid client made never asks GitHub: F-Droid ships each release some days later and updates it itself. */
@@ -48,15 +51,25 @@ class LauncherUpdates(
     var version by mutableStateOf<String?>(null)
         private set
 
+    var progress by mutableStateOf<Int?>(null)
+        private set
+
+    var problem by mutableStateOf<String?>(null)
+        private set
+
     init {
         context.registerNotExported(IntentFilter(INSTALLED)) { intent ->
             when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
                 PackageInstaller.STATUS_PENDING_USER_ACTION ->
                     @Suppress("DEPRECATION")
                     (intent.getParcelableExtra(Intent.EXTRA_INTENT) as? Intent)?.let { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                PackageInstaller.STATUS_SUCCESS -> {}
+                PackageInstaller.STATUS_SUCCESS -> progress = null
                 else -> {
-                    Log.w(TAG, "install failed: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
+                    val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+                    val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
+                    Log.w(TAG, "install failed: $status $message")
+                    problem = listOfNotNull(STATUSES[status] ?: "status $status", message).joinToString(": ")
+                    progress = null
                     failed = true
                 }
             }
@@ -96,12 +109,16 @@ class LauncherUpdates(
             return
         }
         failed = false
+        problem = null
+        progress = 0
         checking = true
         scope.launch {
             try {
                 withContext(Dispatchers.IO) { install(download(release.apk, release.sums)) }
             } catch (e: Exception) {
                 Log.w(TAG, "updating to ${release.version} failed", e)
+                problem = e.message ?: e.javaClass.simpleName
+                progress = null
                 failed = true
             } finally {
                 checking = false
@@ -116,7 +133,25 @@ class LauncherUpdates(
         apk: String,
         sums: String,
     ): File {
-        val bytes = httpGet(apk, readTimeout = 120_000)
+        val connection = openHttp(apk, readTimeout = 60_000)
+        val bytes =
+            try {
+                if (connection.responseCode != 200) throw IOException("HTTP ${connection.responseCode}")
+                val total = connection.contentLengthLong
+                val out = ByteArrayOutputStream(if (total > 0) total.toInt() else 1 shl 24)
+                connection.inputStream.use { input ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        out.write(buffer, 0, n)
+                        if (total > 0) progress = (out.size() * 100L / total).toInt().coerceIn(0, 99)
+                    }
+                }
+                out.toByteArray()
+            } finally {
+                connection.disconnect()
+            }
         val expected = String(httpGet(sums)).trim().substringBefore(' ').lowercase()
         val had = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
         check(had == expected) { "the APK's SHA-256 is $had, the release says $expected" }
@@ -124,6 +159,7 @@ class LauncherUpdates(
     }
 
     private fun install(apk: File) {
+        progress = 100
         val installer = context.packageManager.packageInstaller
         val params =
             PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
@@ -154,6 +190,16 @@ class LauncherUpdates(
         const val RELEASES = "https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases?per_page=20"
         const val CHECK_EVERY = 60 * 60_000L
         private const val INSTALLED = "dev.omalauncher.UPDATE_INSTALLED"
+
+        private val STATUSES =
+            mapOf(
+                PackageInstaller.STATUS_FAILURE_ABORTED to "cancelled",
+                PackageInstaller.STATUS_FAILURE_BLOCKED to "blocked",
+                PackageInstaller.STATUS_FAILURE_CONFLICT to "conflicts with the installed app",
+                PackageInstaller.STATUS_FAILURE_INCOMPATIBLE to "incompatible",
+                PackageInstaller.STATUS_FAILURE_INVALID to "invalid APK",
+                PackageInstaller.STATUS_FAILURE_STORAGE to "not enough storage",
+            )
 
         val FDROID_CLIENTS = setOf("org.fdroid.fdroid", "org.fdroid.basic", "com.looker.droidify", "com.machiav3lli.fdroid")
 
