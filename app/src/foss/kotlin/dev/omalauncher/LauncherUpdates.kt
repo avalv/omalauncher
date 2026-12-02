@@ -1,12 +1,8 @@
 package dev.omalauncher
 
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
-import android.content.pm.PackageInstaller
 import android.net.Uri
-import android.os.Build
 import android.provider.Settings
 import android.util.Log
 import androidx.activity.result.ActivityResultLauncher
@@ -14,11 +10,11 @@ import androidx.activity.result.IntentSenderRequest
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.FileProvider
 import dev.omalauncher.net.httpGet
 import dev.omalauncher.net.openHttp
 import dev.omalauncher.system.installerOf
 import dev.omalauncher.system.openUrl
-import dev.omalauncher.system.registerNotExported
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
@@ -58,22 +54,7 @@ class LauncherUpdates(
         private set
 
     init {
-        context.registerNotExported(IntentFilter(INSTALLED)) { intent ->
-            when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
-                PackageInstaller.STATUS_PENDING_USER_ACTION ->
-                    @Suppress("DEPRECATION")
-                    (intent.getParcelableExtra(Intent.EXTRA_INTENT) as? Intent)?.let { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                PackageInstaller.STATUS_SUCCESS -> progress = null
-                else -> {
-                    val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
-                    val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
-                    Log.w(TAG, "install failed: $status $message")
-                    problem = listOfNotNull(STATUSES[status] ?: "status $status", message).joinToString(": ")
-                    progress = null
-                    failed = true
-                }
-            }
-        }
+        updateFile().delete()
     }
 
     fun check(force: Boolean = false) {
@@ -114,7 +95,7 @@ class LauncherUpdates(
         checking = true
         scope.launch {
             try {
-                withContext(Dispatchers.IO) { install(download(release.apk, release.sums)) }
+                install(withContext(Dispatchers.IO) { download(release.apk, release.sums) })
             } catch (e: Exception) {
                 Log.w(TAG, "updating to ${release.version} failed", e)
                 problem = e.message ?: e.javaClass.simpleName
@@ -155,27 +136,23 @@ class LauncherUpdates(
         val expected = String(httpGet(sums)).trim().substringBefore(' ').lowercase()
         val had = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
         check(had == expected) { "the APK's SHA-256 is $had, the release says $expected" }
-        return File(context.cacheDir, "update.apk").also { it.writeBytes(bytes) }
+        return updateFile().also {
+            it.parentFile?.mkdirs()
+            it.writeBytes(bytes)
+        }
     }
+
+    private fun updateFile() = File(context.cacheDir, "update/launcher.apk")
 
     private fun install(apk: File) {
         progress = 100
-        val installer = context.packageManager.packageInstaller
-        val params =
-            PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
-                setAppPackageName(context.packageName)
-                if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
-            }
-        val id = installer.createSession(params)
-        installer.openSession(id).use { session ->
-            session.openWrite("launcher.apk", 0, apk.length()).use { out ->
-                apk.inputStream().use { it.copyTo(out) }
-                session.fsync(out)
-            }
-            val done = PendingIntent.getBroadcast(context, id, Intent(INSTALLED).setPackage(context.packageName), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
-            session.commit(done.intentSender)
-        }
-        apk.delete()
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", apk)
+        val intent =
+            Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
+        progress = null
     }
 
     data class Release(
@@ -189,17 +166,7 @@ class LauncherUpdates(
         const val TAG = "LauncherUpdates"
         const val RELEASES = "https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases?per_page=20"
         const val CHECK_EVERY = 60 * 60_000L
-        private const val INSTALLED = "dev.omalauncher.UPDATE_INSTALLED"
 
-        private val STATUSES =
-            mapOf(
-                PackageInstaller.STATUS_FAILURE_ABORTED to "cancelled",
-                PackageInstaller.STATUS_FAILURE_BLOCKED to "blocked",
-                PackageInstaller.STATUS_FAILURE_CONFLICT to "conflicts with the installed app",
-                PackageInstaller.STATUS_FAILURE_INCOMPATIBLE to "incompatible",
-                PackageInstaller.STATUS_FAILURE_INVALID to "invalid APK",
-                PackageInstaller.STATUS_FAILURE_STORAGE to "not enough storage",
-            )
 
         val FDROID_CLIENTS = setOf("org.fdroid.fdroid", "org.fdroid.basic", "com.looker.droidify", "com.machiav3lli.fdroid")
 

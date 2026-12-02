@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-usage() { echo "usage: fork/release.sh [--local] <build number> [notes]" >&2; exit 2; }
-LOCAL=0
-if [ "${1:-}" = "--local" ]; then LOCAL=1; shift; fi
+usage() { echo "usage: fork/release.sh [--ci] <build number> [notes]" >&2; exit 2; }
+CI=0
+if [ "${1:-}" = "--ci" ]; then CI=1; shift; fi
 [ $# -ge 1 ] && [[ $1 =~ ^[1-9][0-9]?$ ]] || usage
 BUILD=$1
 NOTES=${2:-}
@@ -30,7 +30,7 @@ trap 'rm -f "$BODY"' EXIT
   git log --no-merges --format='- %s' main..HEAD
 } > "$BODY"
 
-if [ $LOCAL = 0 ]; then
+if [ $CI = 1 ]; then
   git tag -a "$TAG" -F "$BODY"
   git push -q origin avalv "refs/tags/$TAG"
   echo "tagged $TAG; GitHub Actions builds and releases it: https://github.com/$REPO/actions"
