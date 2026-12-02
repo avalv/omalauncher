@@ -14,6 +14,19 @@ swipe-up = "my-drawer.owl"     # drawer.owl by default; "none" leaves the swipe 
 swipe-down = "controls.owl"    # "none" by default: nothing until one is picked
 ```
 
+Besides a panel or "none", a swipe can open Android's own: `"notifications"`, the notification shade, or
+`"quick-settings"`, its quick settings (on phones that split them, like HyperOS, the control center). The left, center
+and right thirds of home can each do something else: `swipe-up-left`, `swipe-up-center`, `swipe-up-right`,
+`swipe-down-left`, `swipe-down-center` and `swipe-down-right` take the same choices, and a third left unset does what
+`swipe-up` or `swipe-down` says (settings › gestures, "by zone"):
+
+```toml
+[gestures]
+swipe-down-left = "notifications"
+swipe-down-right = "quick-settings"
+swipe-up-right = "controls.owl"  # a panel on a third of swipe up opens above the bar in place of the drawer
+```
+
 The drawer is the panel picked for swiping up, else `drawer.owl`, else `.stock-drawer.owl`: the drawer as this
 launcher ships it, which it keeps that way. So a drawer that's removed or stops compiling never locks anyone out of
 their apps (a panel picked for swiping down that's broken opens nothing). Home's banner says which, and settings list it

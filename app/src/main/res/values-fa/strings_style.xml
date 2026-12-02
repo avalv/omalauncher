@@ -170,6 +170,13 @@
     <string name="gestures_swipe_down">تند کشیدن به پایین</string>
     <!-- What a swipe opens when it opens no panel. -->
     <string name="gestures_nothing">هیچ‌چیز</string>
+    <string name="gestures_notifications">اعلان‌ها</string>
+    <string name="gestures_quick_settings">تنظیمات سریع</string>
+    <string name="gestures_zones">بر اساس ناحیه: چپ، وسط، راست</string>
+    <string name="gestures_zone_left">یک‌سوم چپ</string>
+    <string name="gestures_zone_center">یک‌سوم وسط</string>
+    <string name="gestures_zone_right">یک‌سوم راست</string>
+    <string name="gestures_zone_same">مثل کل صفحه</string>
     <!-- %1$s is a panel's name. -->
     <string name="gestures_has_errors">⁨%1$s⁩ (خطا دارد)</string>
     <!-- %1$s is the file name of a panel that is gone. -->

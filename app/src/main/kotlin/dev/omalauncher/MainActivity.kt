@@ -205,7 +205,7 @@ class MainActivity : ComponentActivity() {
             KeyEvent.KEYCODE_DPAD_DOWN ->
                 if (state.pulled != null) {
                     state.closePull()
-                } else {
+                } else if (!runtime.gestures.openSystem(runtime.gestures.swipeDown)) {
                     state.openPull(runtime.panelOf(runtime.gestures.swipeDown) ?: return false)
                 }
             KeyEvent.KEYCODE_A -> state.promptRequest = PromptRequest.Type

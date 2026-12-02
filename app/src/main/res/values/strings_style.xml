@@ -173,6 +173,13 @@
     <string name="gestures_swipe_down">swipe down</string>
     <!-- What a swipe opens when it opens no panel. -->
     <string name="gestures_nothing">nothing</string>
+    <string name="gestures_notifications">notifications</string>
+    <string name="gestures_quick_settings">quick settings</string>
+    <string name="gestures_zones">by zone: left, center, right</string>
+    <string name="gestures_zone_left">left third</string>
+    <string name="gestures_zone_center">center third</string>
+    <string name="gestures_zone_right">right third</string>
+    <string name="gestures_zone_same">as the whole screen</string>
     <!-- %1$s is a panel's name. -->
     <string name="gestures_has_errors">%1$s (has errors)</string>
     <!-- %1$s is the file name of a panel that is gone. -->

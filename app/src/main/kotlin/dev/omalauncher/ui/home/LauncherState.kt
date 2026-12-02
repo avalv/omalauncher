@@ -68,6 +68,8 @@ class LauncherState {
 
     var promptRequest by mutableStateOf<PromptRequest?>(null)
 
+    var upPanel by mutableStateOf<String?>(null)
+
     var requestedPage by mutableStateOf<Int?>(null)
 
     var onHomeAgain: () -> Unit = {}

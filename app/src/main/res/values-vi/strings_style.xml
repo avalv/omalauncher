@@ -168,6 +168,13 @@
     <string name="gestures_swipe_down">vuốt xuống</string>
     <!-- What a swipe opens when it opens no panel. -->
     <string name="gestures_nothing">không có gì</string>
+    <string name="gestures_notifications">thông báo</string>
+    <string name="gestures_quick_settings">cài đặt nhanh</string>
+    <string name="gestures_zones">theo vùng: trái, giữa, phải</string>
+    <string name="gestures_zone_left">một phần ba bên trái</string>
+    <string name="gestures_zone_center">một phần ba ở giữa</string>
+    <string name="gestures_zone_right">một phần ba bên phải</string>
+    <string name="gestures_zone_same">như toàn màn hình</string>
     <!-- %1$s is a panel's name. -->
     <string name="gestures_has_errors">%1$s (có lỗi)</string>
     <!-- %1$s is the file name of a panel that is gone. -->

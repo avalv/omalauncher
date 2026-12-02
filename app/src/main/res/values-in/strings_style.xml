@@ -138,6 +138,13 @@
     <string name="gestures_swipe_up">geser ke atas</string>
     <string name="gestures_swipe_down">geser ke bawah</string>
     <string name="gestures_nothing">tidak ada</string>
+    <string name="gestures_notifications">notifikasi</string>
+    <string name="gestures_quick_settings">setelan cepat</string>
+    <string name="gestures_zones">per area: kiri, tengah, kanan</string>
+    <string name="gestures_zone_left">sepertiga kiri</string>
+    <string name="gestures_zone_center">sepertiga tengah</string>
+    <string name="gestures_zone_right">sepertiga kanan</string>
+    <string name="gestures_zone_same">sama seperti seluruh layar</string>
     <string name="gestures_has_errors">%1$s (ada error)</string>
     <string name="gestures_missing">%1$s (hilang)</string>
     <string name="gestures_edit">edit</string>

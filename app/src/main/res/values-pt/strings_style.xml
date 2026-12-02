@@ -142,6 +142,13 @@
     <string name="gestures_swipe_up">deslizar para cima</string>
     <string name="gestures_swipe_down">deslizar para baixo</string>
     <string name="gestures_nothing">nada</string>
+    <string name="gestures_notifications">notificações</string>
+    <string name="gestures_quick_settings">configurações rápidas</string>
+    <string name="gestures_zones">por área: esquerda, centro, direita</string>
+    <string name="gestures_zone_left">terço esquerdo</string>
+    <string name="gestures_zone_center">terço central</string>
+    <string name="gestures_zone_right">terço direito</string>
+    <string name="gestures_zone_same">como a tela inteira</string>
     <string name="gestures_has_errors">%1$s (tem erros)</string>
     <string name="gestures_missing">%1$s (ausente)</string>
     <string name="gestures_edit">editar</string>
