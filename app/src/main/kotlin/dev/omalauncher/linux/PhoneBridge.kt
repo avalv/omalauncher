@@ -2,6 +2,7 @@ package dev.omalauncher.linux
 
 import android.content.Context
 import android.os.FileObserver
+import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.AnyThread
 import dev.omalauncher.BuildConfig
@@ -37,14 +38,29 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
 private const val TAG = "phone"
+
+internal fun allowedCall(
+    calls: MutableMap<String, Long>,
+    key: String,
+    minMs: Long,
+    now: Long,
+): Boolean {
+    val last = calls[key]
+    if (last != null && now - last < minMs) return false
+    calls[key] = now
+    return true
+}
 
 /**
  * Only what the launcher was already allowed: nothing here asks for a permission; a widget's tap does that. A
@@ -66,6 +82,18 @@ class PhoneBridge(
 ) {
     private val inbox = File(proot.runtimeDir, "phone")
     private var observer: FileObserver? = null
+
+    private val lastCall = HashMap<String, Long>()
+
+    private val activity = MutableStateFlow<List<Entry>>(emptyList())
+
+    val recentActivity = activity.asStateFlow()
+
+    data class Entry(
+        val time: Long,
+        val command: String,
+        val result: String,
+    )
 
     fun managed(): List<Managed> {
         val bin = File(proot.rootfs, "usr/local/bin")
@@ -103,8 +131,8 @@ class PhoneBridge(
         val reply =
             try {
                 when (args[0]) {
-                    "location" -> location()
-                    "calendar" -> calendar(args.getOrNull(1))
+                    "location" -> if (allow("location", LOCATION_RATE_MS)) location() else rateLimited("location")
+                    "calendar" -> if (allow("calendar", CALENDAR_RATE_MS)) calendar(args.getOrNull(1)) else rateLimited("calendar")
                     "battery" -> battery()
                     "share" -> share(args.drop(1).filter { it.isNotEmpty() })
                     "version" -> Answer.Ok(Obj(mapOf("version" to Str(BuildConfig.VERSION_NAME), "versionCode" to Num(BuildConfig.VERSION_CODE.toDouble()), "commands" to Lst(COMMANDS.map(::Str)))))
@@ -123,10 +151,32 @@ class PhoneBridge(
                 Log.w(TAG, "phone ${args[0]} failed", e)
                 Answer.Error("${args[0]} failed: ${e.message}")
             }
+        record(args[0], reply)
         val text = reply.text
         withContext(Dispatchers.IO) {
             if (File(inbox, "$id.ack").exists()) runCatching { writeAtomically(File(inbox, "$id.done"), (text + "\n").toByteArray()) }
         }
+    }
+
+    private fun allow(
+        key: String,
+        minMs: Long,
+    ): Boolean = allowedCall(lastCall, key, minMs, SystemClock.elapsedRealtime())
+
+    private fun rateLimited(command: String) = Answer.Denied("too many '$command' requests; wait a moment and ask again")
+
+    private fun record(
+        command: String,
+        reply: Answer,
+    ) {
+        val result =
+            when (reply) {
+                is Answer.Ok -> "ok"
+                is Answer.Denied -> "denied"
+                is Answer.Error -> "error"
+                is Answer.Usage -> "usage"
+            }
+        activity.update { (it + Entry(System.currentTimeMillis(), command, result)).takeLast(MAX_ACTIVITY) }
     }
 
     private suspend fun location(): Answer {
@@ -320,6 +370,9 @@ class PhoneBridge(
         const val DAYS = 14
         const val MAX_DAYS = 366
         const val MAX_EVENTS = 1000
+        const val LOCATION_RATE_MS = 2_000L
+        const val CALENDAR_RATE_MS = 2_000L
+        const val MAX_ACTIVITY = 50
         val CONTROLS = Aap.MODES + listOf("next", "conversation", "oneBud", "earDetection", "adaptiveLevel")
 
         fun argument(text: String): Value =
