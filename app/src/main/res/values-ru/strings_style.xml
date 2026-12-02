@@ -145,6 +145,13 @@
     <string name="gestures_swipe_up">свайп вверх</string>
     <string name="gestures_swipe_down">свайп вниз</string>
     <string name="gestures_nothing">ничего</string>
+    <string name="gestures_notifications">уведомления</string>
+    <string name="gestures_quick_settings">быстрые настройки</string>
+    <string name="gestures_zones">по зонам: слева, по центру, справа</string>
+    <string name="gestures_zone_left">левая треть</string>
+    <string name="gestures_zone_center">центральная треть</string>
+    <string name="gestures_zone_right">правая треть</string>
+    <string name="gestures_zone_same">как на всём экране</string>
     <string name="gestures_has_errors">%1$s (с ошибками)</string>
     <string name="gestures_missing">%1$s (нет файла)</string>
     <string name="gestures_edit">изменить</string>

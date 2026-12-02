@@ -144,7 +144,7 @@ internal fun PromptBar(
         state.closeNow()
     }
 
-    fun drawer() = if (panelShown) runtime.widgets.drawerPanel()?.let { runtime.widgets.panelInstance(it)?.second } else null
+    fun drawer() = if (panelShown) runtime.upPanel(state)?.let { runtime.widgets.panelInstance(it)?.second } else null
 
     fun submit() {
         if (drawer()?.submit(text) == true) state.query = "" else send(text)
@@ -211,7 +211,7 @@ internal fun PromptBar(
         // Focusing the field can raise the soft keyboard.
         if (panelShown && !speech.listening) {
             focus.requestFocus()
-            if (runtime.widgets.drawerPanel()?.let { runtime.widgets.panelInstance(it) }?.second?.program?.keyboard != false) keyboard?.show() else keyboard?.hide()
+            if (runtime.upPanel(state)?.let { runtime.widgets.panelInstance(it) }?.second?.program?.keyboard != false) keyboard?.show() else keyboard?.hide()
         } else if (!panelShown && focused) {
             focusManager.clearFocus()
             keyboard?.hide()

@@ -179,6 +179,13 @@
     <string name="gestures_swipe_down">السحب للأسفل</string>
     <!-- What a swipe opens when it opens no panel. -->
     <string name="gestures_nothing">لا شيء</string>
+    <string name="gestures_notifications">الإشعارات</string>
+    <string name="gestures_quick_settings">الإعدادات السريعة</string>
+    <string name="gestures_zones">حسب المنطقة: يسار، وسط، يمين</string>
+    <string name="gestures_zone_left">الثلث الأيسر</string>
+    <string name="gestures_zone_center">الثلث الأوسط</string>
+    <string name="gestures_zone_right">الثلث الأيمن</string>
+    <string name="gestures_zone_same">مثل الشاشة كلها</string>
     <!-- %1$s is a panel's name. -->
     <string name="gestures_has_errors">⁨%1$s⁩ (توجد أخطاء)</string>
     <!-- %1$s is the file name of a panel that is gone. -->

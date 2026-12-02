@@ -143,6 +143,13 @@
     <string name="gestures_swipe_up">balayer vers le haut</string>
     <string name="gestures_swipe_down">balayer vers le bas</string>
     <string name="gestures_nothing">rien</string>
+    <string name="gestures_notifications">notifications</string>
+    <string name="gestures_quick_settings">réglages rapides</string>
+    <string name="gestures_zones">par zone : gauche, centre, droite</string>
+    <string name="gestures_zone_left">tiers gauche</string>
+    <string name="gestures_zone_center">tiers central</string>
+    <string name="gestures_zone_right">tiers droit</string>
+    <string name="gestures_zone_same">comme tout l’écran</string>
     <string name="gestures_has_errors">%1$s (a des erreurs)</string>
     <string name="gestures_missing">%1$s (manquant)</string>
     <string name="gestures_edit">modifier</string>
