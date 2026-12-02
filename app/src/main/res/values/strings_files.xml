@@ -58,6 +58,9 @@
     <string name="files_select_all">select all</string>
     <string name="files_edit">edit</string>
     <string name="files_open_with">open with…</string>
+    <string name="files_open_title">open %1$s with</string>
+    <string name="files_open_linux">Files</string>
+    <string name="files_open_android">Android</string>
     <string name="files_share">share</string>
     <string name="files_cancel">cancel</string>
     <string name="files_move_here">move here</string>
