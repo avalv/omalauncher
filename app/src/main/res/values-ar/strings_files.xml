@@ -64,6 +64,9 @@
     <string name="files_select_all">تحديد الكل</string>
     <string name="files_edit">تعديل</string>
     <string name="files_open_with">فتح باستخدام…</string>
+    <string name="files_open_title">فتح %1$s باستخدام</string>
+    <string name="files_open_linux">Files</string>
+    <string name="files_open_android">Android</string>
     <string name="files_share">مشاركة</string>
     <string name="files_cancel">إلغاء</string>
     <string name="files_move_here">نقل إلى هنا</string>
