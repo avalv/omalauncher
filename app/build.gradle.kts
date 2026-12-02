@@ -210,3 +210,10 @@ dependencies {
     // android.jar only has stubs of org.json.
     testImplementation(libs.org.json)
 }
+
+providers.gradleProperty("forkBuild").orNull?.toInt()?.let { build ->
+    android.defaultConfig {
+        versionCode = versionCode!! * 100 + build
+        versionName = "$versionName-avalv.$build"
+    }
+}

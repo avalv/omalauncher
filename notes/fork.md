@@ -27,6 +27,16 @@
 - APK: `JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 ./gradlew :app:assembleFossRelease`
   → `app/build/outputs/apk/foss/release/`, готовые сборки копируем в `dist/` (вне git).
 
+## Релизы
+- `fork/release.sh <N> ["что нового"]` из ветки `avalv` (рабочее дерево должно быть чистым):
+  собирает foss release, кладёт APK и sha256 в `dist/`, ставит тег `<версия автора>-avalv.<N>`,
+  пушит ветку и тег в форк и создаёт GitHub Release с файлами.
+- N начинается с 1 для каждой версии автора: 1.15.0-avalv.1, .2, …; после 1.16.0 снова .1.
+- versionCode = код автора × 100 + N (`-PforkBuild`, конец `app/build.gradle.kts`), поэтому каждая
+  следующая сборка ставится поверх предыдущей.
+- Теги не начинаются с `v`, чтобы не запускать release.yml автора (Actions в форке включены).
+- Скачивать на телефоне: https://github.com/avalv/omalauncher/releases
+
 ## Правило: всё проекта лежит в проекте
 Сборки, ключи, тестовые файлы и заметки хранятся только в папке проекта (лишнее — в .gitignore).
 Вне проекта допустимы только общие инструменты: JDK, `~/Android/Sdk`, кэши `~/.gradle` и `~/.cache/zig`.
