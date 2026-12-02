@@ -1,0 +1,31 @@
+# Форк: устройство и сборка
+
+Телефон: Xiaomi 17 Ultra. Главное требование: лаунчер остаётся быстрым и лёгким,
+поэтому правки не должны ухудшать производительность.
+
+## Ветки
+- `main` — зеркало `upstream/main` (SimonSchubert/omalauncher), своих коммитов в нём нет.
+- `avalv` — наши правки поверх main. Свежий upstream подтягиваем так: `git fetch upstream`,
+  затем `git checkout main && git merge --ff-only upstream/main`, затем `git checkout avalv && git rebase main`.
+- Автор обычно сам переписывает идеи чужих PR. Когда он выпускает то, что мы уже взяли себе,
+  наш вариант выбрасываем при rebase и остаёмся на его версии.
+
+## Своё приложение рядом с оригиналом
+- `applicationIdSuffix = ".avalv"` → пакет `dev.omalauncher.avalv`, имя «Omalauncher A»
+  (`app/src/foss/res/values*/strings_fork.xml`). Ставится рядом с версией из Play, не трогая её.
+- Собираем flavor `foss` (больше возможностей, без закрытой библиотеки Play).
+- Ключ подписи: `~/.config/omalauncher-avalv/` (release.jks + keystore.properties), в репозиторий
+  попадает только симлинк `keystore.properties` (он в .gitignore). Ключ нужно бэкапить: без него
+  обновить приложение не получится, только переустановить с потерей данных.
+
+## Сборка на сервере (avalv_srv)
+- JDK 17 и 25 (apt), Android SDK `~/Android/Sdk` (platform 37.0, build-tools 37, NDK 30.0.16248370, cmake 3.22.1).
+- Один раз на checkout, и снова, если сборка попросит:
+  `./scripts/fetch-proot.sh`, `./scripts/fetch-ghostty-vt.sh`,
+  `JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 ./scripts/fetch-sherpa.sh`
+- APK: `JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 ./gradlew :app:assembleFossRelease`
+  → `app/build/outputs/apk/foss/release/`
+
+## Потом
+- Автосборка в GitHub Actions форка и автообновление на телефоне. foss-сборка ищет обновления
+  в GitHub Releases автора, это надо перенаправить на наш форк.
