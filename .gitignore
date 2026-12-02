@@ -26,3 +26,4 @@ store/collage/raw/
 /dist/
 /signing/
 /.worktrees/
+/logs/
