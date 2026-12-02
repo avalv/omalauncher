@@ -26,5 +26,14 @@
   одновременно значением и таблицей.
 - Проверить на Xiaomi 17 Ultra: что открывает `quick-settings` на HyperOS.
 
+## Символы ⏵⏵ в терминале — `fix/terminal-symbols`
+- Claude Code рисует режим символом U+23F5, в шрифтах Linux его нет → квадраты. Лаунчер теперь кладёт
+  свой Noto Sans Symbols 2 (подмножество) в `/usr/local/share/fonts/omalauncher/` (ManagedFiles, Owned).
+- Вид как в iTerm2 (Menlo): style › terminal, `terminal.font = "DejaVu Sans Mono"` (Menlo сделан из него).
+- Встроенный терминал (terminal.built-in) удобнее foot для набора с телефона и легче для батареи.
+
 ## Тесты на этом сервере
 `WebSocketConnectTest` (2 теста) падает и на чистом main: зависит от сети сервера. Остальное проходит.
+В `avalv` `checkPlayDebugPermissions`/`lintPlayDebug` падает из-за переименованного пакета
+(dev.omalauncher.avalv.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION) — play-сборку не собираем, в ветках для PR
+имя пакета оригинальное. В avalv гоняем `lintFossDebug`.
