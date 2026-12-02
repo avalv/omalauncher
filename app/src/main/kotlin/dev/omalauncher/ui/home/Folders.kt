@@ -2,16 +2,8 @@ package dev.omalauncher.ui.home
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
-import dev.omalauncher.theme.Style
-import dev.omalauncher.widgets.HomeFile
-import dev.omalauncher.widgets.render.frost
 import androidx.compose.animation.core.animateIntOffsetAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -20,9 +12,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
@@ -30,6 +22,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,17 +32,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextRange
@@ -64,21 +62,23 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.stringResource
-import dev.omalauncher.R
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import dev.omalauncher.widgets.Folder
-import dev.omalauncher.widgets.HomeItem
-import kotlin.math.ceil
-import kotlin.math.roundToInt
-import kotlin.math.sqrt
+import dev.omalauncher.R
+import dev.omalauncher.theme.Style
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.holdsKeys
+import dev.omalauncher.widgets.Folder
+import dev.omalauncher.widgets.HomeFile
+import dev.omalauncher.widgets.HomeItem
+import dev.omalauncher.widgets.render.frost
+import kotlin.math.ceil
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 @Composable
 fun FolderTile(
@@ -155,16 +155,17 @@ internal fun Folder.titled(naming: Boolean) = naming || name == null || HomeFile
 internal class FolderGeometry(
     width: Int,
     height: Int,
+    area: IntRect,
     cellW: Float,
     cellH: Float,
     gap: Int,
     count: Int,
     density: Density,
-    columns: Int = 0,
-    val anchor: IntRect? = null,
-    val titled: Boolean = true,
-    bare: Boolean = LauncherStyle.folderBareIcons,
-    labels: Boolean? = LauncherStyle.folderLabels,
+    columns: Int,
+    val anchor: IntRect?,
+    val titled: Boolean,
+    bare: Boolean,
+    labels: Boolean?,
 ) {
     val cols = folderColumns(count, columns)
     private val rows = ((count + cols - 1) / cols).coerceAtLeast(1)
@@ -172,6 +173,7 @@ internal class FolderGeometry(
     private val margin = with(density) { 16.dp.roundToPx() }
     private val head = if (titled) with(density) { 36.dp.roundToPx() } else 0
     private val gap = gap
+    private val bounds = IntRect(maxOf(area.left, margin), maxOf(area.top, margin), minOf(area.right, width - margin), minOf(area.bottom, height - margin))
 
     val showsLabels: Boolean = labels ?: with(density) { cellH - gap > 64.dp.toPx() + 8.dp.toPx() }
     private val tileW: Float
@@ -192,8 +194,8 @@ internal class FolderGeometry(
     private val scale =
         minOf(
             1f,
-            (width - 2 * margin - 2 * pad) / (cols * (tileW + gap)),
-            (height - 2 * margin - 2 * pad - head) / (rows * (tileH + gap)),
+            (bounds.width - 2 * pad) / (cols * (tileW + gap)),
+            (bounds.height - 2 * pad - head) / (rows * (tileH + gap)),
         )
     private val w = (tileW + gap) * scale
     private val h = (tileH + gap) * scale
@@ -202,15 +204,16 @@ internal class FolderGeometry(
         run {
             val pw = (cols * w).roundToInt() + 2 * pad
             val ph = (rows * h).roundToInt() + 2 * pad + head
-            val left = anchor?.let { clamp(it.center.x - pw / 2, width - pw) } ?: ((width - pw) / 2)
-            val top = anchor?.let { clamp(it.center.y - ph / 2, height - ph) } ?: ((height - ph) / 2)
+            val left = clamp(anchor?.let { it.center.x - pw / 2 } ?: ((width - pw) / 2), bounds.left, bounds.right - pw)
+            val top = clamp(anchor?.let { it.center.y - ph / 2 } ?: ((height - ph) / 2), bounds.top, bounds.bottom - ph)
             IntRect(left, top, left + pw, top + ph)
         }
 
     private fun clamp(
         at: Int,
+        first: Int,
         last: Int,
-    ) = if (last <= 2 * margin) last / 2 else at.coerceIn(margin, last - margin)
+    ) = if (last < first) (first + last) / 2 else at.coerceIn(first, last)
 
     val header: IntRect get() = IntRect(panel.left, panel.top, panel.right, panel.top + pad + head)
 
@@ -257,71 +260,73 @@ internal fun FolderPanel(
         val p = geometry.panel
         Box(
             Modifier
-                .offset { IntOffset(p.left, p.top) }
+                .absoluteOffset { IntOffset(p.left, p.top) }
                 .size(with(density) { p.width.toDp() }, with(density) { p.height.toDp() })
                 .frost(if (LauncherStyle.folderFrost) Style.TILE_FROST_DP else 0.0) { 20f * LauncherStyle.cornerScale }
                 .frame(LauncherStyle.folderBorderWidth, LauncherStyle.folderBorder ?: Color.Transparent, LauncherStyle.folderFill, radius = 20.dp),
         )
         val hd = geometry.header
-        if (geometry.titled) Box(
-            Modifier
-                .offset { IntOffset(hd.left, hd.top) }
-                .size(with(density) { hd.width.toDp() }, with(density) { hd.height.toDp() })
-                .padding(start = 16.dp, end = 16.dp, top = 12.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            val style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item, textAlign = TextAlign.Center)
-            if (naming) {
-                var text by remember(folder.key) { mutableStateOf(folder.name.orEmpty().let { TextFieldValue(it, TextRange(it.length)) }) }
-                val focus = remember { FocusRequester() }
-                var focused by remember { mutableStateOf(false) }
-                val focusManager = LocalFocusManager.current
-                LaunchedEffect(Unit) { focus.requestFocus() }
-                DisposableEffect(Unit) { onDispose(onNamed) }
-                BasicTextField(
-                    value = text,
-                    onValueChange = {
-                        if (it.text != text.text) onName(it.text)
-                        text = it
-                    },
-                    singleLine = true,
-                    textStyle = style,
-                    cursorBrush = SolidColor(Palette.accent),
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .focusRequester(focus)
-                            .onFocusChanged {
-                                if (focused && !it.isFocused) onNamed()
-                                focused = it.isFocused
-                            },
-                )
-            } else {
-                BasicText(
-                    folder.name?.let { HomeFile.shownName(it).orEmpty() } ?: stringResource(R.string.home_folder_tap_to_name),
-                    style = if (folder.name == null) style.copy(color = Palette.muted) else style,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+        if (geometry.titled) {
+            Box(
+                Modifier
+                    .absoluteOffset { IntOffset(hd.left, hd.top) }
+                    .size(with(density) { hd.width.toDp() }, with(density) { hd.height.toDp() })
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                val style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item, textAlign = TextAlign.Center)
+                if (naming) {
+                    var text by remember(folder.key) { mutableStateOf(folder.name.orEmpty().let { TextFieldValue(it, TextRange(it.length)) }) }
+                    val focus = remember { FocusRequester() }
+                    var focused by remember { mutableStateOf(false) }
+                    val focusManager = LocalFocusManager.current
+                    LaunchedEffect(Unit) { focus.requestFocus() }
+                    DisposableEffect(Unit) { onDispose(onNamed) }
+                    BasicTextField(
+                        value = text,
+                        onValueChange = {
+                            if (it.text != text.text) onName(it.text)
+                            text = it
+                        },
+                        singleLine = true,
+                        textStyle = style,
+                        cursorBrush = SolidColor(Palette.accent),
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .focusRequester(focus)
+                                .onFocusChanged {
+                                    if (focused && !it.isFocused) onNamed()
+                                    focused = it.isFocused
+                                },
+                    )
+                } else {
+                    BasicText(
+                        folder.name ?: stringResource(R.string.home_folder_tap_to_name),
+                        style = if (folder.name == null) style.copy(color = Palette.muted) else style,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
         CompositionLocalProvider(LocalTileLabels provides geometry.showsLabels, LocalBareIcons provides LauncherStyle.folderBareIcons) {
-        folder.apps.forEachIndexed { i, app ->
-            if (app.key == carried) return@forEachIndexed
-            val r = geometry.app(i)
-            key(app.key) {
-                val at = animateIntOffsetAsState(IntOffset(r.left, r.top))
-                render(
-                    app,
-                    Modifier
-                        .offset { at.value }
-                        .size(with(density) { r.width.toDp() }, with(density) { r.height.toDp() }),
-                    app.key == selected,
-                )
+            folder.apps.forEachIndexed { i, app ->
+                if (app.key == carried) return@forEachIndexed
+                val r = geometry.app(i)
+                key(app.key) {
+                    val at = animateIntOffsetAsState(IntOffset(r.left, r.top))
+                    render(
+                        app,
+                        Modifier
+                            .absoluteOffset { at.value }
+                            .size(with(density) { r.width.toDp() }, with(density) { r.height.toDp() }),
+                        app.key == selected,
+                    )
+                }
             }
-        }
         }
         val sel = folder.apps.indexOfFirst { it.key == selected }
         if (sel >= 0) {

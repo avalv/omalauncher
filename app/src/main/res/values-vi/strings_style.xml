@@ -34,9 +34,8 @@
     <string name="style_folders_open">mở ra</string>
     <string name="style_folders_center">ở giữa</string>
     <string name="style_folders_in_place">từ biểu tượng</string>
-    <string name="style_folders_dim">màn hình chính phía sau</string>
+    <string name="style_folders_dim">làm tối</string>
     <string name="style_folders_labels">tên ứng dụng</string>
-    <string name="style_folders_auto">tự động</string>
     <string name="style_folders_apps">ứng dụng</string>
     <string name="style_folders_as_home">như màn hình chính</string>
     <!-- Whether home is one page, or as many as its apps take. -->

@@ -30,9 +30,8 @@
     <string name="style_folders_open">açılış</string>
     <string name="style_folders_center">ortada</string>
     <string name="style_folders_in_place">simgesinden</string>
-    <string name="style_folders_dim">arkadaki ana ekran</string>
+    <string name="style_folders_dim">karartma</string>
     <string name="style_folders_labels">uygulama adları</string>
-    <string name="style_folders_auto">otomatik</string>
     <string name="style_folders_apps">uygulamalar</string>
     <string name="style_folders_as_home">ana ekrandaki gibi</string>
     <string name="style_pages">sayfalar</string>

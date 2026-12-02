@@ -30,9 +30,8 @@
     <string name="style_folders_open">открывается</string>
     <string name="style_folders_center">по центру</string>
     <string name="style_folders_in_place">из значка</string>
-    <string name="style_folders_dim">главный экран за ней</string>
+    <string name="style_folders_dim">затемнение</string>
     <string name="style_folders_labels">названия приложений</string>
-    <string name="style_folders_auto">авто</string>
     <string name="style_folders_apps">приложения</string>
     <string name="style_folders_as_home">как на главном</string>
     <string name="style_pages">страницы</string>

@@ -30,9 +30,8 @@
     <string name="style_folders_open">si apre</string>
     <string name="style_folders_center">al centro</string>
     <string name="style_folders_in_place">dalla sua icona</string>
-    <string name="style_folders_dim">home dietro</string>
+    <string name="style_folders_dim">oscuramento</string>
     <string name="style_folders_labels">nomi delle app</string>
-    <string name="style_folders_auto">automatico</string>
     <string name="style_folders_apps">app</string>
     <string name="style_folders_as_home">come nella home</string>
     <string name="style_pages">pagine</string>

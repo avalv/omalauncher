@@ -30,9 +30,8 @@
     <string name="style_folders_open">öffnet</string>
     <string name="style_folders_center">in der mitte</string>
     <string name="style_folders_in_place">aus seinem symbol</string>
-    <string name="style_folders_dim">startbildschirm dahinter</string>
+    <string name="style_folders_dim">abdunkeln</string>
     <string name="style_folders_labels">app-namen</string>
-    <string name="style_folders_auto">automatisch</string>
     <string name="style_folders_apps">apps</string>
     <string name="style_folders_as_home">wie auf dem startbildschirm</string>
     <string name="style_pages">seiten</string>
