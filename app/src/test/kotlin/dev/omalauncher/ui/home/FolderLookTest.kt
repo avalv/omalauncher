@@ -69,6 +69,25 @@ class FolderLookTest {
         assertEquals(500, FolderGeometry(1000, 2000, 200f, 200f, 0, 4, density, anchor = middle).panel.center.x)
     }
 
+    @Test fun untitledFolderHasNoHeaderBand() {
+        val density = Density(1f)
+        val titled = FolderGeometry(1000, 2000, 200f, 200f, 0, 4, density)
+        val untitled = FolderGeometry(1000, 2000, 200f, 200f, 0, 4, density, titled = false)
+        assertEquals(36, titled.panel.height - untitled.panel.height)
+        assertEquals(untitled.panel.top + 12, untitled.app(0).top)
+    }
+
+    @Test fun folderAppsKeepHomesIconSizeButSitCloser() {
+        val density = Density(1f)
+        val home = 200f
+        val g = FolderGeometry(1000, 2000, home, home, 10, 4, density, bare = true, labels = false)
+        val cell = g.app(1).left - g.app(0).left
+        assertTrue(cell < home)
+        val homeIcon = (home - 10 - 8 - 18) * 0.95f
+        assertEquals(homeIcon / 0.95f + 8, g.app(0).width.toFloat(), 1f)
+        assertTrue(FolderGeometry(1000, 2000, home, home, 10, 4, density, bare = true, labels = true).app(0).height > g.app(0).height)
+    }
+
     @Test fun columnsFollowTheSettingButNotPastTheApps() {
         val density = Density(1f)
         assertEquals(2, FolderGeometry(1000, 2000, 100f, 100f, 0, 4, density).cols)
