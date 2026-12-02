@@ -187,6 +187,31 @@ fun StyleScreen(
             NumberSlider(R.string.style_opacity, style, Style.TILE_OPACITY)
             Flag(R.string.style_frosted_glass, R.string.style_on, R.string.style_off, style, Style.TILE_FROST)
             WidgetPreview()
+            Heading(R.string.style_folders)
+            ChoiceOption(R.string.style_folders_open, listOf(Style.FOLDER_CENTER to R.string.style_folders_center, Style.FOLDER_IN_PLACE to R.string.style_folders_in_place), Style.FOLDER_OPEN, style)
+            NumberSlider(R.string.style_folders_dim, style, Style.FOLDER_DIM)
+            NumberSlider(R.string.style_opacity, style, Style.FOLDER_OPACITY)
+            Flag(R.string.style_frosted_glass, R.string.style_on, R.string.style_off, style, Style.FOLDER_FROST)
+            Stepper(R.string.style_border_width, style, Style.FOLDER_BORDER_WIDTH)
+            val columns = listOf(0) + (2..6)
+            StyleOption(
+                R.string.style_columns,
+                columns.map { if (it == 0) stringResource(R.string.style_folders_auto) else it.toString() },
+                columns.indexOf(style.style[Style.FOLDER_COLUMNS]),
+                style.style[Style.FOLDER_COLUMNS].toString(),
+            ) { i -> style.update { it.with(Style.FOLDER_COLUMNS, columns[i]) } }
+            ChoiceOption(
+                R.string.style_folders_labels,
+                listOf(Style.FOLDER_AUTO to R.string.style_folders_auto, Style.FOLDER_SHOWN to R.string.style_shown, Style.FOLDER_HIDDEN to R.string.style_hidden),
+                Style.FOLDER_LABELS,
+                style,
+            )
+            ChoiceOption(
+                R.string.style_folders_apps,
+                listOf(Style.FOLDER_AS_HOME to R.string.style_folders_as_home, Style.FOLDER_BOXED to R.string.style_boxed, Style.FOLDER_BARE to R.string.style_icon_only),
+                Style.FOLDER_APP_TILES,
+                style,
+            )
             Heading(R.string.style_screens)
             Stepper(R.string.style_gaps_out, style, Style.SCREEN_GAPS_OUT)
             Stepper(R.string.style_border_width, style, Style.SCREEN_BORDER_WIDTH)
@@ -889,6 +914,17 @@ private fun NumberOption(
     StyleOption(label, presets.map { stringResource(it.first) }, presets.indexOfFirst { it.second == value }, Toml.format(value) + unit) { i ->
         style.update { it.with(setting, presets[i].second) }
     }
+}
+
+@Composable
+private fun ChoiceOption(
+    @StringRes label: Int,
+    options: List<Pair<String, Int>>,
+    setting: Setting.Choice,
+    style: StyleStore,
+) {
+    val value = style.style[setting]
+    StyleOption(label, options.map { stringResource(it.second) }, options.indexOfFirst { it.first == value }, value) { i -> style.update { it.with(setting, options[i].first) } }
 }
 
 @Composable

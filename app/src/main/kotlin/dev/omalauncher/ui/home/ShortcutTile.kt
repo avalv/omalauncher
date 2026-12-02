@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.background
@@ -55,7 +56,7 @@ fun ShortcutTile(
     dot: Boolean = false,
 ) {
     val mono = LauncherStyle.monochromeIcons
-    val bare = LauncherStyle.bareAppIcons
+    val bare = bareIcons()
     val name = spokenLabel(label, shortcut.profile, clone)
     val spoken = if (dot) stringResource(R.string.home_app_has_notifications, name) else name
     BoxWithConstraints(
@@ -110,11 +111,20 @@ internal fun Modifier.notificationDot(show: Boolean): Modifier {
     }
 }
 
-internal fun BoxWithConstraintsScope.showsLabel() = maxHeight > 64.dp
+internal val LocalBareIcons = compositionLocalOf<Boolean?> { null }
 
+internal val LocalTileLabels = compositionLocalOf<Boolean?> { null }
+
+@Composable
+internal fun bareIcons() = LocalBareIcons.current ?: LauncherStyle.bareAppIcons
+
+@Composable
+internal fun BoxWithConstraintsScope.showsLabel() = LocalTileLabels.current ?: (maxHeight > 64.dp)
+
+@Composable
 internal fun BoxWithConstraintsScope.tileIconSize(
     label: Boolean,
-    full: Boolean = LauncherStyle.bareAppIcons,
+    full: Boolean = bareIcons(),
 ) = min(maxWidth, maxHeight - if (label) 18.dp else 0.dp) * if (full) 0.95f else 0.85f
 
 internal const val PausedAlpha = 0.4f
@@ -122,7 +132,7 @@ internal const val PausedAlpha = 0.4f
 @Composable
 internal fun Modifier.tileFrame(focused: Boolean) =
     when {
-        !LauncherStyle.bareAppIcons -> tile(focused)
+        !bareIcons() -> tile(focused)
         focused -> frame(LauncherStyle.focusWidth, LauncherStyle.focusBorder)
         else -> this
     }
@@ -132,7 +142,7 @@ internal fun TileLabel(text: String) {
     BasicText(
         text,
         style =
-            if (LauncherStyle.bareAppIcons) {
+            if (bareIcons()) {
                 Mono.copy(fontSize = TextSize.Small, textAlign = TextAlign.Center, color = Color.White, shadow = Shadow(Color.Black.copy(alpha = 0.7f), blurRadius = 6f))
             } else {
                 Mono.copy(fontSize = TextSize.Small, textAlign = TextAlign.Center)

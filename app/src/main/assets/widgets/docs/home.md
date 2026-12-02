@@ -33,6 +33,10 @@ tiles = [
 - `x` and `y` count cells from the top left; `w` and `h` are a widget's size.
   Apps and folders are one cell. A tile off the grid or on top of one before it
   takes the first free spot instead.
+- `folder` is the folder's name; `""` leaves it unnamed, and a name of spaces (or other characters that
+  don't show) names it nothing: no title in the open folder and no label under it. How an open folder
+  looks, where it opens and whether it shows app names is `[folders]` in ../style/style.toml (see
+  defaults.toml).
 - `app` is an Android package (`"org.mozilla.firefox"`), an activity with its
   profile when there's more than one (`"com.android.chrome/.Main@10"`),
   `"linux:<desktop id>"`, `"owl:<file>"` for an owl app, or `"shortcut:<id>"` for an app's shortcut pinned

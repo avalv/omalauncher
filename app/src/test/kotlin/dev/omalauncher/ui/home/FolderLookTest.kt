@@ -1,0 +1,78 @@
+package dev.omalauncher.ui.home
+
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntRect
+import dev.omalauncher.theme.Style
+import dev.omalauncher.theme.StyleFile
+import dev.omalauncher.theme.Toml
+import dev.omalauncher.widgets.HomeFile
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class FolderLookTest {
+    @Test fun spacesNameAFolderWithoutAName() {
+        assertNull(HomeFile.folderName(""))
+        assertEquals(" ", HomeFile.folderName("   "))
+        assertEquals("Work", HomeFile.folderName("  Work "))
+        for (blank in listOf(" ", " ", "​", "ㅤ", " ⠀ ")) assertNull(blank, HomeFile.shownName(HomeFile.folderName(blank)))
+        assertEquals("Work", HomeFile.shownName("Work"))
+        assertNull(HomeFile.shownName(null))
+    }
+
+    @Test fun defaultsKeepTheCenteredFolder() {
+        val style = StyleFile.decode(emptyMap()).style
+        assertEquals("center", style[Style.FOLDER_OPEN])
+        assertEquals(0.6, style[Style.FOLDER_DIM], 0.0)
+        assertEquals("accent", style[Style.FOLDER_BORDER])
+        assertEquals(0, style[Style.FOLDER_COLUMNS])
+        assertEquals("auto", style[Style.FOLDER_LABELS])
+        assertEquals("home", style[Style.FOLDER_APP_TILES])
+        assertTrue(StyleFile.encode(emptyMap(), style).keys.none { it.startsWith("folders.") })
+    }
+
+    @Test fun readsTheFolderSection() {
+        val decoded =
+            StyleFile.decode(
+                Toml.parse(
+                    """
+                    [folders]
+                    open = "in-place"
+                    dim = 0.2
+                    border = "none"
+                    labels = "shown"
+                    app-tiles = "bare"
+                    columns = 3
+                    """.trimIndent(),
+                ),
+            )
+        assertEquals(emptyList<String>(), decoded.problems)
+        assertEquals("in-place", decoded.style[Style.FOLDER_OPEN])
+        assertEquals("none", decoded.style[Style.FOLDER_BORDER])
+        assertEquals(3, decoded.style[Style.FOLDER_COLUMNS])
+        val bad = StyleFile.decode(mapOf("folders.open" to "sideways"))
+        assertEquals("center", bad.style[Style.FOLDER_OPEN])
+        assertEquals(1, bad.problems.size)
+    }
+
+    @Test fun anchoredFolderGrowsFromItsIconAndStaysOnScreen() {
+        val density = Density(1f)
+        val centered = FolderGeometry(1000, 2000, 200f, 200f, 0, 4, density)
+        assertEquals(500, centered.panel.center.x)
+        val icon = IntRect(800, 1800, 1000, 2000)
+        val anchored = FolderGeometry(1000, 2000, 200f, 200f, 0, 4, density, anchor = icon)
+        assertTrue(anchored.panel.right <= 1000 - 16)
+        assertTrue(anchored.panel.bottom <= 2000 - 16)
+        assertEquals(centered.panel.width, anchored.panel.width)
+        val middle = IntRect(400, 900, 600, 1100)
+        assertEquals(500, FolderGeometry(1000, 2000, 200f, 200f, 0, 4, density, anchor = middle).panel.center.x)
+    }
+
+    @Test fun columnsFollowTheSettingButNotPastTheApps() {
+        val density = Density(1f)
+        assertEquals(2, FolderGeometry(1000, 2000, 100f, 100f, 0, 4, density).cols)
+        assertEquals(3, FolderGeometry(1000, 2000, 100f, 100f, 0, 6, density, columns = 3).cols)
+        assertEquals(2, FolderGeometry(1000, 2000, 100f, 100f, 0, 2, density, columns = 5).cols)
+    }
+}
