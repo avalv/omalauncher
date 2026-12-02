@@ -1,5 +1,6 @@
 package dev.omalauncher.linux
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Resources
 import android.graphics.Typeface
@@ -187,6 +188,7 @@ class LauncherFont(
     }
 }
 
+@SuppressLint("ResourceType")
 fun guestSymbolFont(
     context: Context,
     rootfs: File,
