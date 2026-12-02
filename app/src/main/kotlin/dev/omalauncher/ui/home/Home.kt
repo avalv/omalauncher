@@ -638,7 +638,7 @@ private fun HomeTile(
             WidgetTile(
                 spec = item.spec,
                 instance = engine.instance(item.spec),
-                cells = (if (item.isFace) engine.layout.grid else engine.layout.cell(item.key)?.let { it.w to it.h })?.let { (w, h) -> if (turned) h to w else w to h },
+                cells = (if (item.isFace) engine.layout.grid else engine.layout.cell(item.key)?.let { it.w to it.h })?.let(engine.layout::wholeCells)?.let { (w, h) -> if (turned) h to w else w to h },
                 focused = highlighted || (typing && !item.isFace),
                 keyboard = if (typing && item.isFace) terminals.cut else 0f,
                 modifier =

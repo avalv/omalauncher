@@ -26,6 +26,7 @@
     <string name="style_empty_page_left">пустая страница слева</string>
     <string name="style_empty_page_right">пустая страница справа</string>
     <string name="style_columns">столбцы</string>
+    <string name="style_subgrid">подсетка</string>
     <string name="style_pages">страницы</string>
     <string name="style_pages_one">одна</string>
     <string name="style_pages_auto">авто</string>

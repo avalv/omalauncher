@@ -30,6 +30,7 @@
     <string name="style_empty_page_left">صفحه خالی چپ</string>
     <string name="style_empty_page_right">صفحه خالی راست</string>
     <string name="style_columns">ستون‌ها</string>
+    <string name="style_subgrid">زیرشبکه</string>
     <!-- Whether home is one page, or as many as its apps take. -->
     <string name="style_pages">صفحه‌ها</string>
     <string name="style_pages_one">یکی</string>

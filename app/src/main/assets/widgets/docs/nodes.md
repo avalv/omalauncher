@@ -73,7 +73,8 @@ Shader apply at draw time. Changing them, even every frame, costs no layout.
 
 ## The tile's size and corners
 
-The tile's size is available as `cols` and `rows` (grid cells) and `tileWidth` and
+The tile's size is available as `cols` and `rows` (grid cells, whole ones rounded when
+`home.subgrid` splits them) and `tileWidth` and
 `tileHeight` (dp, including the tile padding). They change when the user resizes the
 tile, so a widget can pick a layout to fit (`if (tileHeight ?? 999) < 185 { ... } else { ... }`).
 Decide by `tileWidth` and `tileHeight`, not `cols` and `rows`: a grid row is a different number

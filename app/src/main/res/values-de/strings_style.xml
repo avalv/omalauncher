@@ -26,6 +26,7 @@
     <string name="style_empty_page_left">leere seite links</string>
     <string name="style_empty_page_right">leere seite rechts</string>
     <string name="style_columns">spalten</string>
+    <string name="style_subgrid">feinraster</string>
     <string name="style_pages">seiten</string>
     <string name="style_pages_one">eine</string>
     <string name="style_pages_auto">auto</string>

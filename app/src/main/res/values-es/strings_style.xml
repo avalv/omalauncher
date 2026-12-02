@@ -26,6 +26,7 @@
     <string name="style_empty_page_left">página vacía izq.</string>
     <string name="style_empty_page_right">página vacía der.</string>
     <string name="style_columns">columnas</string>
+    <string name="style_subgrid">subcuadrícula</string>
     <string name="style_pages">páginas</string>
     <string name="style_pages_one">una</string>
     <string name="style_pages_auto">auto</string>

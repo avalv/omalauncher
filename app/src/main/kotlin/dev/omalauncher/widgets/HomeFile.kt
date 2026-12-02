@@ -34,6 +34,7 @@ data class TilePage(
 data class HomeLayout(
     val columns: Int,
     val pages: List<PageEntry>,
+    val subgrid: Int = 1,
 )
 
 /** Agents and the user edit layout.toml too: keys it doesn't know at the top are kept, as in style.toml. */
@@ -41,16 +42,19 @@ object HomeFile {
     const val VERSION = 1
     private const val VERSION_KEY = "version"
     private const val COLUMNS = "columns"
+    private const val SUBGRID = "subgrid"
     private const val PAGE = "page"
 
     private fun columnsKey(screen: Screen) = if (screen == Screen.MAIN) COLUMNS else "${screen.key}.$COLUMNS"
 
     private fun pageKey(screen: Screen) = if (screen == Screen.MAIN) PAGE else "${screen.key}.$PAGE"
 
-    private val OWN = listOf(VERSION_KEY) + Screen.entries.flatMap { listOf(columnsKey(it), pageKey(it)) }
+    private val OWN = listOf(VERSION_KEY, SUBGRID) + Screen.entries.flatMap { listOf(columnsKey(it), pageKey(it)) }
 
     /** Wider than [dev.omalauncher.theme.Style.COLUMNS] takes: a newer launcher's file may say more. */
     private val COLUMN_RANGE = 1..20
+
+    private val SUBGRID_RANGE = 1..10
 
     val HEADER =
         """
@@ -91,6 +95,7 @@ object HomeFile {
         val out = LinkedHashMap<String, Any>()
         out[VERSION_KEY] = VERSION.toDouble()
         out[COLUMNS] = layout.columns.toDouble()
+        if (layout.subgrid != 1) out[SUBGRID] = layout.subgrid.toDouble()
         for ((k, v) in table) if (k !in OWN) out[k] = v
         out[PAGE] = encodePages(layout)
         for ((screen, l) in screens) {
@@ -131,13 +136,19 @@ object HomeFile {
     fun decode(
         table: Map<String, Any>,
         columns: Int,
+        subgrid: Int = 1,
         columnsOf: (Screen) -> Int = { columns },
     ): Decoded {
         val problems = ArrayList<String>()
+        val sub =
+            when (val v = table[SUBGRID]) {
+                null -> 1
+                else -> whole(v)?.takeIf { it in SUBGRID_RANGE } ?: subgrid.also { problems += "$SUBGRID: takes a whole number from 1 to ${SUBGRID_RANGE.last}; reading the cells as on $subgrid" }
+            }
         val screens = LinkedHashMap<Screen, HomeLayout>()
         for (screen in Screen.entries) {
             if (screen != Screen.MAIN && pageKey(screen) !in table && columnsKey(screen) !in table) continue
-            screens[screen] = decodeScreen(table, screen, columnsOf(screen), problems)
+            screens[screen] = decodeScreen(table, screen, columnsOf(screen), sub, problems)
         }
         return Decoded(screens.getValue(Screen.MAIN), screens, problems)
     }
@@ -146,6 +157,7 @@ object HomeFile {
         table: Map<String, Any>,
         screen: Screen,
         columns: Int,
+        subgrid: Int,
         problems: MutableList<String>,
     ): HomeLayout {
         val prefix = if (screen == Screen.MAIN) "" else "${screen.key}."
@@ -184,7 +196,7 @@ object HomeFile {
                 }
             }
         }
-        return HomeLayout(cols, pages)
+        return HomeLayout(cols, pages, subgrid)
     }
 
     private fun tile(

@@ -8,6 +8,7 @@ internal fun reorderCells(
     cols: Int,
     rows: Int,
     before: Boolean = false,
+    step: (String) -> Int = { 1 },
 ): Map<String, Cell>? {
     fun fits(c: Cell) = c.x >= 0 && c.y >= 0 && c.w > 0 && c.h > 0 && c.right <= cols && c.bottom <= rows
     if (!fits(target) || cells.values.any { !fits(it) }) return null
@@ -17,8 +18,9 @@ internal fun reorderCells(
     fun move(key: String, plan: Map<String, Cell>, locked: Set<String>): Map<String, Cell>? {
         if (--attempts < 0) return null
         val original = cells.getValue(key)
-        val candidates = (0..rows - original.h).flatMap { y ->
-            (0..cols - original.w).map { x -> original.copy(x = x, y = y) }
+        val step = step(key)
+        val candidates = (0..rows - original.h step step).flatMap { y ->
+            (0..cols - original.w step step).map { x -> original.copy(x = x, y = y) }
         }.sortedWith(compareBy<Cell>(
             { if ((it.y * cols + it.x < original.y * cols + original.x) == before) 0 else 1 },
             { abs(it.x - original.x) + abs(it.y - original.y) },

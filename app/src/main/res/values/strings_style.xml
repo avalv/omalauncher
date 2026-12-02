@@ -30,6 +30,7 @@
     <string name="style_empty_page_left">empty page left</string>
     <string name="style_empty_page_right">empty page right</string>
     <string name="style_columns">columns</string>
+    <string name="style_subgrid">subgrid</string>
     <!-- Whether home is one page, or as many as its apps take. -->
     <string name="style_pages">pages</string>
     <string name="style_pages_one">one</string>

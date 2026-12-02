@@ -26,6 +26,7 @@
     <string name="style_empty_page_left">page vide à gauche</string>
     <string name="style_empty_page_right">page vide à droite</string>
     <string name="style_columns">colonnes</string>
+    <string name="style_subgrid">sous-grille</string>
     <string name="style_pages">pages</string>
     <string name="style_pages_one">une</string>
     <string name="style_pages_auto">auto</string>

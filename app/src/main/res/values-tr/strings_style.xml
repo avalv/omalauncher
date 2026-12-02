@@ -26,6 +26,7 @@
     <string name="style_empty_page_left">solda boş sayfa</string>
     <string name="style_empty_page_right">sağda boş sayfa</string>
     <string name="style_columns">sütunlar</string>
+    <string name="style_subgrid">alt ızgara</string>
     <string name="style_pages">sayfalar</string>
     <string name="style_pages_one">tek</string>
     <string name="style_pages_auto">otomatik</string>

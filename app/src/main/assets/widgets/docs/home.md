@@ -33,6 +33,13 @@ tiles = [
 - `x` and `y` count cells from the top left; `w` and `h` are a widget's size.
   Apps and folders are one cell. A tile off the grid or on top of one before it
   takes the first free spot instead.
+- With `home.subgrid` in ../style/style.toml above 1, each cell is split into
+  that many by that many, and the file says so under `columns`: with
+  `subgrid = 3`, `x`, `y`, `w` and `h` count thirds of a cell, so a widget can
+  be 4 wide (a cell and a third), and an app or folder sits at a multiple of 3
+  and takes 3 by 3. Without `subgrid` the file counts whole cells. A file at
+  another subgrid than the setting's is rescaled when read, and saved at the
+  setting's. A widget's `size:` and `minSize:` are in whole cells either way.
 - `app` is an Android package (`"org.mozilla.firefox"`), an activity with its
   profile when there's more than one (`"com.android.chrome/.Main@10"`),
   `"linux:<desktop id>"`, `"owl:<file>"` for an owl app, or `"shortcut:<id>"` for an app's shortcut pinned
