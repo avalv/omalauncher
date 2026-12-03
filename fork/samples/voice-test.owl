@@ -54,6 +54,8 @@ app "voice test" {
   state editing = null
   state redo = null
   state draft = ""
+  state names = {}
+  state naming = null
   state heardMs = null
   state spoken = 0
 
@@ -154,9 +156,19 @@ app "voice test" {
           align: top
           if speakers {
             Box {
-              width: 22
               if e.speaker != null {
-                Text { text: e.speaker; fontSize: 11; bold: true; size: 22; align: center; padding: [0, 3]; radius: 11; color: background; background: voiceColor }
+                Text { text: get(names, e.speaker, e.speaker); fontSize: 11; bold: true; maxLines: 1; align: center; padding: [6, 3]; radius: 11; color: background; background: voiceColor; onTap: naming = e.speaker }
+                Popup {
+                  visible: naming == e.speaker
+                  onDismiss: naming = null
+                  Column {
+                    gap: 6
+                    padding: [14, 10]
+                    width: 240
+                    Text { text: "Name voice ${e.speaker}"; bold: true }
+                    Input { text: get(names, e.speaker, ""); placeholder: e.speaker; onSubmit: { names = set(names, e.speaker, trim(value) != "" ? trim(value) : e.speaker); naming = null } }
+                  }
+                }
               }
             }
           }
@@ -345,7 +357,7 @@ app "voice test" {
         weight: 1
         justify: "center"
         gap: 14
-        Box { onTap: { send(tr, null); entries = []; queue = []; spoken = 0; editing = null; redo = null }; Round { glyph: "🗑" } }
+        Box { onTap: { send(tr, null); entries = []; queue = []; spoken = 0; editing = null; redo = null; names = {} }; Round { glyph: "🗑" } }
         Box { onTap: { voice = !voice; if !voice { stopSpeaking() } }; Round { glyph: voice ? "🔊" : "🔇"; dim: !voice } }
       }
       Mic { }
