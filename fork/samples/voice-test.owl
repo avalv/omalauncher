@@ -145,7 +145,8 @@ app "voice test" {
           Text { text: said.partial; fontSize: big ? 17 : 14; padding: [10, 6]; radius: 14; border: 1; borderColor: alpha(muted, 0.4); color: muted; opacity: 0.8 }
         }
       }
-      for e in entries.reverse() key e.id {
+      for e, i in entries.reverse() key e.id {
+        let older = i + 1 < len(entries) ? entries[len(entries) - i - 2] : null
         let translated = e.tr ?? (head != null && head.id == e.id && tr.busy ? tr.text + " …" : "…")
         let theirs = reader == 0 ? !e.mine : e.mine
         let top = reader < 0 || theirs ? translated : e.text
@@ -154,14 +155,6 @@ app "voice test" {
         Row {
           gap: 6
           align: top
-          if speakers {
-            Column {
-              width: 52
-              if e.speaker != null {
-                Text { text: get(names, e.speaker, e.speaker); fontSize: 11; bold: true; maxLines: 1; align: center; padding: [4, 3]; radius: 11; color: background; background: voiceColor; onTap: naming = e.speaker }
-              }
-            }
-          }
           Column {
             gap: 1
             padding: [10, 6]
@@ -171,6 +164,9 @@ app "voice test" {
             borderColor: accent
             onTap: { if e.tr != null { speak(e.tr, {language: e.mine ? b.tag : a.tag, rate: e.mine ? rates[1] : rates[0]}) } }
             onLongPress: { editing = e.id; draft = e.text }
+            if speakers && e.speaker != null && (older == null || older.speaker != e.speaker) {
+              Text { text: get(names, e.speaker, e.speaker); fontSize: 11; bold: true; color: voiceColor; maxLines: 1; onTap: naming = e.speaker }
+            }
             Text { text: top; fontSize: big ? 19 : 16; bold: true }
             Text { text: under; color: muted; fontSize: 12 }
             if timings && reader < 0 && e.tr != null {
