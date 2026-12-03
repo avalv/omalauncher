@@ -1399,6 +1399,8 @@ class LangTest {
         assertTrue(compileError(src.replace("speech(\"toggle\", \"zh-TW\")", "speech(\"stop\", \"zh-TW\")")).contains("takes no language"))
         Compiler.compile(src.replace("\"zh-TW\"", "{languages: [\"ru-RU\", \"zh-TW\"], engine: \"parakeet\"}"))
         assertTrue(compileError(src.replace("\"zh-TW\"", "{engine: \"whisper\"}")).contains("the engines are"))
+        Compiler.compile(src.replace("\"zh-TW\"", "{languages: [\"ru-RU\", \"en-US\"], pause: 900, speakers: true}"))
+        assertTrue(compileError(src.replace("\"zh-TW\"", "{pause: 10}")).contains("pause is from 200 to 3000 ms"))
         assertTrue(compileError(src.replace("\"zh-TW\"", "{lang: \"ru\"}")).contains("the options are"))
         assertTrue(compileError(src.replace("\"zh-TW\"", "{language: \"russian\"}")).contains("a language is a tag like"))
         Compiler.compile(src.replace("owl: 31", "owl: 15").replace(", \"zh-TW\"", "").replace("on said.phrases { if len(value) > 0 { last = value[len(value) - 1].text } }", ""))

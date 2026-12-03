@@ -8,6 +8,7 @@ import android.util.Log
 import androidx.annotation.MainThread
 import androidx.annotation.WorkerThread
 import com.k2fsa.sherpa.onnx.OfflineRecognizer
+import com.k2fsa.sherpa.onnx.SpeakerEmbeddingExtractor
 import com.k2fsa.sherpa.onnx.SpokenLanguageIdentification
 import com.k2fsa.sherpa.onnx.SileroVadModelConfig
 import com.k2fsa.sherpa.onnx.Vad
@@ -27,9 +28,9 @@ internal class LocalEngine(
     override fun listen(
         context: Context,
         bus: AudioBus,
-        languages: List<Locale>,
+        ask: Ask,
         heard: Heard,
-    ): Listening = LocalListening(context.applicationContext, models, bus, languages.map { it.toLanguageTag() }, heard).also { it.start() }
+    ): Listening = LocalListening(context.applicationContext, models, bus, ask, heard).also { it.start() }
 }
 
 private class Frame(
@@ -41,9 +42,11 @@ private class LocalListening(
     private val context: Context,
     private val models: List<LocalModel>,
     private val bus: AudioBus,
-    private val asked: List<String>,
+    private val ask: Ask,
     private val heard: Heard,
 ) : Listening {
+    private val asked = ask.languages.map { it.toLanguageTag() }
+
     private val frames = LinkedBlockingQueue<Frame>(MAX_FRAMES)
 
     private val main = Handler(Looper.getMainLooper())
@@ -85,7 +88,8 @@ private class LocalListening(
         try {
             val recognizers = models.associateWith { m -> m.acquire(context).also { held += { m.release() } } }
             val id = if (models.size > 1) LanguageId.acquire(context).also { held += LanguageId::release } else null
-            listen(Router(recognizers, id))
+            val voices = if (ask.speakers != null && Voices.ready(context)) Voices.acquire(context).also { held += Voices::release } else null
+            listen(Router(recognizers, id, voices))
         } catch (e: Throwable) {
             Log.w(TAG, "listening failed", e)
             error = e.message ?: e.toString()
@@ -101,6 +105,7 @@ private class LocalListening(
     private inner class Router(
         private val recognizers: Map<LocalModel, OfflineRecognizer>,
         private val languageId: SpokenLanguageIdentification?,
+        val voices: SpeakerEmbeddingExtractor?,
     ) {
         var model = models.first()
             private set
@@ -125,7 +130,7 @@ private class LocalListening(
 
     @WorkerThread
     private fun listen(router: Router) {
-        val vad = Vad(null, VadModelConfig(sileroVadModelConfig = SileroVadModelConfig(model = models.first().vad(context), threshold = 0.5f, minSilenceDuration = PAUSE_S, minSpeechDuration = MIN_SPEECH_S, windowSize = AudioBus.FRAME, maxSpeechDuration = 20f), sampleRate = AudioBus.RATE, numThreads = 1))
+        val vad = Vad(null, VadModelConfig(sileroVadModelConfig = SileroVadModelConfig(model = models.first().vad(context), threshold = 0.5f, minSilenceDuration = ask.pauseMs / 1000f, minSpeechDuration = MIN_SPEECH_S, windowSize = AudioBus.FRAME, maxSpeechDuration = 20f), sampleRate = AudioBus.RATE, numThreads = 1))
         try {
             var phrase = FloatArray(AudioBus.RATE * 30)
             var length = 0
@@ -195,7 +200,8 @@ private class LocalListening(
         val text = result.text.ifBlank { lastText }.trim()
         if (!text.any(Char::isLetterOrDigit)) return
         val language = router.language ?: result.language?.let { l -> asked.firstOrNull { Locale.forLanguageTag(it).language == l } ?: l } ?: Scripts.languageOf(text, asked)
-        val phrase = Phrase(text, language, startedAt, SystemClock.elapsedRealtime() - lastVoice)
+        val speaker = router.voices?.let { Voices.print(it, samples) }?.let { ask.speakers?.who(it, long = samples.size >= LONG_SPEECH) }
+        val phrase = Phrase(text, language, startedAt, SystemClock.elapsedRealtime() - lastVoice, speaker)
         post { phrase(phrase) }
     }
 
@@ -229,7 +235,7 @@ private class LocalListening(
     companion object {
         private const val TAG = "hearing"
 
-        private const val PAUSE_S = 0.5f
+        private const val LONG_SPEECH = AudioBus.RATE
 
         private const val MIN_SPEECH_S = 0.3f
 

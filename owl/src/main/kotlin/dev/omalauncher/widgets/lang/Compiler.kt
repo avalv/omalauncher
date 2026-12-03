@@ -1389,6 +1389,7 @@ class Compiler private constructor(
                         (args[1].const as? Str)?.v?.let { if (!isLanguageTag(it)) fail("speech(\"${word ?: "…"}\", \"$it\"): a language is a tag like ru-RU, en-US or zh-TW, or a list of them", call.pos) }
                         (args[1].const as? Obj)?.fields?.let { o ->
                             o.keys.firstOrNull { it !in SPEECH_OPTIONS }?.let { fail("speech(\"${word ?: "…"}\", {$it: …}): the options are ${SPEECH_OPTIONS.joinToString()}", call.pos) }
+                            (o["pause"] as? Num)?.v?.let { if (it.toInt() !in SPEECH_PAUSE_MS) fail("speech(…, {pause: ${it.toInt()}}): pause is from ${SPEECH_PAUSE_MS.first} to ${SPEECH_PAUSE_MS.last} ms", call.pos) }
                             (o["engine"] as? Str)?.v?.let { if (it !in SPEECH_ENGINES) fail("speech(…, {engine: \"$it\"}): the engines are ${SPEECH_ENGINES.joinToString()}", call.pos) }
                             ((o["language"] as? Str)?.let(::listOf) ?: (o["languages"] as? Lst)?.items.orEmpty()).mapNotNull { (it as? Str)?.v }.firstOrNull { !isLanguageTag(it) }?.let { fail("speech(…, {language: \"$it\"}): a language is a tag like ru-RU, en-US or zh-TW", call.pos) }
                         }

@@ -49,4 +49,23 @@ class HearingTest {
         assertEquals(listOf(LocalModel.PARAKEET, LocalModel.OMNILINGUAL), LocalModel.cover(LocalModel.ALL, listOf("ru", "sw"), canTellApart = true))
         assertNull(LocalModel.cover(listOf(LocalModel.PARAKEET), listOf("sw"), canTellApart = true))
     }
+
+    private fun voice(vararg v: Float) = v
+
+    @Test fun eachNewVoiceGetsTheNextLetter() {
+        val book = SpeakerBook()
+        assertEquals("A", book.who(voice(1f, 0f, 0f), long = true))
+        assertEquals("B", book.who(voice(0f, 1f, 0f), long = true))
+        assertEquals("A", book.who(voice(0.9f, 0.1f, 0f), long = true))
+        assertEquals("C", book.who(voice(0f, 0f, 1f), long = true))
+        assertEquals(3, book.size)
+    }
+
+    @Test fun aShortPhraseNeverMakesANewVoice() {
+        val book = SpeakerBook()
+        assertNull(book.who(voice(1f, 0f, 0f), long = false))
+        assertEquals("A", book.who(voice(1f, 0f, 0f), long = true))
+        assertNull(book.who(voice(0f, 1f, 0f), long = false))
+        assertEquals("A", book.who(voice(0.7f, 0.3f, 0f), long = false))
+    }
 }

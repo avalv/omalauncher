@@ -10,7 +10,23 @@ data class Phrase(
     val language: String?,
     val startedAt: Long,
     val ms: Long,
+    val speaker: String? = null,
 )
+
+class Ask(
+    val languages: List<Locale>,
+    val engine: String = Ears.AUTO,
+    val pauseMs: Int = DEFAULT_PAUSE_MS,
+    val speakers: SpeakerBook? = null,
+) {
+    companion object {
+        const val DEFAULT_PAUSE_MS = 500
+
+        const val MIN_PAUSE_MS = 200
+
+        const val MAX_PAUSE_MS = 3000
+    }
+}
 
 @MainThread
 interface Heard {
@@ -35,7 +51,7 @@ interface Engine {
     fun listen(
         context: Context,
         bus: AudioBus,
-        languages: List<Locale>,
+        ask: Ask,
         heard: Heard,
     ): Listening
 }
@@ -45,11 +61,10 @@ object Ears {
 
     fun pick(
         context: Context,
-        languages: List<Locale>,
-        wanted: String,
+        ask: Ask,
     ): Engine? {
-        val asked = languages.ifEmpty { listOf(Locale.getDefault()) }.map { it.language }
-        val ready = LocalModel.ALL.filter { (wanted == AUTO || wanted == it.id) && it.ready(context) }
+        val asked = ask.languages.ifEmpty { listOf(Locale.getDefault()) }.map { it.language }
+        val ready = LocalModel.ALL.filter { (ask.engine == AUTO || ask.engine == it.id) && it.ready(context) }
         return LocalModel.cover(ready, asked, LanguageId.ready(context))?.let(::LocalEngine)
     }
 

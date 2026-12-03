@@ -10,4 +10,5 @@
     <string name="hearing_show">show languages</string>
     <string name="hearing_hide">hide languages</string>
     <string name="hearing_no_model">no speech model knows %1$s: download one in Settings → speech recognition</string>
+    <string name="hearing_voices">Tells voices apart: apps that ask can mark who said each phrase, A, B, C… In any language. A %1$s download.</string>
 </resources>

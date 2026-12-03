@@ -10,4 +10,5 @@
     <string name="hearing_show">显示语言</string>
     <string name="hearing_hide">隐藏语言</string>
     <string name="hearing_no_model">没有模型认识%1$s：请在 设置 → 语音识别 中下载一个</string>
+    <string name="hearing_voices">区分说话的人：需要的应用可以标出每句话是谁说的——A、B、C……任何语言都可以。需下载 %1$s。</string>
 </resources>

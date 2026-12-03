@@ -10,4 +10,5 @@
     <string name="hearing_show">mostra lingue</string>
     <string name="hearing_hide">nascondi lingue</string>
     <string name="hearing_no_model">nessun modello conosce %1$s: scaricane uno in Impostazioni → riconoscimento vocale</string>
+    <string name="hearing_voices">Distingue le voci: le app che lo chiedono possono segnare chi ha detto ogni frase, A, B, C… In qualsiasi lingua. Un download di %1$s.</string>
 </resources>

@@ -10,7 +10,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import dev.omalauncher.R
 import dev.omalauncher.audio.AudioBus
+import dev.omalauncher.hearing.Ask
 import dev.omalauncher.hearing.Ears
+import dev.omalauncher.hearing.SpeakerBook
 import dev.omalauncher.hearing.Heard
 import dev.omalauncher.hearing.Listening
 import dev.omalauncher.hearing.Phrase
@@ -64,7 +66,7 @@ class Dictation(
 
         override fun phrase(phrase: Phrase) {
             val echo = deaf(phrase.startedAt)
-            Log.i(TAG, "phrase ${if (echo) "dropped as the phone's own echo" else "kept"}: $engine, ${phrase.language ?: "?"}, ${phrase.text.length} chars, ${phrase.ms}ms after its last word")
+            Log.i(TAG, "phrase ${if (echo) "dropped as the phone's own echo" else "kept"}: $engine, ${phrase.language ?: "?"}, voice ${phrase.speaker ?: "?"}, ${phrase.text.length} chars, ${phrase.ms}ms after its last word")
             if (!echo) phrases = phrases + phrase
             partial = ""
             text = said()
@@ -87,7 +89,7 @@ class Dictation(
                     "final" to Str(final),
                     "error" to (error?.let(::Str) ?: Null),
                     "language" to ((phrases.lastOrNull()?.language ?: asked.firstOrNull()?.toLanguageTag())?.let(::Str) ?: Null),
-                    "phrases" to Lst(phrases.map { Obj(mapOf("text" to Str(it.text), "language" to (it.language?.let(::Str) ?: Null), "ms" to Num(it.ms.toDouble()))) }),
+                    "phrases" to Lst(phrases.map { Obj(mapOf("text" to Str(it.text), "language" to (it.language?.let(::Str) ?: Null), "ms" to Num(it.ms.toDouble()), "speaker" to (it.speaker?.let(::Str) ?: Null))) }),
                     "engine" to (engine?.let(::Str) ?: Null),
                 ),
             )
@@ -98,6 +100,7 @@ class Dictation(
     fun updates(owner: Any): Flow<Value> {
         val available = Ears.available(context)
         return snapshotFlow { value(owner, available) }.onCompletion {
+            if (book?.first === owner) book = null
             if (session?.owner === owner) close()
         }
     }
@@ -126,15 +129,22 @@ class Dictation(
         word: String,
         languages: List<Locale> = emptyList(),
         engine: String = Ears.AUTO,
+        pauseMs: Int? = null,
+        speakers: Boolean = false,
     ) {
         val mine = session?.takeIf { it.owner === owner && it.listening }
+        val ask = { Ask(languages, engine, pauseMs ?: Ask.DEFAULT_PAUSE_MS, if (speakers) book(owner) else null) }
         when (word) {
-            "start" -> start(owner, languages, engine)
-            "toggle" -> if (mine != null) mine.listener?.stop() else start(owner, languages, engine)
+            "start" -> start(owner, ask())
+            "toggle" -> if (mine != null) mine.listener?.stop() else start(owner, ask())
             "stop" -> mine?.listener?.stop()
             "cancel" -> if (mine != null) close()
         }
     }
+
+    private var book: Pair<Any, SpeakerBook>? = null
+
+    private fun book(owner: Any) = book?.takeIf { it.first === owner }?.second ?: SpeakerBook().also { book = owner to it }
 
     private fun close() {
         session?.listener?.cancel()
@@ -143,31 +153,30 @@ class Dictation(
 
     private fun start(
         owner: Any,
-        languages: List<Locale>,
-        engine: String,
+        ask: Ask,
     ) {
-        if (context.hasPermission(Manifest.permission.RECORD_AUDIO)) return listen(owner, languages, engine)
-        val ask = askMic ?: return denied(owner, languages)
-        ask { granted -> if (granted) listen(owner, languages, engine) else denied(owner, languages) }
+        if (context.hasPermission(Manifest.permission.RECORD_AUDIO)) return listen(owner, ask)
+        val asking = askMic ?: return denied(owner, ask.languages)
+        asking { granted -> if (granted) listen(owner, ask) else denied(owner, ask.languages) }
     }
 
     private fun listen(
         owner: Any,
-        languages: List<Locale>,
-        wanted: String,
+        ask: Ask,
     ) {
         close()
-        val engine = Ears.pick(context, languages, wanted)
+        val languages = ask.languages
+        val engine = Ears.pick(context, ask)
         if (engine == null) {
             val names = languages.ifEmpty { listOf(Locale.getDefault()) }.joinToString { it.getDisplayLanguage(context.resources.configuration.locales[0]) }
-            Log.i(TAG, "no model hears ${languages.joinToString { it.toLanguageTag() }} with $wanted")
+            Log.i(TAG, "no model hears ${languages.joinToString { it.toLanguageTag() }} with ${ask.engine}")
             session = Session(owner, languages, null).also { it.error = context.getString(R.string.hearing_no_model, names) }
             return
         }
-        Log.i(TAG, "listening with ${engine.id} in ${languages.joinToString { it.toLanguageTag() }.ifEmpty { "the phone's language" }}")
+        Log.i(TAG, "listening with ${engine.id} in ${languages.joinToString { it.toLanguageTag() }.ifEmpty { "the phone's language" }}, ${ask.pauseMs}ms pauses${if (ask.speakers != null) ", telling voices apart" else ""}")
         val s = Session(owner, languages, engine.id)
         session = s
-        s.listener = engine.listen(context, bus, languages, s)
+        s.listener = engine.listen(context, bus, ask, s)
     }
 
     private fun denied(

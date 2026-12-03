@@ -10,4 +10,5 @@
     <string name="hearing_show">tampilkan bahasa</string>
     <string name="hearing_hide">sembunyikan bahasa</string>
     <string name="hearing_no_model">tidak ada model yang mengenal %1$s: unduh satu di Setelan → pengenalan ucapan</string>
+    <string name="hearing_voices">Membedakan suara: aplikasi yang meminta bisa menandai siapa yang mengucapkan tiap kalimat, A, B, C… Dalam bahasa apa pun. Unduhan %1$s.</string>
 </resources>

@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.hearing.LanguageId
 import dev.omalauncher.hearing.LocalModel
+import dev.omalauncher.hearing.Voices
 import dev.omalauncher.voice.ModelFiles
 import java.text.Collator
 import java.util.Locale
@@ -46,6 +47,7 @@ fun HearingScreen(onDismiss: () -> Unit) {
             BasicText(stringResource(R.string.hearing_about), Modifier.padding(vertical = 8.dp), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
             for (model in LocalModel.ALL) ModelRow(model.name, model.files, model.languages)
             ModelRow(LanguageId.NAME, LanguageId.files, null, R.string.hearing_language_id)
+            ModelRow(Voices.NAME, Voices.files, null, R.string.hearing_voices)
         }
     }
 }

@@ -10,4 +10,5 @@
     <string name="hearing_show">نمایش زبان‌ها</string>
     <string name="hearing_hide">پنهان کردن زبان‌ها</string>
     <string name="hearing_no_model">هیچ مدلی %1$s را نمی‌شناسد: یکی را از تنظیمات ← تشخیص گفتار دانلود کن</string>
+    <string name="hearing_voices">صداها را از هم تشخیص می‌دهد: برنامه‌هایی که بخواهند می‌توانند مشخص کنند هر جمله را چه کسی گفته، A، B، C… به هر زبانی. دانلود %1$s.</string>
 </resources>

@@ -57,6 +57,7 @@ import dev.omalauncher.widgets.lang.ASKS
 import dev.omalauncher.widgets.lang.SPEECH_ANYWHERE
 import dev.omalauncher.widgets.lang.SPEECH_ENGINES
 import dev.omalauncher.widgets.lang.SPEECH_OPTIONS
+import dev.omalauncher.widgets.lang.SPEECH_PAUSE_MS
 import dev.omalauncher.widgets.lang.Sprite
 import dev.omalauncher.widgets.lang.Str
 import dev.omalauncher.widgets.lang.text
@@ -151,6 +152,8 @@ interface Services {
         word: String,
         languages: List<String> = emptyList(),
         engine: String = "auto",
+        pauseMs: Int? = null,
+        speakers: Boolean = false,
     ) {}
 
     fun heard(owner: Any): String? = null
@@ -596,7 +599,9 @@ class WidgetInstance(
             languages.firstOrNull { !isLanguageTag(it) }?.let { return report("speech(\"$key\", …): \"$it\" isn't a language like ru-RU or zh-TW") }
             val engine = options["engine"]?.toString() ?: "auto"
             if (engine !in SPEECH_ENGINES) return report("speech(…, {engine: \"$engine\"}): the engines are ${SPEECH_ENGINES.joinToString()}")
-            return key?.let { services.speech(this, it, languages, engine) } ?: Unit
+            val pause = options["pause"]?.let { (it as? Num)?.v?.toInt() ?: return report("speech(…, {pause: …}): pause is milliseconds, a number") }
+            if (pause != null && pause !in SPEECH_PAUSE_MS) return report("speech(…, {pause: $pause}): pause is from ${SPEECH_PAUSE_MS.first} to ${SPEECH_PAUSE_MS.last} ms")
+            return key?.let { services.speech(this, it, languages, engine, pause, options["speakers"]?.truthy == true) } ?: Unit
         }
         if (name == "pressKey" && key != null && KeyNames.combo(key) == null) return report("pressKey(\"$key\") names no key; ${KeyNames.help}")
         if (name == "latch" && key != null && key !in KeyNames.latches) return report("latch(\"$key\"): latch takes ${KeyNames.latches.joinToString()}")

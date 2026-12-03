@@ -10,4 +10,5 @@
     <string name="hearing_show">показати мови</string>
     <string name="hearing_hide">сховати мови</string>
     <string name="hearing_no_model">жодна модель не знає %1$s: завантаж потрібну в Налаштування → розпізнавання мовлення</string>
+    <string name="hearing_voices">Розрізняє голоси: застосунки, які просять, можуть підписати, хто сказав кожну фразу — A, B, C… Будь-якою мовою. Завантаження %1$s.</string>
 </resources>

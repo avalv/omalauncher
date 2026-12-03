@@ -10,4 +10,5 @@
     <string name="hearing_show">言語を表示</string>
     <string name="hearing_hide">言語を隠す</string>
     <string name="hearing_no_model">%1$s を知るモデルがありません: 設定 → 音声認識 でダウンロードしてください</string>
+    <string name="hearing_voices">声を聞き分けます。求めるアプリは各フレーズの話者を A、B、C… と表示できます。どの言語でも。ダウンロードは %1$s。</string>
 </resources>
