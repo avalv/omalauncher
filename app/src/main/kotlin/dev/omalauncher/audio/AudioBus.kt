@@ -1,6 +1,7 @@
 package dev.omalauncher.audio
 
 import android.Manifest
+import android.app.ActivityManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioFormat
@@ -44,6 +45,7 @@ class AudioBus(
         val entry = Entry(listener, failed)
         entries += entry
         if (reader == null) reader = Reader(last).also { last = it }.also { it.start() }
+        keep()
         return AutoCloseable { if (Looper.myLooper() == Looper.getMainLooper()) leave(entry) else main.post { leave(entry) } }
     }
 
@@ -52,7 +54,20 @@ class AudioBus(
         if (!entries.remove(entry) || entries.isNotEmpty()) return
         reader?.running = false
         reader = null
+        keep()
     }
+
+    private var kept = false
+
+    @MainThread
+    fun keep() {
+        val want = entries.isNotEmpty() && (kept || inForeground())
+        if (want == kept) return
+        kept = want
+        MicService.set(context, want)
+    }
+
+    private fun inForeground() = ActivityManager.RunningAppProcessInfo().also(ActivityManager::getMyMemoryState).importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
 
     @MainThread
     private fun broke(
@@ -63,6 +78,7 @@ class AudioBus(
         this.reader = null
         val gone = entries.toList()
         entries.clear()
+        keep()
         gone.forEach { it.failed(message) }
     }
 
