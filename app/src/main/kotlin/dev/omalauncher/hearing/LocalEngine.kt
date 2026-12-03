@@ -125,7 +125,7 @@ private class LocalListening(
 
     @WorkerThread
     private fun listen(router: Router) {
-        val vad = Vad(null, VadModelConfig(sileroVadModelConfig = SileroVadModelConfig(model = models.first().vad(context), threshold = 0.5f, minSilenceDuration = PAUSE_S, minSpeechDuration = 0.15f, windowSize = AudioBus.FRAME, maxSpeechDuration = 20f), sampleRate = AudioBus.RATE, numThreads = 1))
+        val vad = Vad(null, VadModelConfig(sileroVadModelConfig = SileroVadModelConfig(model = models.first().vad(context), threshold = 0.5f, minSilenceDuration = PAUSE_S, minSpeechDuration = MIN_SPEECH_S, windowSize = AudioBus.FRAME, maxSpeechDuration = 20f), sampleRate = AudioBus.RATE, numThreads = 1))
         try {
             var phrase = FloatArray(AudioBus.RATE * 30)
             var length = 0
@@ -230,6 +230,8 @@ private class LocalListening(
         private const val TAG = "hearing"
 
         private const val PAUSE_S = 0.5f
+
+        private const val MIN_SPEECH_S = 0.3f
 
         private const val PARTIAL_MS = 300L
 

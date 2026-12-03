@@ -10,6 +10,8 @@ import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.speech.RecognitionListener
+import android.speech.RecognitionSupport
+import android.speech.RecognitionSupportCallback
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.system.ErrnoException
@@ -92,6 +94,7 @@ private class SystemListening(
             recognizer ?: run {
                 val made = if (onDevice && Build.VERSION.SDK_INT >= 31) SpeechRecognizer.createOnDeviceSpeechRecognizer(context) else SpeechRecognizer.createSpeechRecognizer(context)
                 made.setRecognitionListener(Listener(made))
+                logSupport(made)
                 Log.i(TAG, "listening with the ${if (onDevice) "on-device" else "regular"} recognizer in $language")
                 recognizer = made
                 made
@@ -101,6 +104,21 @@ private class SystemListening(
         } catch (e: SecurityException) {
             Log.w(TAG, "the speech recognizer refused", e)
             fail(R.string.prompt_speech_refused)
+        }
+    }
+
+    private fun logSupport(r: SpeechRecognizer) {
+        if (Build.VERSION.SDK_INT < 33) return
+        runCatching {
+            r.checkRecognitionSupport(
+                intent(),
+                context.mainExecutor,
+                object : RecognitionSupportCallback {
+                    override fun onSupportResult(support: RecognitionSupport) = Log.i(TAG, "it knows on the phone ${support.installedOnDeviceLanguages}, can download ${support.supportedOnDeviceLanguages.size} more, ${support.onlineLanguages.size} online").let {}
+
+                    override fun onError(error: Int) = Log.i(TAG, "it can't say which languages it knows ($error)").let {}
+                },
+            )
         }
     }
 

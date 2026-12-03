@@ -26,8 +26,10 @@ app "voice test" {
   state heard = []
   state done = []
   state toLang = "zh-TW"
+  state toRate = 1.15
   state heardMs = null
   state spoken = 0
+  state rates = [1.3, 1.15]
 
   let a = langs[one]
   let b = langs[two]
@@ -41,13 +43,14 @@ app "voice test" {
       let to = fromB ? a.tag : b.tag
       heardMs = p.ms
       toLang = to
+      toRate = fromB ? rates[0] : rates[1]
       heard = flatten([heard, [{text: p.text, mine: !fromB}]])
       send(tr, "<say from=\"${from}\" to=\"${to}\">${p.text}</say>")
     }
   }
   on tr.sentences {
     if len(value) < spoken { spoken = 0 }
-    if voice && len(value) > spoken { speak(join(value.drop(spoken), " "), {language: toLang, rate: 1.15}) }
+    if voice && len(value) > spoken { speak(join(value.drop(spoken), " "), {language: toLang, rate: toRate}) }
     spoken = len(value)
   }
   on tr each { done = flatten([done, [value]]) }
@@ -77,6 +80,21 @@ app "voice test" {
           visible: picking == "two"
           onDismiss: picking = ""
           Column { gap: 2; for l, i in langs { Text { text: l.name; padding: [8, 14]; color: i == two ? accent : foreground; onTap: { if said.listening { speech("stop") }; two = i; picking = "" } } } }
+        }
+      }
+    }
+
+    Row {
+      gap: 8
+      for side in [0, 1] {
+        Row {
+          weight: 1
+          justify: center
+          align: center
+          gap: 4
+          Text { text: "−"; fontSize: 18; padding: [12, 2]; radius: 8; background: alpha(muted, 0.15); onTap: rates = side == 0 ? [max(0.5, rates[0] - 0.1), rates[1]] : [rates[0], max(0.5, rates[1] - 0.1)] }
+          Text { text: "🔊 ${fixed(rates[side], 1)}×"; font: mono; fontSize: 12; color: muted }
+          Text { text: "+"; fontSize: 18; padding: [12, 2]; radius: 8; background: alpha(muted, 0.15); onTap: rates = side == 0 ? [min(3, rates[0] + 0.1), rates[1]] : [rates[0], min(3, rates[1] + 0.1)] }
         }
       }
     }
