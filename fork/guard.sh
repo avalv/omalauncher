@@ -3,7 +3,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 BASE=$(git merge-base HEAD upstream/main 2>/dev/null) || { echo "guard: no upstream/main; run git fetch upstream" >&2; exit 1; }
-mapfile -t changed < <({ git diff --name-only "$BASE"; git diff --name-only --cached; git diff --name-only; } | sort -u)
+mapfile -t changed < <(git diff --name-only "$BASE")
 bad=()
 for f in "${changed[@]}"; do
   git cat-file -e "$BASE:$f" 2>/dev/null || continue
