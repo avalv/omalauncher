@@ -20,9 +20,9 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.security.DigestOutputStream
 import java.security.MessageDigest
 
 /** An install an F-Droid client made never asks GitHub: F-Droid ships each release some days later and updates it itself. */
@@ -114,32 +114,44 @@ class LauncherUpdates(
         apk: String,
         sums: String,
     ): File {
+        val expected = String(httpGet(sums)).trim().substringBefore(' ').lowercase()
+        val file = updateFile()
+        file.parentFile?.mkdirs()
+        val partial = File(file.parentFile, "${file.name}.part")
+        val digest = MessageDigest.getInstance("SHA-256")
         val connection = openHttp(apk, readTimeout = 60_000)
-        val bytes =
-            try {
-                if (connection.responseCode != 200) throw IOException("HTTP ${connection.responseCode}")
-                val total = connection.contentLengthLong
-                val out = ByteArrayOutputStream(if (total > 0) total.toInt() else 1 shl 24)
+        try {
+            if (connection.responseCode != 200) throw IOException("HTTP ${connection.responseCode}")
+            val total = connection.contentLengthLong
+            DigestOutputStream(partial.outputStream(), digest).use { out ->
                 connection.inputStream.use { input ->
                     val buffer = ByteArray(64 * 1024)
+                    var done = 0L
                     while (true) {
                         val n = input.read(buffer)
                         if (n < 0) break
                         out.write(buffer, 0, n)
-                        if (total > 0) progress = (out.size() * 100L / total).toInt().coerceIn(0, 99)
+                        done += n
+                        if (total > 0) progress = (done * 100 / total).toInt().coerceIn(0, 99)
                     }
                 }
-                out.toByteArray()
-            } finally {
-                connection.disconnect()
             }
-        val expected = String(httpGet(sums)).trim().substringBefore(' ').lowercase()
-        val had = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-        check(had == expected) { "the APK's SHA-256 is $had, the release says $expected" }
-        return updateFile().also {
-            it.parentFile?.mkdirs()
-            it.writeBytes(bytes)
+        } catch (e: Exception) {
+            partial.delete()
+            throw e
+        } finally {
+            connection.disconnect()
         }
+        val had = digest.digest().joinToString("") { "%02x".format(it) }
+        if (had != expected) {
+            partial.delete()
+            error("the APK's SHA-256 is $had, the release says $expected")
+        }
+        if (!partial.renameTo(file)) {
+            partial.delete()
+            throw IOException("can't save the update")
+        }
+        return file
     }
 
     private fun updateFile() = File(context.cacheDir, "update/launcher.apk")

@@ -18,6 +18,7 @@ UPSTREAM=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' app/build.gradle.kts | hea
 VERSION="$UPSTREAM-avalv.$BUILD"
 TAG="$VERSION"
 git rev-parse -q --verify "refs/tags/$TAG" >/dev/null && { echo "tag $TAG exists; pick the next build number" >&2; exit 1; }
+git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null && { echo "tag $TAG exists on GitHub; pick the next build number" >&2; exit 1; }
 
 BODY=$(mktemp)
 trap 'rm -f "$BODY"' EXIT
