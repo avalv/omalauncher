@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompts_title">プロンプト</string>
+    <string name="prompts_intro">各エージェントボタンがエージェントに伝える内容。%1$s のファイルです。編集したものは更新で上書きされず、リセットすると古いものを .bak として残します。</string>
+    <string name="prompts_new_widget">新しいウィジェット</string>
+    <string name="prompts_new_face">新しいフェイス</string>
+    <string name="prompts_new_app">新しいアプリ</string>
+    <string name="prompts_new_panel">新しいパネル</string>
+    <string name="prompts_new_keybar">新しいキーバー</string>
+    <string name="prompts_new_strip">新しいアプリストリップ</string>
+    <string name="prompts_edit_owl">編集</string>
+    <string name="prompts_fix">パッケージを修復</string>
+    <string name="prompts_edit_by_voice">音声で編集</string>
+    <string name="prompts_publish">ストアに公開</string>
+    <string name="prompts_check_secrets">秘密情報を確認</string>
+    <string name="prompts_as_authors">作者のまま</string>
+    <string name="prompts_edited">編集済み</string>
+    <string name="prompts_author_newer">編集済み · 作者の新しい版あり</string>
+    <string name="prompts_edit">編集</string>
+    <string name="prompts_compare">比較</string>
+    <string name="prompts_reset">リセット</string>
+    <string name="prompts_reset_all">すべてリセット</string>
+</resources>

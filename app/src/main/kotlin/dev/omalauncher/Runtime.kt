@@ -157,7 +157,7 @@ class Runtime(
 
     private val launcherFiles = Provisioner(proot.filesDir, LauncherData.LAUNCHER_MANIFEST, listOf(widgets::managed, style::managed))
 
-    private val provisioner: Provisioner =
+    val provisioner: Provisioner =
         Provisioner(
             proot.filesDir,
             LauncherData.GUEST_MANIFEST,

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompts_title">lời nhắc</string>
+    <string name="prompts_intro">Điều mỗi nút tác tử nói với tác tử. Đó là các tệp trong %1$s: bản cập nhật không đụng đến tệp bạn đã sửa, và đặt lại giữ bản cũ dưới dạng .bak.</string>
+    <string name="prompts_new_widget">widget mới</string>
+    <string name="prompts_new_face">mặt mới</string>
+    <string name="prompts_new_app">ứng dụng mới</string>
+    <string name="prompts_new_panel">bảng mới</string>
+    <string name="prompts_new_keybar">thanh phím mới</string>
+    <string name="prompts_new_strip">dải ứng dụng mới</string>
+    <string name="prompts_edit_owl">sửa</string>
+    <string name="prompts_fix">sửa gói</string>
+    <string name="prompts_edit_by_voice">sửa bằng giọng nói</string>
+    <string name="prompts_publish">đăng lên cửa hàng</string>
+    <string name="prompts_check_secrets">kiểm tra bí mật</string>
+    <string name="prompts_as_authors">như của tác giả</string>
+    <string name="prompts_edited">đã sửa</string>
+    <string name="prompts_author_newer">đã sửa · tác giả có phiên bản mới</string>
+    <string name="prompts_edit">sửa</string>
+    <string name="prompts_compare">so sánh</string>
+    <string name="prompts_reset">đặt lại</string>
+    <string name="prompts_reset_all">đặt lại tất cả</string>
+</resources>

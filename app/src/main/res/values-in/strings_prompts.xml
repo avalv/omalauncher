@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompts_title">prompt</string>
+    <string name="prompts_intro">Apa yang dikatakan setiap tombol agen kepada agen. Ini file di %1$s: pembaruan tidak menyentuh yang kamu ubah, dan atur ulang menyimpan yang lama sebagai .bak.</string>
+    <string name="prompts_new_widget">widget baru</string>
+    <string name="prompts_new_face">face baru</string>
+    <string name="prompts_new_app">aplikasi baru</string>
+    <string name="prompts_new_panel">panel baru</string>
+    <string name="prompts_new_keybar">bilah tombol baru</string>
+    <string name="prompts_new_strip">strip aplikasi baru</string>
+    <string name="prompts_edit_owl">edit</string>
+    <string name="prompts_fix">perbaiki paket</string>
+    <string name="prompts_edit_by_voice">edit dengan suara</string>
+    <string name="prompts_publish">terbitkan di toko</string>
+    <string name="prompts_check_secrets">periksa rahasia</string>
+    <string name="prompts_as_authors">seperti milik pembuat</string>
+    <string name="prompts_edited">diedit</string>
+    <string name="prompts_author_newer">diedit · pembuat punya versi baru</string>
+    <string name="prompts_edit">edit</string>
+    <string name="prompts_compare">bandingkan</string>
+    <string name="prompts_reset">atur ulang</string>
+    <string name="prompts_reset_all">atur ulang semua</string>
+</resources>

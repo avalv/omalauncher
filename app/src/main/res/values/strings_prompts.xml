@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings › coding agents › prompts (ui/settings/AgentsScreen.kt). %1$s in prompts_intro is a folder. -->
+    <string name="prompts_title">prompts</string>
+    <string name="prompts_intro">What each agent button tells the agent. They are files in %1$s: updates leave the ones you edit alone, and reset keeps your old one as .bak.</string>
+    <string name="prompts_new_widget">new widget</string>
+    <string name="prompts_new_face">new face</string>
+    <string name="prompts_new_app">new app</string>
+    <string name="prompts_new_panel">new panel</string>
+    <string name="prompts_new_keybar">new key bar</string>
+    <string name="prompts_new_strip">new app strip</string>
+    <string name="prompts_edit_owl">edit</string>
+    <string name="prompts_fix">fix packages</string>
+    <string name="prompts_edit_by_voice">edit by voice</string>
+    <string name="prompts_publish">publish to the store</string>
+    <string name="prompts_check_secrets">check for secrets</string>
+    <string name="prompts_as_authors">as the author\'s</string>
+    <string name="prompts_edited">edited</string>
+    <string name="prompts_author_newer">edited · the author has a new version</string>
+    <string name="prompts_edit">edit</string>
+    <string name="prompts_compare">compare</string>
+    <string name="prompts_reset">reset</string>
+    <string name="prompts_reset_all">reset all</string>
+</resources>

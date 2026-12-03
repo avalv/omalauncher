@@ -1,5 +1,6 @@
 package dev.omalauncher.upgrade
 
+import dev.omalauncher.widgets.lang.sha256Hex
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -36,6 +37,17 @@ class ManagedFilesTest {
         files.sync(listOf(seeded("a.conf", "v1")))
         files.sync(listOf(seeded("a.conf", "v2")))
         assertEquals("v2", read("a.conf"))
+    }
+
+    @Test fun anAdoptedFileFollowsUpdatesAgain() {
+        files.sync(listOf(seeded("a.conf", "v1")))
+        File(base, "a.conf").writeText("mine")
+        files.sync(listOf(seeded("a.conf", "v2")))
+        File(base, "a.conf").writeText("v2")
+        files.adopt(File(base, "a.conf"))
+        assertEquals(sha256Hex("v2".toByteArray()), files.recorded(File(base, "a.conf")))
+        files.sync(listOf(seeded("a.conf", "v3")))
+        assertEquals("v3", read("a.conf"))
     }
 
     @Test fun keepsEditedDefaults() {

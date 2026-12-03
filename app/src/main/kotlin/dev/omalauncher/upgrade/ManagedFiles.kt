@@ -95,6 +95,13 @@ class ManagedFiles(
 
     fun forgetAll() = manifest.delete()
 
+    fun recorded(file: File): String? = load()[file.relativeTo(base).path]
+
+    fun adopt(file: File) {
+        val sha = hash(file) ?: return
+        save(load() + (file.relativeTo(base).path to sha))
+    }
+
     private fun load(): Map<String, String> {
         val json = Versioned.readFile(manifest, VERSION) ?: return emptyMap()
         return json.keys().asSequence().associateWith { json.getString(it) }
