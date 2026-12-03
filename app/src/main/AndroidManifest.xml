@@ -402,6 +402,10 @@
             android:windowSoftInputMode="adjustResize" />
 
         <provider
+            android:name=".linux.AdbBridge"
+            android:authorities="${applicationId}.adb"
+            android:exported="true" />
+        <provider
             android:name=".linux.LinuxDocumentsProvider"
             android:authorities="${applicationId}.linux"
             android:exported="true"
