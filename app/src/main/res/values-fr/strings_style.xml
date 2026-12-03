@@ -31,6 +31,9 @@
     <string name="style_empty_page_right">page vide à droite</string>
     <string name="style_columns">colonnes</string>
     <string name="style_folders">dossiers</string>
+    <string name="style_folders_closed">dossier fermé</string>
+    <string name="style_folders_icons">icônes</string>
+    <string name="style_folders_plate">comme une icône</string>
     <string name="style_folders_open">s’ouvre</string>
     <string name="style_folders_center">au milieu</string>
     <string name="style_folders_in_place">depuis son icône</string>

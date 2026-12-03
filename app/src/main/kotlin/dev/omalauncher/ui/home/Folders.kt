@@ -104,10 +104,14 @@ fun FolderTile(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
         ) {
-            val mini = badge * 0.47f
-            val gap = badge * 0.06f
+            val plate = LauncherStyle.folderPlate
+            val mini = badge * if (plate) 0.42f else 0.47f
+            val gap = badge * if (plate) 0.05f else 0.06f
             Column(
-                Modifier.notificationDot(dot).size(mini * 2 + gap),
+                Modifier
+                    .notificationDot(dot)
+                    .size(if (plate) badge else mini * 2 + gap)
+                    .then(if (plate) Modifier.frame(LauncherStyle.folderBorderWidth, LauncherStyle.folderBorder ?: Color.Transparent, LauncherStyle.folderFill) else Modifier),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically),
             ) {

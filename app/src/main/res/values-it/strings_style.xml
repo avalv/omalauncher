@@ -31,6 +31,9 @@
     <string name="style_empty_page_right">pag. vuota a destra</string>
     <string name="style_columns">colonne</string>
     <string name="style_folders">cartelle</string>
+    <string name="style_folders_closed">cartella chiusa</string>
+    <string name="style_folders_icons">icone</string>
+    <string name="style_folders_plate">come un\'icona</string>
     <string name="style_folders_open">si apre</string>
     <string name="style_folders_center">al centro</string>
     <string name="style_folders_in_place">dalla sua icona</string>

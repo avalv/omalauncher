@@ -31,6 +31,9 @@
     <string name="style_empty_page_right">página vacía der.</string>
     <string name="style_columns">columnas</string>
     <string name="style_folders">carpetas</string>
+    <string name="style_folders_closed">carpeta cerrada</string>
+    <string name="style_folders_icons">iconos</string>
+    <string name="style_folders_plate">como un icono</string>
     <string name="style_folders_open">se abre</string>
     <string name="style_folders_center">en el centro</string>
     <string name="style_folders_in_place">desde su icono</string>

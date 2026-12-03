@@ -35,6 +35,9 @@
     <string name="style_empty_page_right">empty page right</string>
     <string name="style_columns">columns</string>
     <string name="style_folders">folders</string>
+    <string name="style_folders_closed">closed folder</string>
+    <string name="style_folders_icons">icons</string>
+    <string name="style_folders_plate">an icon</string>
     <string name="style_folders_open">opens</string>
     <string name="style_folders_center">in the middle</string>
     <string name="style_folders_in_place">from its icon</string>

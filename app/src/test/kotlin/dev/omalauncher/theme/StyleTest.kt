@@ -298,4 +298,12 @@ class StyleTest {
         assertFalse(upright[Style.ROTATION])
         assertEquals(false, StyleFile.encode(emptyMap(), upright)["home.rotation"])
     }
+
+    @Test fun aClosedFolderIsItsIconsUnlessSaidSo() {
+        assertEquals("icons", StyleFile.decode(emptyMap()).style[Style.FOLDER_ICON])
+        val plate = StyleFile.decode(Toml.parse("[folders]\nicon = \"plate\"\n"))
+        assertEquals(emptyList<String>(), plate.problems)
+        assertEquals("plate", plate.style[Style.FOLDER_ICON])
+        assertEquals("plate", StyleFile.encode(emptyMap(), plate.style)["folders.icon"])
+    }
 }

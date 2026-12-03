@@ -175,6 +175,8 @@ object LauncherStyle {
 
     val folderColumns get() = style[Style.FOLDER_COLUMNS]
 
+    val folderPlate get() = style[Style.FOLDER_ICON] == Style.FolderLook.PLATE
+
     val folderLabels: Boolean?
         get() =
             when (style[Style.FOLDER_LABELS]) {

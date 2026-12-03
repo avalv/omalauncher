@@ -31,6 +31,9 @@
     <string name="style_empty_page_right">порожня сторінка справа</string>
     <string name="style_columns">стовпці</string>
     <string name="style_folders">папки</string>
+    <string name="style_folders_closed">закрита папка</string>
+    <string name="style_folders_icons">значки</string>
+    <string name="style_folders_plate">як значок</string>
     <string name="style_folders_open">відкривається</string>
     <string name="style_folders_center">по центру</string>
     <string name="style_folders_in_place">зі значка</string>

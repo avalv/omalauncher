@@ -31,6 +31,9 @@
     <string name="style_empty_page_right">sağda boş sayfa</string>
     <string name="style_columns">sütunlar</string>
     <string name="style_folders">klasörler</string>
+    <string name="style_folders_closed">kapalı klasör</string>
+    <string name="style_folders_icons">simgeler</string>
+    <string name="style_folders_plate">simge gibi</string>
     <string name="style_folders_open">açılış</string>
     <string name="style_folders_center">ortada</string>
     <string name="style_folders_in_place">simgesinden</string>

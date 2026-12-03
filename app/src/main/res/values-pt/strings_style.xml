@@ -31,6 +31,9 @@
     <string name="style_empty_page_right">página vazia à direita</string>
     <string name="style_columns">colunas</string>
     <string name="style_folders">pastas</string>
+    <string name="style_folders_closed">pasta fechada</string>
+    <string name="style_folders_icons">ícones</string>
+    <string name="style_folders_plate">como um ícone</string>
     <string name="style_folders_open">abre</string>
     <string name="style_folders_center">no meio</string>
     <string name="style_folders_in_place">a partir do ícone</string>

@@ -31,6 +31,9 @@
     <string name="style_empty_page_right">右の空ページ</string>
     <string name="style_columns">列数</string>
     <string name="style_folders">フォルダ</string>
+    <string name="style_folders_closed">閉じたフォルダ</string>
+    <string name="style_folders_icons">アイコン</string>
+    <string name="style_folders_plate">アイコン風</string>
     <string name="style_folders_open">開き方</string>
     <string name="style_folders_center">中央に</string>
     <string name="style_folders_in_place">アイコンから</string>

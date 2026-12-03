@@ -193,6 +193,7 @@ fun StyleScreen(
             Flag(R.string.style_frosted_glass, R.string.style_on, R.string.style_off, style, Style.TILE_FROST)
             WidgetPreview()
             Heading(R.string.style_folders)
+            ChoiceOption(R.string.style_folders_closed, listOf(Style.FolderLook.ICONS to R.string.style_folders_icons, Style.FolderLook.PLATE to R.string.style_folders_plate), Style.FOLDER_ICON, style)
             ChoiceOption(R.string.style_folders_open, listOf(Style.FolderLook.CENTER to R.string.style_folders_center, Style.FolderLook.IN_PLACE to R.string.style_folders_in_place), Style.FOLDER_OPEN, style)
             NumberSlider(R.string.style_folders_dim, style, Style.FOLDER_DIM)
             NumberSlider(R.string.style_opacity, style, Style.FOLDER_OPACITY)
