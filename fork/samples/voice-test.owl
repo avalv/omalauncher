@@ -108,37 +108,42 @@ app "voice test" {
       }
     }
 
-    Column {
-      weight: 1
-      gap: 10
-      scroll: true
-      if len(heard) == 0 && !said.listening {
-        Spacer { height: 80 }
+    if len(heard) == 0 && !said.listening {
+      Column {
+        weight: 1
+        justify: center
         Text { text: "Speak ${a.name} or ${b.name}"; style: title; align: center; color: muted }
         Text { text: "each phrase comes out in the other one"; align: center; color: muted; fontSize: 13 }
       }
-      for i in range(len(heard)) {
-        let h = heard[i]
-        let d = i < len(done) ? done[i] : null
-        Row {
-          justify: h.mine ? "start" : "end"
-          Column {
-            gap: 3
-            padding: [12, 9]
-            radius: 16
-            background: alpha((h.mine ? accent : green), 0.15)
-            Text { text: d != null ? d.text : (tr.busy ? tr.text + " …" : "…"); fontSize: 18; bold: true }
-            Text { text: h.text; color: muted; fontSize: 13 }
-            if d != null {
-              Text { text: "🎤 ${fixed(h.ms / 1000, 1)} · 🤖 ${[d.first, d.all].map(ms => ms == null ? "–" : fixed(ms / 1000, 1)).join(" / ")} s"; font: mono; fontSize: 9; color: muted; opacity: 0.6 }
-            }
+    } else {
+      Column {
+        weight: 1
+        gap: 10
+        lazy: true
+        reverse: true
+        if said.listening && said.partial != "" {
+          Row {
+            justify: "center"
+            Text { text: said.partial; fontSize: 15; padding: [12, 8]; radius: 16; border: 1; borderColor: alpha(muted, 0.4); color: muted; opacity: 0.8 }
           }
         }
-      }
-      if said.listening && said.partial != "" {
-        Row {
-          justify: "center"
-          Text { text: said.partial; fontSize: 15; padding: [12, 8]; radius: 16; border: 1; borderColor: alpha(muted, 0.4); color: muted; opacity: 0.8 }
+        for i in range(len(heard)).reverse() {
+          let h = heard[i]
+          let d = i < len(done) ? done[i] : null
+          Row {
+            justify: h.mine ? "start" : "end"
+            Column {
+              gap: 3
+              padding: [12, 9]
+              radius: 16
+              background: alpha((h.mine ? accent : green), 0.15)
+              Text { text: d != null ? d.text : (tr.busy ? tr.text + " …" : "…"); fontSize: 18; bold: true }
+              Text { text: h.text; color: muted; fontSize: 13 }
+              if d != null {
+                Text { text: "🎤 ${fixed(h.ms / 1000, 1)} · 🤖 ${[d.first, d.all].map(ms => ms == null ? "–" : fixed(ms / 1000, 1)).join(" / ")} s"; font: mono; fontSize: 9; color: muted; opacity: 0.6 }
+              }
+            }
+          }
         }
       }
     }
