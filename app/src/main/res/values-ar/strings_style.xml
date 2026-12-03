@@ -31,6 +31,9 @@
     <string name="style_empty_page_right">صفحة فارغة يمينا</string>
     <string name="style_columns">الأعمدة</string>
     <string name="style_folders">المجلدات</string>
+    <string name="style_folders_closed">المجلد المغلق</string>
+    <string name="style_folders_icons">أيقونات</string>
+    <string name="style_folders_plate">كأيقونة</string>
     <string name="style_folders_open">يفتح</string>
     <string name="style_folders_center">في المنتصف</string>
     <string name="style_folders_in_place">من أيقونته</string>

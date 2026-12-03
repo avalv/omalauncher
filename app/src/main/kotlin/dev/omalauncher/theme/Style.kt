@@ -218,11 +218,11 @@ class Style(
                 "Where an open folder shows: \"center\" in the middle of home, \"in-place\" growing out of its icon.",
             )
         val FOLDER_DIM = Setting.Number("folders.dim", 0.6, 0.0..1.0, "How much home darkens behind an open folder: 0 not at all, 1 black.")
-        val FOLDER_BACKGROUND = Setting.Color("folders.background", "The open folder's fill: \"theme\" is the theme's background.")
-        val FOLDER_OPACITY = Setting.Number("folders.opacity", 1.0, 0.0..1.0, "How much the open folder covers what's behind it: 0 clear, 1 solid.")
+        val FOLDER_BACKGROUND = Setting.Color("folders.background", "The open folder's fill, and a closed one's plate: \"theme\" is the theme's background.")
+        val FOLDER_OPACITY = Setting.Number("folders.opacity", 1.0, 0.0..1.0, "How much the open folder, and a closed one's plate, cover what's behind: 0 clear, 1 solid.")
         val FOLDER_FROST = Setting.Flag("folders.frost", false, "The wallpaper behind the open folder blurred, like frosted glass, under folders.opacity's tint.")
-        val FOLDER_BORDER = Setting.Color("folders.border", "The open folder's outline: \"theme\" is the theme's border color, \"none\" draws none.", noneAllowed = true, default = "accent")
-        val FOLDER_BORDER_WIDTH = Setting.Number("folders.border-width", 2.0, 0.0..8.0, "How thick the open folder's outline is, in dp. 0 draws none.")
+        val FOLDER_BORDER = Setting.Color("folders.border", "The outline of the open folder and of a closed one's plate: \"theme\" is the theme's border color, \"none\" draws none.", noneAllowed = true, default = "accent")
+        val FOLDER_BORDER_WIDTH = Setting.Number("folders.border-width", 2.0, 0.0..8.0, "How thick the outline of the open folder and of a closed one's plate is, in dp. 0 draws none.")
         val FOLDER_COLUMNS = Setting.Count("folders.columns", 0, 0..6, "How many columns an open folder has; 0 picks from how many apps it holds.", clamped = true)
         val FOLDER_LABELS =
             Setting.Choice(
@@ -238,7 +238,14 @@ class Style(
                 listOf(FolderLook.AS_HOME, FolderLook.BOXED, FolderLook.BARE),
                 "Apps in an open folder: \"home\" as home.app-tiles draws them, \"boxed\" in a tile, \"bare\" as icons alone.",
             )
-        val FOLDERS = listOf(FOLDER_OPEN, FOLDER_DIM, FOLDER_BACKGROUND, FOLDER_OPACITY, FOLDER_FROST, FOLDER_BORDER, FOLDER_BORDER_WIDTH, FOLDER_COLUMNS, FOLDER_LABELS, FOLDER_APP_TILES)
+        val FOLDER_ICON =
+            Setting.Choice(
+                "folders.icon",
+                FolderLook.ICONS,
+                listOf(FolderLook.ICONS, FolderLook.PLATE),
+                "A closed folder on home: \"icons\" its apps' icons alone, \"plate\" on a plate the size of an app's icon, in the folder's fill, opacity and outline and the launcher's corners.",
+            )
+        val FOLDERS = listOf(FOLDER_ICON, FOLDER_OPEN, FOLDER_DIM, FOLDER_BACKGROUND, FOLDER_OPACITY, FOLDER_FROST, FOLDER_BORDER, FOLDER_BORDER_WIDTH, FOLDER_COLUMNS, FOLDER_LABELS, FOLDER_APP_TILES)
 
         val CORNER_SCALE = Setting.Number("corners.scale", 0.0, 0.0..2.0, "Multiplies every frame's corner radius: 0 square (Omarchy), 0.5 soft, 1 round like stock Android.")
 
@@ -289,6 +296,8 @@ class Style(
         const val AS_HOME = "home"
         const val BOXED = "boxed"
         const val BARE = "bare"
+        const val ICONS = "icons"
+        const val PLATE = "plate"
     }
 
     @Immutable

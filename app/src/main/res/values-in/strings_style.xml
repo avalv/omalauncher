@@ -27,6 +27,9 @@
     <string name="style_empty_page_right">halaman kosong kanan</string>
     <string name="style_columns">kolom</string>
     <string name="style_folders">folder</string>
+    <string name="style_folders_closed">folder tertutup</string>
+    <string name="style_folders_icons">ikon</string>
+    <string name="style_folders_plate">seperti ikon</string>
     <string name="style_folders_open">terbuka</string>
     <string name="style_folders_center">di tengah</string>
     <string name="style_folders_in_place">dari ikonnya</string>

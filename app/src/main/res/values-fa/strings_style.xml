@@ -31,6 +31,9 @@
     <string name="style_empty_page_right">صفحه خالی راست</string>
     <string name="style_columns">ستون‌ها</string>
     <string name="style_folders">پوشه‌ها</string>
+    <string name="style_folders_closed">پوشه بسته</string>
+    <string name="style_folders_icons">آیکون‌ها</string>
+    <string name="style_folders_plate">مثل یک آیکون</string>
     <string name="style_folders_open">باز شدن</string>
     <string name="style_folders_center">در وسط</string>
     <string name="style_folders_in_place">از نماد خودش</string>

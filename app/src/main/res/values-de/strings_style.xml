@@ -27,6 +27,9 @@
     <string name="style_empty_page_right">leere seite rechts</string>
     <string name="style_columns">spalten</string>
     <string name="style_folders">ordner</string>
+    <string name="style_folders_closed">geschlossener ordner</string>
+    <string name="style_folders_icons">symbole</string>
+    <string name="style_folders_plate">wie ein symbol</string>
     <string name="style_folders_open">öffnet</string>
     <string name="style_folders_center">in der mitte</string>
     <string name="style_folders_in_place">aus seinem symbol</string>

@@ -31,6 +31,9 @@
     <string name="style_empty_page_right">trang trống bên phải</string>
     <string name="style_columns">cột</string>
     <string name="style_folders">thư mục</string>
+    <string name="style_folders_closed">thư mục đóng</string>
+    <string name="style_folders_icons">biểu tượng</string>
+    <string name="style_folders_plate">như một biểu tượng</string>
     <string name="style_folders_open">mở ra</string>
     <string name="style_folders_center">ở giữa</string>
     <string name="style_folders_in_place">từ biểu tượng</string>
