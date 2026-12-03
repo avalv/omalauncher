@@ -147,6 +147,7 @@
     <string name="pages_doesnt_compile">コンパイルエラー</string>
     <string name="pages_face">全画面</string>
     <string name="pages_home">ホーム</string>
+    <string name="pages_make_home">ホームにする</string>
     <string name="pages_edit">編集</string>
     <string name="pages_share">共有</string>
 

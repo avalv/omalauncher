@@ -151,6 +151,7 @@
     <string name="pages_doesnt_compile">ne compile pas</string>
     <string name="pages_face">plein écran</string>
     <string name="pages_home">accueil</string>
+    <string name="pages_make_home">définir comme accueil</string>
     <string name="pages_edit">modifier</string>
     <string name="pages_share">partager</string>
 
