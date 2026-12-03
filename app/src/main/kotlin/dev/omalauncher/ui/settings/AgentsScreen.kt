@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -59,8 +60,17 @@ fun AgentsScreen(
     val scope = rememberCoroutineScope()
     var agentsOpen by rememberSaveable { mutableStateOf(true) }
     var promptsOpen by rememberSaveable { mutableStateOf(false) }
+    val list = rememberLazyListState()
+    val promptAgent: (String, (String) -> String) -> Unit = { title, command ->
+        if (store.default != null) {
+            onAgent(title, command)
+        } else {
+            agentsOpen = true
+            scope.launch { list.animateScrollToItem(0) }
+        }
+    }
     OverlayPanel(stringResource(R.string.ai_title), onDismiss, contentWidth = ReadingWidth) {
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(state = list, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item(key = "agents-head") { SectionHead(stringResource(R.string.ai_agents), agentsOpen) { agentsOpen = !agentsOpen } }
             if (agentsOpen) {
                 item(key = "agents-intro") { Intro(stringResource(R.string.agents_intro)) }
@@ -76,7 +86,7 @@ fun AgentsScreen(
                 }
             }
             item(key = "prompts-head") { SectionHead(stringResource(R.string.prompts_title), promptsOpen) { promptsOpen = !promptsOpen } }
-            if (promptsOpen) item(key = "prompts") { Prompts(runtime, onAgent) }
+            if (promptsOpen) item(key = "prompts") { Prompts(runtime, promptAgent) }
         }
     }
 }
