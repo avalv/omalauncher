@@ -55,6 +55,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -213,7 +214,7 @@ private fun OwnDirection(
 
 val LocalLongPress = staticCompositionLocalOf { false }
 
-val LocalLayoutLocked = staticCompositionLocalOf { false }
+val LocalLayoutLocked = compositionLocalOf { false }
 
 private val LocalRipple = staticCompositionLocalOf { false }
 
