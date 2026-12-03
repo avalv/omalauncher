@@ -771,12 +771,11 @@ private fun UnlockHint(at: Offset) {
     val shown = remember { Animatable(0f) }
     LaunchedEffect(Unit) { shown.animateTo(1f, tween(150)) }
     val density = LocalDensity.current
-    val size = 32.dp
+    val size = 36.dp
     val lift = with(density) { 64.dp.toPx() }
     val half = with(density) { size.toPx() / 2 }
-    val ring = Palette.background
     val lock = Palette.accent
-    Canvas(
+    Box(
         Modifier
             .offset { IntOffset((at.x - half).roundToInt(), (at.y - lift - half).roundToInt()) }
             .size(size)
@@ -785,25 +784,26 @@ private fun UnlockHint(at: Offset) {
                 alpha = shown.value
                 scaleX = 0.8f + 0.2f * shown.value
                 scaleY = 0.8f + 0.2f * shown.value
-            },
+            }.frame(LauncherStyle.borderWidth, LauncherStyle.tileBorder, Palette.glass, radius = 12.dp),
     ) {
-        val w = this.size.width
-        drawCircle(ring.copy(alpha = 0.85f))
-        val stroke = w * 0.07f
-        val bodyW = w * 0.42f
-        val bodyH = w * 0.32f
-        val left = (w - bodyW) / 2
-        val top = w * 0.48f
-        drawArc(
-            lock,
-            startAngle = 180f,
-            sweepAngle = 180f,
-            useCenter = false,
-            topLeft = Offset(left + bodyW * 0.18f, top - bodyW * 0.42f),
-            size = Size(bodyW * 0.64f, bodyW * 0.84f),
-            style = Stroke(stroke),
-        )
-        drawRoundRect(lock, Offset(left, top), Size(bodyW, bodyH), CornerRadius(stroke))
+        Canvas(Modifier.fillMaxSize()) {
+            val w = this.size.width
+            val stroke = w * 0.07f
+            val bodyW = w * 0.42f
+            val bodyH = w * 0.32f
+            val left = (w - bodyW) / 2
+            val top = w * 0.48f
+            drawArc(
+                lock,
+                startAngle = 180f,
+                sweepAngle = 180f,
+                useCenter = false,
+                topLeft = Offset(left + bodyW * 0.18f, top - bodyW * 0.42f),
+                size = Size(bodyW * 0.64f, bodyW * 0.84f),
+                style = Stroke(stroke),
+            )
+            drawRoundRect(lock, Offset(left, top), Size(bodyW, bodyH), CornerRadius(stroke))
+        }
     }
 }
 

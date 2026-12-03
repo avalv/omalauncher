@@ -20,7 +20,7 @@
     <string name="style_home_apps">app in home</string>
     <string name="style_boxed">riquadrate</string>
     <string name="style_icon_only">solo icona</string>
-    <string name="style_layout_lock">blocca disposizione</string>
+    <string name="style_layout_lock">blocca layout</string>
     <string name="style_recent_apps">app recenti</string>
     <string name="style_shown">mostra</string>
     <string name="style_hidden">nascondi</string>
