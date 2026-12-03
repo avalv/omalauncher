@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hearing_title">تشخیص گفتار</string>
+    <string name="hearing_subtitle">مدل‌های گفتار روی گوشی برای برنامه‌هایی که گوش می‌دهند</string>
+    <string name="hearing_about">برنامه‌ها و ابزارک‌هایی که گوش می‌دهند، اگر مدلِ دانلودشده در اینجا همهٔ زبان‌هایشان را بداند از آن استفاده می‌کنند و در غیر این صورت از تشخیص‌دهندهٔ گوشی. گفتار از گوشی خارج نمی‌شود.</string>
+    <string name="hearing_parakeet">۲۵ زبان اروپایی، از جمله روسی، اوکراینی و انگلیسی. دانلود %1$s.</string>
+    <string name="hearing_sensevoice">چینی، کانتونی، ژاپنی، کره‌ای و انگلیسی. دانلود %1$s.</string>
+    <string name="hearing_delete">حذف · %1$s</string>
+</resources>

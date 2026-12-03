@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hearing_title">音声認識</string>
+    <string name="hearing_subtitle">聞き取るアプリ向けの端末内音声モデル</string>
+    <string name="hearing_about">聞き取るアプリやウィジェットは、必要な言語をすべて知っていればここでダウンロードしたモデルを、そうでなければスマホの認識機能を使います。音声はスマホの外に出ません。</string>
+    <string name="hearing_parakeet">ロシア語、ウクライナ語、英語を含む欧州の25言語。ダウンロードは %1$s。</string>
+    <string name="hearing_sensevoice">中国語、広東語、日本語、韓国語、英語。ダウンロードは %1$s。</string>
+    <string name="hearing_delete">削除 · %1$s</string>
+</resources>

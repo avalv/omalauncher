@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hearing_title">语音识别</string>
+    <string name="hearing_subtitle">供会听的应用使用的手机本地语音模型</string>
+    <string name="hearing_about">会听的应用和小组件在这里下载的模型认识所需全部语言时使用它，否则使用手机自带的识别。语音不会离开手机。</string>
+    <string name="hearing_parakeet">25 种欧洲语言，包括俄语、乌克兰语和英语。需下载 %1$s。</string>
+    <string name="hearing_sensevoice">中文、粤语、日语、韩语和英语。需下载 %1$s。</string>
+    <string name="hearing_delete">删除 · %1$s</string>
+</resources>

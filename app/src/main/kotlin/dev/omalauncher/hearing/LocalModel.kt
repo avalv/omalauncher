@@ -11,6 +11,7 @@ import java.io.File
 
 internal class LocalModel(
     val id: String,
+    val name: String,
     val files: ModelFiles,
     val languages: Set<String>,
     private val folder: String,
@@ -36,6 +37,7 @@ internal class LocalModel(
         val PARAKEET =
             LocalModel(
                 "parakeet",
+                "Parakeet",
                 ParakeetModel.files,
                 setOf("bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk"),
                 ParakeetModel.MODEL,
@@ -56,6 +58,7 @@ internal class LocalModel(
         val SENSE_VOICE =
             LocalModel(
                 "sensevoice",
+                "SenseVoice",
                 ModelFiles(
                     "sensevoice",
                     "sensevoice",

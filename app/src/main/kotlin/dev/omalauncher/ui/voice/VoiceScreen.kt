@@ -148,7 +148,6 @@ import dev.omalauncher.linux.JobState
 import dev.omalauncher.Runtime
 import dev.omalauncher.voice.Parakeet
 import dev.omalauncher.voice.ModelFiles
-import dev.omalauncher.hearing.LocalModel
 import dev.omalauncher.voice.ParakeetModel
 import dev.omalauncher.voice.SupertonicModel
 import dev.omalauncher.voice.Speaker
@@ -775,17 +774,6 @@ private fun Recognition(locale: Locale) {
         about = stringResource(R.string.voice_parakeet_about, size),
         delete = stringResource(R.string.voice_parakeet_delete, size),
         unknown = if (!model.speaks(locale)) stringResource(R.string.voice_parakeet_language, AppLanguage.name(locale.language)) else null,
-    )
-    val sense = LocalModel.SENSE_VOICE.files
-    val senseSize = sense.size(context, sense.size)
-    OnDevice(
-        name = stringResource(R.string.voice_sensevoice),
-        files = sense,
-        phone = stringResource(R.string.voice_recognition_phone),
-        own = "SenseVoice",
-        about = stringResource(R.string.voice_sensevoice_about, senseSize),
-        delete = stringResource(R.string.voice_sensevoice_delete, senseSize),
-        unknown = null,
     )
 }
 

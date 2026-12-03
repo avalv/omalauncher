@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hearing_title">распознавание речи</string>
+    <string name="hearing_subtitle">модели на телефоне для приложений, которые слушают</string>
+    <string name="hearing_about">Приложения и виджеты, которые слушают, используют скачанную здесь модель, если она знает все нужные им языки, а иначе — распознаватель телефона. Речь не покидает телефон.</string>
+    <string name="hearing_parakeet">25 европейских языков, среди них русский, украинский и английский. Загрузка %1$s.</string>
+    <string name="hearing_sensevoice">Китайский, кантонский, японский, корейский и английский. Загрузка %1$s.</string>
+    <string name="hearing_delete">удалить · %1$s</string>
+</resources>

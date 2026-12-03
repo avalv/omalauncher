@@ -156,7 +156,4 @@
     <string name="voice_attach_paste">dán</string>
     <string name="voice_attach_failed">không đính kèm được ảnh đó</string>
     <string name="voice_detach">bỏ</string>
-    <string name="voice_sensevoice">giọng nói tiếng Trung, Nhật, Hàn</string>
-    <string name="voice_sensevoice_about">SenseVoice nhận dạng tiếng Trung, Quảng Đông, Nhật, Hàn và Anh ngay trên điện thoại, cho các widget và ứng dụng biết lắng nghe. Tải xuống %1$s.</string>
-    <string name="voice_sensevoice_delete">xóa SenseVoice · %1$s</string>
 </resources>

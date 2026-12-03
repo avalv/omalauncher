@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hearing_title">التعرف على الكلام</string>
+    <string name="hearing_subtitle">نماذج كلام على الهاتف للتطبيقات التي تستمع</string>
+    <string name="hearing_about">تستخدم التطبيقات والأدوات التي تستمع نموذجًا نُزِّل هنا إذا كان يعرف كل اللغات التي تطلبها، وإلا فمُعرِّف الهاتف. يبقى الكلام على الهاتف.</string>
+    <string name="hearing_parakeet">25 لغة أوروبية، منها الروسية والأوكرانية والإنجليزية. تنزيل بحجم %1$s.</string>
+    <string name="hearing_sensevoice">الصينية والكانتونية واليابانية والكورية والإنجليزية. تنزيل بحجم %1$s.</string>
+    <string name="hearing_delete">حذف · %1$s</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hearing_title">speech recognition</string>
+    <string name="hearing_subtitle">speech models on the phone for apps that listen</string>
+    <string name="hearing_about">Apps and widgets that listen use a model downloaded here when it knows every language they ask for, and the phone\'s recognizer otherwise. The speech stays on the phone.</string>
+    <string name="hearing_parakeet">25 European languages, Russian, Ukrainian and English among them. A %1$s download.</string>
+    <string name="hearing_sensevoice">Chinese, Cantonese, Japanese, Korean and English. A %1$s download.</string>
+    <string name="hearing_delete">delete · %1$s</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hearing_title">nhận dạng giọng nói</string>
+    <string name="hearing_subtitle">mô hình giọng nói trên điện thoại cho ứng dụng biết lắng nghe</string>
+    <string name="hearing_about">Ứng dụng và widget biết lắng nghe dùng mô hình tải ở đây khi nó biết mọi ngôn ngữ cần dùng, nếu không thì dùng bộ nhận dạng của điện thoại. Giọng nói không rời khỏi điện thoại.</string>
+    <string name="hearing_parakeet">25 ngôn ngữ châu Âu, gồm tiếng Nga, Ukraina và Anh. Tải xuống %1$s.</string>
+    <string name="hearing_sensevoice">Tiếng Trung, Quảng Đông, Nhật, Hàn và Anh. Tải xuống %1$s.</string>
+    <string name="hearing_delete">xóa · %1$s</string>
+</resources>

@@ -163,7 +163,4 @@
     <string name="voice_attach_failed">آن تصویر پیوست نشد</string>
     <!-- Takes a picture or pasted text off the message before it's sent. -->
     <string name="voice_detach">برداشتن</string>
-    <string name="voice_sensevoice">گفتار به چینی، ژاپنی، کره‌ای</string>
-    <string name="voice_sensevoice_about">SenseVoice چینی، کانتونی، ژاپنی، کره‌ای و انگلیسی را روی خود گوشی تشخیص می‌دهد، برای ابزارک‌ها و برنامه‌هایی که گوش می‌دهند. دانلود %1$s.</string>
-    <string name="voice_sensevoice_delete">حذف SenseVoice · %1$s</string>
 </resources>

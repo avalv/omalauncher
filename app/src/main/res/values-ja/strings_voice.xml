@@ -120,7 +120,4 @@
     <string name="voice_attach_paste">貼り付け</string>
     <string name="voice_attach_failed">画像を添付できませんでした</string>
     <string name="voice_detach">削除</string>
-    <string name="voice_sensevoice">中国語・日本語・韓国語の音声</string>
-    <string name="voice_sensevoice_about">SenseVoice は中国語、広東語、日本語、韓国語、英語をこのスマホ上で認識します。音声を聞くウィジェットやアプリ向けです。ダウンロードは %1$s。</string>
-    <string name="voice_sensevoice_delete">SenseVoice を削除 · %1$s</string>
 </resources>

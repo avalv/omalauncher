@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hearing_title">reconnaissance vocale</string>
+    <string name="hearing_subtitle">modèles vocaux sur le téléphone pour les apps qui écoutent</string>
+    <string name="hearing_about">Les apps et widgets qui écoutent utilisent un modèle téléchargé ici s\'il connaît toutes les langues demandées, sinon la reconnaissance du téléphone. La voix reste sur le téléphone.</string>
+    <string name="hearing_parakeet">25 langues européennes, dont le russe, l\'ukrainien et l\'anglais. Un téléchargement de %1$s.</string>
+    <string name="hearing_sensevoice">Chinois, cantonais, japonais, coréen et anglais. Un téléchargement de %1$s.</string>
+    <string name="hearing_delete">supprimer · %1$s</string>
+</resources>

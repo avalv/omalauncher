@@ -121,7 +121,4 @@
     <string name="voice_attach_paste">einfügen</string>
     <string name="voice_attach_failed">das bild ließ sich nicht anhängen</string>
     <string name="voice_detach">entfernen</string>
-    <string name="voice_sensevoice">sprache auf chinesisch, japanisch, koreanisch</string>
-    <string name="voice_sensevoice_about">SenseVoice erkennt Chinesisch, Kantonesisch, Japanisch, Koreanisch und Englisch direkt auf deinem Handy, für Widgets und Apps, die zuhören. Ein Download von %1$s.</string>
-    <string name="voice_sensevoice_delete">SenseVoice löschen · %1$s</string>
 </resources>

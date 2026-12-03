@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hearing_title">konuşma tanıma</string>
+    <string name="hearing_subtitle">dinleyen uygulamalar için telefondaki konuşma modelleri</string>
+    <string name="hearing_about">Dinleyen uygulamalar ve widget\'lar, istedikleri tüm dilleri biliyorsa burada indirilen modeli, yoksa telefonun tanıyıcısını kullanır. Konuşma telefondan çıkmaz.</string>
+    <string name="hearing_parakeet">Rusça, Ukraynaca ve İngilizce dahil 25 Avrupa dili. %1$s indirme.</string>
+    <string name="hearing_sensevoice">Çince, Kantonca, Japonca, Korece ve İngilizce. %1$s indirme.</string>
+    <string name="hearing_delete">sil · %1$s</string>
+</resources>

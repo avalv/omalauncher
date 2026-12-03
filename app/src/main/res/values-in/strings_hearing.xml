@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hearing_title">pengenalan ucapan</string>
+    <string name="hearing_subtitle">model ucapan di ponsel untuk aplikasi yang mendengarkan</string>
+    <string name="hearing_about">Aplikasi dan widget yang mendengarkan memakai model yang diunduh di sini jika model itu mengenal semua bahasa yang diminta, jika tidak memakai pengenal ponsel. Ucapan tetap di ponsel.</string>
+    <string name="hearing_parakeet">25 bahasa Eropa, termasuk Rusia, Ukraina, dan Inggris. Unduhan %1$s.</string>
+    <string name="hearing_sensevoice">Mandarin, Kanton, Jepang, Korea, dan Inggris. Unduhan %1$s.</string>
+    <string name="hearing_delete">hapus · %1$s</string>
+</resources>
