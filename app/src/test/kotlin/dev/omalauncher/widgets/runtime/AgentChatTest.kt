@@ -11,7 +11,7 @@ class AgentChatTest {
     @Test fun claudeRunsBareWithTheWidgetsModelAndPrompt() {
         val c = AgentChat.command("claude", "haiku", "Translate. It's \"exact\".")
         assertTrue(c.startsWith("exec claude -p --input-format stream-json --output-format stream-json"))
-        for (flag in listOf("--tools ''", "--setting-sources ''", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--model haiku")) assertTrue(flag, flag in c)
+        for (flag in listOf("--tools ''", "--setting-sources ''", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--model 'haiku'")) assertTrue(flag, flag in c)
         assertTrue(c.endsWith("--system-prompt 'Translate. It'\\''s \"exact\".'"))
         val plain = AgentChat.command("claude", null, " ")
         assertFalse("--model" in plain)

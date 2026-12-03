@@ -1040,7 +1040,15 @@ class WidgetInstance(
             senders[slot] = { pending.trySend(it).isSuccess }
             val turns =
                 launch {
+                    val recent = ArrayDeque<Long>()
                     for (prompt in pending) {
+                        val now = System.currentTimeMillis()
+                        while (recent.isNotEmpty() && now - recent.first() > 60_000) recent.removeFirst()
+                        if (recent.size >= MAX_AGENT_TURNS_PER_MINUTE) {
+                            report("${program.globals[slot].name}: over $MAX_AGENT_TURNS_PER_MINUTE messages a minute to the agent; this one was skipped")
+                            continue
+                        }
+                        recent.addLast(now)
                         busy = true
                         reply.setLength(0)
                         show()
@@ -1452,6 +1460,8 @@ class WidgetInstance(
         private const val MAX_SPRITES = 64
 
         private const val RETRY_MS = 30_000L
+
+        private const val MAX_AGENT_TURNS_PER_MINUTE = 20
 
         private const val MIN_RATE = 0.25f
 
