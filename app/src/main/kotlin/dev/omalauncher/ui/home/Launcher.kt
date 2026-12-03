@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -149,6 +150,7 @@ private fun DesktopScreen(
     val panelShown by remember(state) { derivedStateOf { state.drawer.value > 0.01f } }
     val drawerOpen by remember(state) { derivedStateOf { state.drawer.value >= 1f } }
     LaunchedEffect(panelShown) { if (!panelShown) state.query = "" }
+    LaunchedEffect(state) { snapshotFlow { state.drawer.value == 0f }.collect { if (it) state.upPanel = null } }
 
     fun launch(hit: AppHit) {
         state.query = ""
