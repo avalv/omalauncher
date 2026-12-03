@@ -95,5 +95,6 @@
     <string name="prompt_speech_language">la saisie vocale n’est pas dispo dans cette langue</string>
     <string name="prompt_speech_not_downloaded">la saisie vocale pour cette langue n’est pas téléchargée sur ce téléphone</string>
     <string name="prompt_speech_mic_permission">autorisation du micro nécessaire</string>
+    <string name="audio_mic_unavailable">micro indisponible : %1$s</string>
     <string name="prompt_speech_network">la reconnaissance vocale a besoin d’une connexion réseau</string>
 </resources>

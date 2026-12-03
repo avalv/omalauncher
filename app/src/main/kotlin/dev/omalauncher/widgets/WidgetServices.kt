@@ -281,6 +281,13 @@ class WidgetServices(
 
     override fun heard(owner: Any) = runtime.dictation.heard(owner)
 
+    override fun audioUpdates(owner: Any) = runtime.widgetAudio.updates(owner)
+
+    override fun audio(
+        owner: Any,
+        word: String,
+    ) = runtime.widgetAudio.act(owner, word)
+
     private fun profileKind(user: UserHandle): String? =
         if (user == Process.myUserHandle()) null else profileKind(context.getSystemService(UserManager::class.java).getSerialNumberForUser(user))
 

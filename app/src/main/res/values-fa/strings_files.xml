@@ -123,5 +123,6 @@
     <string name="prompt_speech_language">گفتار در این زبان در دسترس نیست</string>
     <string name="prompt_speech_not_downloaded">گفتار این زبان روی این تلفن بارگیری نشده</string>
     <string name="prompt_speech_mic_permission">مجوز میکروفون لازم است</string>
+    <string name="audio_mic_unavailable">میکروفون در دسترس نیست: %1$s</string>
     <string name="prompt_speech_network">تشخیص گفتار به اتصال شبکه نیاز دارد</string>
 </resources>

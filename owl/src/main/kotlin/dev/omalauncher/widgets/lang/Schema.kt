@@ -140,7 +140,8 @@ internal val SINCE =
         listOf("android.calls", "calls").associateWith { 29 } +
         mapOf("paste" to 29) +
         listOf("android.sms", "sms").associateWith { 29 } +
-        mapOf(WIDGET_TILE to 30, TILE_LONG_PRESS to 30)
+        mapOf(WIDGET_TILE to 30, TILE_LONG_PRESS to 30) +
+        listOf("android.audio", "audio").associateWith { 31 }
 
 internal const val RTL_LEVEL = 27
 
@@ -258,10 +259,12 @@ internal val TRIGGER_PARAMS = mapOf("on" to listOf("value", "old"))
 /** The compiler and WidgetInstance both check that only these work from anywhere, not only from onTap. */
 val SPEECH_ANYWHERE = setOf("stop", "cancel")
 
+val AUDIO_ANYWHERE = setOf("stop")
+
 /** Asked for only from a tap, never a press or a trigger: the compiler and WidgetInstance both check. */
 val ASKS = setOf("location", "calendar", "airpods", "volume", "calls", "sms")
 
-internal val ANDROID = setOf("battery", "device", "media", "notifications", "volume", "system", "network", "power", "sim", "alarm", "modes", "apps", "agents", "recent", "drawer", "modifiers", "speech", "location", "airpods", "calendar", "motion", "strip", "calls", "sms")
+internal val ANDROID = setOf("battery", "device", "media", "notifications", "volume", "system", "network", "power", "sim", "alarm", "modes", "apps", "agents", "recent", "drawer", "modifiers", "speech", "location", "airpods", "calendar", "motion", "strip", "calls", "sms", "audio")
 
 internal class Words(
     val words: Set<String>,
@@ -334,6 +337,7 @@ internal val ACTION_WORDS =
         "appAction" to setOf("pin", "info", "uninstall", "remove", "edit", "voice", "share").let { Words(it, "appAction takes ${it.joinToString()} and an app's key") },
         "workApps" to setOf("pause", "resume", "toggle").let { Words(it, "workApps takes ${it.joinToString()}") },
         "speech" to setOf("start", "stop", "toggle", "cancel").let { Words(it, "speech takes ${it.joinToString()}; what's heard is in source x = android.speech") },
+        "audio" to setOf("start", "stop", "toggle").let { Words(it, "audio takes ${it.joinToString()}; the sound is in source x = android.audio") },
         "latch" to KeyNames.latches.toSet().let { Words(it, "latch takes ${it.joinToString()}, and optionally once, locked or off") },
         "location" to setOf("request").let { Words(it, "location takes request; where the phone is is in source x = android.location") },
         "calendar" to

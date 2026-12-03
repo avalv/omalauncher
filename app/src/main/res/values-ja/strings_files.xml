@@ -91,5 +91,6 @@
     <string name="prompt_speech_language">この言語では音声入力を利用できません</string>
     <string name="prompt_speech_not_downloaded">この言語の音声データが、このスマートフォンにダウンロードされていません</string>
     <string name="prompt_speech_mic_permission">マイクの権限が必要です</string>
+    <string name="audio_mic_unavailable">マイクを使用できません: %1$s</string>
     <string name="prompt_speech_network">音声認識にはネットワーク接続が必要です</string>
 </resources>
