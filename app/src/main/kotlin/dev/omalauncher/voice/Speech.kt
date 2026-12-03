@@ -118,6 +118,7 @@ class Speech(
             return
         }
         held = hold
+        onDevice = onDeviceAvailable && !pickedOther(context)
         this.quietStop = quietStop
         this.waitStop = waitStop
         this.onDone = onDone
@@ -279,6 +280,7 @@ class Speech(
                     override fun onSupportResult(support: RecognitionSupport) {
                         if (pending !== r) return
                         pending = null
+                        Log.i(TAG, "knows on the phone ${support.installedOnDeviceLanguages}, to download ${support.supportedOnDeviceLanguages.size}, online ${support.onlineLanguages.size}")
                         val closest = closestLanguage(support)
                         // It knows languages, but not this one (German on a Pixel that has only English on the
                         // phone): it would listen in its own and hear German as English words. The regular one next.
@@ -381,7 +383,8 @@ class Speech(
             } else {
                 listOf(support.onlineLanguages, support.installedOnDeviceLanguages, support.supportedOnDeviceLanguages)
             }
-        pools.flatten().firstOrNull { it.equals(tag, ignoreCase = true) }?.let { return it }
+        val googles = GOOGLE_NAMES[asked.firstOrNull()?.toLanguageTag() ?: tag]
+        pools.flatten().firstOrNull { it.equals(tag, ignoreCase = true) || it.equals(googles, ignoreCase = true) }?.let { return it }
         val home = "${locale.language}-${locale.language}"
         for (pool in pools) {
             val same = pool.filter { it.substringBefore('-').equals(locale.language, ignoreCase = true) }
@@ -470,11 +473,17 @@ class Speech(
                 // on-device one to fetch its model: that's a system dialog over the screen, mid-sentence, for 60 MB.
                 SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> {
                     val main = mainRegion()
+                    val googles = GOOGLE_NAMES[main]
                     val unavailable = code == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE
                     when {
-                        language != main -> {
+                        language != main && language != googles -> {
                             Log.i(TAG, "${language ?: "the default language"} isn't known, recognizing $main")
                             language = main
+                            next()
+                        }
+                        googles != null && language != googles -> {
+                            Log.i(TAG, "$main isn't known, recognizing $googles")
+                            language = googles
                             next()
                         }
                         unavailable && !onDevice && key !in online -> {
@@ -606,6 +615,8 @@ class Speech(
 
         /** Google's recognizers take at most 5 minutes, and ignore more, segments and all. */
         private const val SESSION_MS = 5 * 60 * 1000
+
+        private val GOOGLE_NAMES = mapOf("zh-TW" to "cmn-Hant-TW", "zh-CN" to "cmn-Hans-CN", "zh-HK" to "yue-Hant-HK")
 
         private val BIASING = arrayListOf("omalauncher", "Omarchy", "owl")
 
