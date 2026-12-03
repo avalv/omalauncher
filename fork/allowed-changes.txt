@@ -1,0 +1,3 @@
+app/src/main/kotlin/dev/omalauncher/voice/Speech.kt	widgets' dictation: languages asked, phrases, echo drop, shared microphone feed, Chinese names for Google
+app/src/main/kotlin/dev/omalauncher/voice/Speaker.kt	speaking timings and a quiet callback for barge-in and the echo guard
+app/src/main/kotlin/dev/omalauncher/voice/AgentLink.kt	CodexLink takes its thread setup, so widgets' agents run read-only

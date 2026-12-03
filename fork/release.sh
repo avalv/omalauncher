@@ -32,6 +32,7 @@ trap 'rm -f "$BODY"' EXIT
 } > "$BODY"
 
 if [ $CI = 1 ]; then
+  fork/check.sh
   git tag -a "$TAG" -F "$BODY"
   git push -q origin avalv "refs/tags/$TAG"
   echo "tagged $TAG; GitHub Actions builds and releases it: https://github.com/$REPO/actions"
@@ -40,6 +41,7 @@ fi
 
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
 export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-25-openjdk-amd64}"
+fork/check.sh
 ./gradlew -q :app:assembleFossRelease -PforkBuild="$BUILD"
 
 mkdir -p dist
