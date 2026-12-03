@@ -140,7 +140,8 @@ internal val SINCE =
         listOf("android.calls", "calls").associateWith { 29 } +
         mapOf("paste" to 29) +
         listOf("android.sms", "sms").associateWith { 29 } +
-        mapOf(WIDGET_TILE to 30, TILE_LONG_PRESS to 30)
+        mapOf(WIDGET_TILE to 30, TILE_LONG_PRESS to 30) +
+        mapOf(SPEECH_LANGUAGE to 31)
 
 internal const val RTL_LEVEL = 27
 
@@ -257,6 +258,8 @@ internal val TRIGGER_PARAMS = mapOf("on" to listOf("value", "old"))
 
 /** The compiler and WidgetInstance both check that only these work from anywhere, not only from onTap. */
 val SPEECH_ANYWHERE = setOf("stop", "cancel")
+
+internal const val SPEECH_LANGUAGE = "speech(…, language)"
 
 /** Asked for only from a tap, never a press or a trigger: the compiler and WidgetInstance both check. */
 val ASKS = setOf("location", "calendar", "airpods", "volume", "calls", "sms")

@@ -143,6 +143,7 @@ interface Services {
     fun speech(
         owner: Any,
         word: String,
+        languages: List<String> = emptyList(),
     ) {}
 
     fun heard(owner: Any): String? = null
@@ -544,7 +545,16 @@ class WidgetInstance(
         if (name == "pickImages" && inTrigger) return report("pickImages() works in onTap, not in a trigger")
         if (name in ASKS && key == "request" && inTrigger) return report("$name(\"request\") works in onTap, not in a trigger")
         if (name == "speech" && inTrigger && key !in SPEECH_ANYWHERE) return report("speech(\"$key\") works in onTap, not in a trigger")
-        if (name == "speech") return key?.let { services.speech(this, it) } ?: Unit
+        if (name == "speech") {
+            val languages =
+                when (val l = args.getOrNull(1)) {
+                    null, Null -> emptyList()
+                    is Lst -> l.items.map { it.toString() }
+                    else -> listOf(l.toString())
+                }
+            languages.firstOrNull { !isLanguageTag(it) }?.let { return report("speech(\"$key\", …): \"$it\" isn't a language like ru-RU or zh-TW") }
+            return key?.let { services.speech(this, it, languages) } ?: Unit
+        }
         if (name == "pressKey" && key != null && KeyNames.combo(key) == null) return report("pressKey(\"$key\") names no key; ${KeyNames.help}")
         if (name == "latch" && key != null && key !in KeyNames.latches) return report("latch(\"$key\"): latch takes ${KeyNames.latches.joinToString()}")
         val how = args.getOrNull(1).textOrNull()

@@ -7,8 +7,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import java.util.Locale
 import dev.omalauncher.R
 import dev.omalauncher.voice.Speech
+import dev.omalauncher.widgets.lang.Lst
 import dev.omalauncher.widgets.lang.Null
 import dev.omalauncher.widgets.lang.Obj
 import dev.omalauncher.widgets.lang.Str
@@ -54,6 +56,8 @@ class Dictation(
                 "text" to Str(if (mine) speech.text else ""),
                 "final" to Str(if (mine) final else ""),
                 "error" to (speech.error?.takeIf { mine }?.let(::Str) ?: Null),
+                "language" to ((if (mine) speech.heardLanguage ?: speech.asked.firstOrNull()?.toLanguageTag() else null)?.let(::Str) ?: Null),
+                "phrases" to Lst(if (mine) speech.phrases.map { Obj(mapOf("text" to Str(it.text), "language" to (it.language?.let(::Str) ?: Null))) } else emptyList()),
             ),
         )
     }
@@ -61,17 +65,22 @@ class Dictation(
     fun act(
         owner: Any,
         word: String,
+        languages: List<Locale> = emptyList(),
     ) {
         val mine = this.owner === owner && speech.listening
         when (word) {
-            "start" -> start(owner)
-            "toggle" -> if (mine) speech.stop() else start(owner)
+            "start" -> start(owner, languages)
+            "toggle" -> if (mine) speech.stop() else start(owner, languages)
             "stop" -> if (mine) speech.stop()
             "cancel" -> if (mine) speech.cancel()
         }
     }
 
-    private fun start(owner: Any) {
+    private fun start(
+        owner: Any,
+        languages: List<Locale>,
+    ) {
+        speech.asked = languages
         if (!context.hasPermission(Manifest.permission.RECORD_AUDIO)) {
             val ask = askMic
             if (ask != null) {
@@ -97,3 +106,7 @@ class Dictation(
         speech.error = context.getString(R.string.prompt_speech_mic_permission)
     }
 }
+
+private val LANGUAGE_TAG = Regex("[a-zA-Z]{2,3}(-[a-zA-Z]{4})?(-([a-zA-Z]{2}|[0-9]{3}))?")
+
+fun isLanguageTag(tag: String) = LANGUAGE_TAG.matches(tag)
