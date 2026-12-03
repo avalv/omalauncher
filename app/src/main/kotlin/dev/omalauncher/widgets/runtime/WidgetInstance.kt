@@ -8,6 +8,10 @@ import dev.omalauncher.widgets.lang.MAX_FPS
 import dev.omalauncher.widgets.lang.PersistedValues
 import dev.omalauncher.widgets.lang.TriggerKind
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.flow.combine
+import dev.omalauncher.voice.ClaudeLink
+import dev.omalauncher.voice.LinkEvent
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.update
@@ -160,6 +164,13 @@ interface Services {
     ) {}
 
     fun stopSpeaking(owner: Any) {}
+
+    fun converse(
+        agent: String,
+        model: String?,
+        system: String?,
+        input: ReceiveChannel<String>,
+    ): Flow<String> = emptyFlow()
 
     fun androidImage(src: String): Bitmap? = null
 
@@ -807,6 +818,7 @@ class WidgetInstance(
                                 if (ended) delay(5000)
                             }
                             "ws" -> untilPaused(active, g) { listen(slot, g) }
+                            "agent" -> untilPaused(active, g) { converse(slot, g) }
                             "file" ->
                                 untilPaused(active, g) {
                                     snapshotFlow { eval(g.arg!!, root, g.name) }.collectLatest { path ->
@@ -969,10 +981,122 @@ class WidgetInstance(
         }
     }
 
+    private val resets = java.util.concurrent.ConcurrentHashMap<Int, () -> Unit>()
+
+    private suspend fun converse(
+        slot: Int,
+        g: Global.Source,
+    ) {
+        val each = program.triggers.withIndex().filter { it.value.each == slot }
+        val restarts = MutableStateFlow(0)
+        resets[slot] = { restarts.update { it + 1 } }
+        try {
+            combine(snapshotFlow { eval(g.arg!!, root, g.name) to g.options?.let { eval(it, root, g.name) } }, restarts) { a, _ -> a }
+                .collectLatest { (agent, options) ->
+                    val fields = (options as? Obj)?.fields.orEmpty()
+                    var wait = WS_RETRY_MS
+                    while (true) {
+                        val began = System.currentTimeMillis()
+                        talk(slot, each, agent.toString(), fields["model"].textOrNull(), fields["system"].textOrNull())
+                        if (System.currentTimeMillis() - began > WS_STEADY_MS) wait = WS_RETRY_MS
+                        delay(wait)
+                        wait = (wait * 2).coerceAtMost(WS_MAX_RETRY_MS)
+                    }
+                }
+        } finally {
+            resets.remove(slot)
+            senders.remove(slot)
+        }
+    }
+
+    private suspend fun talk(
+        slot: Int,
+        each: List<IndexedValue<Trigger>>,
+        agent: String,
+        model: String?,
+        system: String?,
+    ) {
+        val reply = StringBuilder()
+        var ready = false
+        var busy = false
+        var error: String? = null
+        var noise: String? = null
+        fun show() = write(slot, Obj(mapOf("ready" to bool(ready), "busy" to bool(busy), "text" to Str(reply.toString()), "error" to (error?.let(::Str) ?: Null))))
+        val input = Channel<String>(Channel.UNLIMITED)
+        val pending = Channel<String>(Channel.UNLIMITED)
+        val answered = Channel<Unit>(Channel.CONFLATED)
+        val link = ClaudeLink { input.trySend(it) }
+        val lines =
+            try {
+                services.converse(agent, model, system, input)
+            } catch (e: IllegalArgumentException) {
+                error = e.message
+                show()
+                return awaitCancellation()
+            }
+        coroutineScope {
+            ready = link.open(null).isNotEmpty()
+            show()
+            senders[slot] = { pending.trySend(it).isSuccess }
+            val turns =
+                launch {
+                    for (prompt in pending) {
+                        busy = true
+                        reply.setLength(0)
+                        show()
+                        link.prompt(prompt)
+                        answered.receive()
+                    }
+                }
+            try {
+                lines.collect { line ->
+                    if (!line.startsWith("{")) noise = line.takeIf { it.isNotBlank() } ?: noise
+                    for (ev in link.read(line)) {
+                        when (ev) {
+                            is LinkEvent.Text -> {
+                                reply.append(ev.text)
+                                error = null
+                                show()
+                            }
+                            is LinkEvent.Retrying -> {
+                                error = ev.error
+                                show()
+                            }
+                            is LinkEvent.Ask -> link.answer(ev.id, allow = false, always = false, instead = null)
+                            is LinkEvent.Done -> {
+                                busy = false
+                                error = ev.error
+                                show()
+                                if (ev.error == null) for ((i, t) in each) fire(i, t, listOf(Str(reply.toString()), Null))
+                                answered.trySend(Unit)
+                            }
+                            else -> {}
+                        }
+                    }
+                }
+            } catch (e: java.io.IOException) {
+                noise = e.message ?: noise
+            } finally {
+                turns.cancel()
+                senders.remove(slot)
+            }
+            ready = false
+            busy = false
+            error = if (noise?.contains("command not found") == true) "Claude Code isn't installed in this Linux" else noise ?: "$agent stopped"
+            show()
+        }
+    }
+
     override fun send(
         slot: Int,
         message: Value,
     ) {
+        if ((program.globals[slot] as? Global.Source)?.kind == "agent") {
+            if (message == Null) return resets[slot]?.invoke() ?: Unit
+            val send = senders[slot] ?: return report("send: ${program.globals[slot].name} isn't ready")
+            if (!send(message.toString())) report("send: ${program.globals[slot].name} has stopped")
+            return
+        }
         val text = if (message is Obj || message is Lst) Json.write(message, MAX_TEXT) ?: return report("send: a message with colors or functions in it isn't JSON") else message.toString()
         val send = senders[slot] ?: return report("send: ${program.globals[slot].name} isn't connected")
         if (!send(text)) report("send: ${program.globals[slot].name}'s connection is closing")

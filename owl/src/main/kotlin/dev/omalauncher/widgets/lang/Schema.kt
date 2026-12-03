@@ -142,7 +142,7 @@ internal val SINCE =
         listOf("android.sms", "sms").associateWith { 29 } +
         mapOf(WIDGET_TILE to 30, TILE_LONG_PRESS to 30) +
         mapOf(SPEECH_LANGUAGE to 31) +
-        listOf("android.speak", "speak", "stopSpeaking").associateWith { 31 }
+        listOf("android.speak", "speak", "stopSpeaking", "agent").associateWith { 31 }
 
 internal const val RTL_LEVEL = 27
 
@@ -267,6 +267,10 @@ private val LANGUAGE_TAG = Regex("[a-zA-Z]{2,3}(-[a-zA-Z]{4})?(-([a-zA-Z]{2}|[0-
 fun isLanguageTag(tag: String) = LANGUAGE_TAG.matches(tag)
 
 internal const val SPEAK_COMMAND = "read text aloud with the phone's voice"
+
+internal const val AGENT_COMMAND = "talk with Claude Code in this Linux, on your subscription: what the widget sends it goes to Anthropic"
+
+val AGENTS = setOf("claude")
 
 /** Asked for only from a tap, never a press or a trigger: the compiler and WidgetInstance both check. */
 val ASKS = setOf("location", "calendar", "airpods", "volume", "calls", "sms")

@@ -1,0 +1,48 @@
+package dev.omalauncher.widgets.runtime
+
+import dev.omalauncher.voice.ClaudeLink
+import dev.omalauncher.voice.LinkEvent
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AgentChatTest {
+    @Test fun claudeRunsBareWithTheWidgetsModelAndPrompt() {
+        val c = AgentChat.command("claude", "haiku", "Translate. It's \"exact\".")
+        assertTrue(c.startsWith("exec claude -p --input-format stream-json --output-format stream-json"))
+        for (flag in listOf("--tools ''", "--setting-sources ''", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--model haiku")) assertTrue(flag, flag in c)
+        assertTrue(c.endsWith("--system-prompt 'Translate. It'\\''s \"exact\".'"))
+        val plain = AgentChat.command("claude", null, " ")
+        assertFalse("--model" in plain)
+        assertFalse("--system-prompt" in plain)
+    }
+
+    @Test fun onlyKnownAgentsAndPlainModelNames() {
+        for ((agent, model) in listOf("bash" to null, "claude" to "haiku; rm -rf ~", "claude" to "a b", "claude" to "$(x)")) {
+            assertTrue("$agent $model", runCatching { AgentChat.command(agent, model, null) }.isFailure)
+        }
+        AgentChat.command("claude", "claude-haiku-5-5[1m]", null)
+    }
+
+    @Test fun aRecordedReplyStreamsThenEnds() {
+        val sent = ArrayList<String>()
+        val link = ClaudeLink { sent += it }
+        assertEquals(listOf(LinkEvent.Ready), link.open(null))
+        link.prompt("<say from=\"ru\" to=\"zh-TW\">Сколько стоит этот чай?</say>")
+        assertTrue(sent.last().contains("\"type\":\"user\""))
+        val events = RECORDED.flatMap { link.read(it) }
+        assertEquals("這杯茶多少錢？", events.filterIsInstance<LinkEvent.Text>().joinToString("") { it.text })
+        assertEquals(LinkEvent.Done(), events.last())
+    }
+
+    private companion object {
+        val RECORDED =
+            listOf(
+                """{"type":"system","subtype":"init","session_id":"s1"}""",
+                """{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"這"}},"session_id":"s1","parent_tool_use_id":null}""",
+                """{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"杯茶多少錢？"}},"session_id":"s1","parent_tool_use_id":null}""",
+                """{"type":"result","subtype":"success","is_error":false,"result":"這杯茶多少錢？","session_id":"s1"}""",
+            )
+    }
+}

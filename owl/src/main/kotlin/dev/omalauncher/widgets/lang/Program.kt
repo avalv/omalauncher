@@ -234,6 +234,7 @@ sealed interface Global {
         val headers: Ev? = null,
         val optional: Boolean = false,
         val pin: Ev? = null,
+        val options: Ev? = null,
     ) : Global
 
     class State(

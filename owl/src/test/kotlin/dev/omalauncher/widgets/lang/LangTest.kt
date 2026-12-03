@@ -485,8 +485,8 @@ class LangTest {
         val w = "widget {\n meta { owl: 17 }\n"
         compileError(w + " source s = ws(\"https://x.test/\")\n Text { text: s } }").let { assertTrue(it, it.contains("ws:// or wss://")) }
         compileError(w + " source s = ws(\"wss://x.test/\") every 5s\n Text { text: s } }").let { assertTrue(it, it.contains("no every or timeout")) }
-        compileError(w + " source s = http(\"https://x.test/\")\n Text { text: 1; onTap: send(s, 1) } }").let { assertTrue(it, it.contains("send's first value is a ws(...) source")) }
-        compileError(w + " source s = ws(\"wss://x.test/\")\n Text { text: 1; onTap: send(s) } }").let { assertTrue(it, it.contains("takes a ws(...) source and a message")) }
+        compileError(w + " source s = http(\"https://x.test/\")\n Text { text: 1; onTap: send(s, 1) } }").let { assertTrue(it, it.contains("send's first value is a ws(...) or agent(...) source")) }
+        compileError(w + " source s = ws(\"wss://x.test/\")\n Text { text: 1; onTap: send(s) } }").let { assertTrue(it, it.contains("takes a ws(...) or agent(...) source and a message")) }
         compileError(w + " source s = ws(\"ws://x.test/\", {}, pin: \"$pin\")\n Text { text: s } }").let { assertTrue(it, it.contains("pin: needs an https:// or wss:// URL")) }
         compileError(w + " source s = ws(\"wss://x.test/\")\n Text { text: send(s, 1) } }").let { assertTrue(it, it.contains("is an action")) }
         compileError(w + " state k = null secret\n source s = ws(\"ws://x.test/\")\n Text { text: 1; onTap: send(s, {k: k}) } }").let { assertTrue(it, it.contains("only to a wss:// server")) }
@@ -1416,6 +1416,21 @@ class LangTest {
         assertTrue(compileError(src.replace("\"zh-TW\"", "\"chinese\"")).contains("a language is a tag like"))
         assertTrue(compileError(src.replace("\"zh-TW\"", "{language: \"chinese\"}")).contains("a language is a tag like"))
         assertTrue(compileError(src.replace("text: talk.speaking", "text: speak(\"a\") ")).contains("is an action"))
+    }
+
+    @Test fun anAgentAnswersWhatsSent() {
+        val src = "widget {\n meta { owl: 31 }\n source tr = agent(\"claude\", {model: \"haiku\", system: \"translate\"})\n state got = \"\"\n on tr each { got = value }\n Text { text: tr.busy ? tr.text : got; onTap: send(tr, \"hi\"); onLongPress: send(tr, null) } }"
+        val p = Compiler.compile(src)
+        val g = p.globals.first() as Global.Source
+        assertEquals("agent", g.kind)
+        assertTrue(p.commands.any { it.startsWith("talk with Claude Code") })
+        assertEquals(0, p.triggers.single().each)
+        Compiler.compile(src.replace(", {model: \"haiku\", system: \"translate\"}", ""))
+        assertTrue(compileError(src.replace("owl: 31", "owl: 30")).contains("needs owl 31"))
+        assertTrue(compileError(src.replace("agent(\"claude\"", "agent(\"bash\"")).contains("agent(...) takes \"claude\""))
+        assertTrue(compileError(src.replace("source tr = agent(\"claude\", {model: \"haiku\", system: \"translate\"})", "source tr = agent(\"claude\") every 5s")).contains("takes no every"))
+        assertTrue(compileError(src.replace("text: tr.busy ? tr.text : got", "text: agent(\"claude\")")).contains("is a source"))
+        assertTrue(compileError(src.replace("send(tr, \"hi\")", "send(got, \"hi\")")).contains("ws(...) or agent(...) source"))
     }
 
     @Test fun androidLocationAskedForOnATap() {

@@ -49,4 +49,4 @@ higher than the file needs only shuts out older launchers: a store widget at the
 - **28**: 4000 drawing calls per frame and 64 images on show at once, where launchers before it stop at 2000 and 32 (see Limits in README.md); no new names
 - **29**: Input's `font`, `android.calls` and `calls`; `x = paste()`, the clipboard's text; `android.sms` and `sms`
 - **30**: a widget's `tile: false`, a widget without the launcher's tile around it; `onLongPress` on a tile's nodes, which fires while the user has locked home's layout (`home.layout-lock`); before it, long-press on a tile was only home's
-- **31**: `speech("start", language)` and `android.speech`'s `phrases` and `language`; `speak`, `stopSpeaking` and `android.speak`
+- **31**: `speech("start", language)` and `android.speech`'s `phrases` and `language`; `speak`, `stopSpeaking` and `android.speak`; `agent("claude")` with `send` and `on … each`
