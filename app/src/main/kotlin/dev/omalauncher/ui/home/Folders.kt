@@ -111,7 +111,7 @@ fun FolderTile(
                 Modifier
                     .notificationDot(dot)
                     .size(if (plate) badge else mini * 2 + gap)
-                    .then(if (plate) Modifier.frame(LauncherStyle.folderBorderWidth, LauncherStyle.folderBorder ?: Color.Transparent, LauncherStyle.folderFill) else Modifier),
+                    .then(if (plate) Modifier.frame(LauncherStyle.folderBorderWidth, LauncherStyle.folderPlateBorder, LauncherStyle.folderFill) else Modifier),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically),
             ) {
