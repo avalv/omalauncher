@@ -97,6 +97,5 @@
     <string name="prompt_speech_language">распознавание речи недоступно для этого языка</string>
     <string name="prompt_speech_not_downloaded">распознавание речи для этого языка не скачано на телефон</string>
     <string name="prompt_speech_mic_permission">нужно разрешение на доступ к микрофону</string>
-    <string name="audio_mic_unavailable">микрофон недоступен: %1$s</string>
     <string name="prompt_speech_network">для распознавания речи нужен интернет</string>
 </resources>

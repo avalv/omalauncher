@@ -130,6 +130,5 @@
     <string name="prompt_speech_language">التعرف على الكلام غير متاح بهذه اللغة</string>
     <string name="prompt_speech_not_downloaded">بيانات الكلام لهذه اللغة غير منزّلة على هذا الهاتف</string>
     <string name="prompt_speech_mic_permission">مطلوب إذن الميكروفون</string>
-    <string name="audio_mic_unavailable">الميكروفون غير متاح: %1$s</string>
     <string name="prompt_speech_network">التعرف على الكلام يتطلب اتصالا بالشبكة</string>
 </resources>

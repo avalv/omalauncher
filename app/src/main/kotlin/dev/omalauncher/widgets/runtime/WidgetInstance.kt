@@ -50,7 +50,6 @@ import dev.omalauncher.widgets.lang.TRUE
 import dev.omalauncher.widgets.lang.FALSE
 import dev.omalauncher.widgets.lang.Program
 import dev.omalauncher.widgets.lang.ASKS
-import dev.omalauncher.widgets.lang.AUDIO_ANYWHERE
 import dev.omalauncher.widgets.lang.SPEECH_ANYWHERE
 import dev.omalauncher.widgets.lang.Sprite
 import dev.omalauncher.widgets.lang.Str
@@ -147,13 +146,6 @@ interface Services {
     ) {}
 
     fun heard(owner: Any): String? = null
-
-    fun audioUpdates(owner: Any): Flow<Value>? = null
-
-    fun audio(
-        owner: Any,
-        word: String,
-    ) {}
 
     fun androidImage(src: String): Bitmap? = null
 
@@ -553,8 +545,6 @@ class WidgetInstance(
         if (name in ASKS && key == "request" && inTrigger) return report("$name(\"request\") works in onTap, not in a trigger")
         if (name == "speech" && inTrigger && key !in SPEECH_ANYWHERE) return report("speech(\"$key\") works in onTap, not in a trigger")
         if (name == "speech") return key?.let { services.speech(this, it) } ?: Unit
-        if (name == "audio" && inTrigger && key !in AUDIO_ANYWHERE) return report("audio(\"$key\") works in onTap, not in a trigger")
-        if (name == "audio") return key?.let { services.audio(this, it) } ?: Unit
         if (name == "pressKey" && key != null && KeyNames.combo(key) == null) return report("pressKey(\"$key\") names no key; ${KeyNames.help}")
         if (name == "latch" && key != null && key !in KeyNames.latches) return report("latch(\"$key\"): latch takes ${KeyNames.latches.joinToString()}")
         val how = args.getOrNull(1).textOrNull()
@@ -758,7 +748,6 @@ class WidgetInstance(
                         val pushed =
                             when {
                                 g.kind == "android.speech" -> services.speechUpdates(this@WidgetInstance)
-                                g.kind == "android.audio" -> services.audioUpdates(this@WidgetInstance)
                                 g.kind.startsWith("android.") -> services.androidUpdates(g.kind.removePrefix("android."))
                                 else -> null
                             }
