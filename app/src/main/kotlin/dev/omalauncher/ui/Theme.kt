@@ -173,6 +173,8 @@ object LauncherStyle {
 
     val folderPlate get() = style[Style.FOLDER_ICON] == Style.FolderLook.PLATE
 
+    val folderPlateBorder: Color get() = if (folderBorder == null) Color.Transparent else tileBorder
+
     val folderLabels: Boolean?
         get() =
             when (style[Style.FOLDER_LABELS]) {
