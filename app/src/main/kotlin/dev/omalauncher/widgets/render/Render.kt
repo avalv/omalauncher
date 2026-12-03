@@ -36,7 +36,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.input.pointer.isOutOfBounds
 import dev.omalauncher.ui.RepeatDelay
 import dev.omalauncher.ui.RepeatInterval
 import androidx.compose.foundation.lazy.LazyColumn
@@ -995,7 +995,8 @@ private fun handlers(
                 coroutineScope {
                     val scope = this
                     awaitEachGesture {
-                        val at = awaitFirstDown(requireUnconsumed = false).position
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val at = down.position
                         val repeating =
                             press?.let { a ->
                                 fun run(n: Int) = a.run(p.env, listOf(Num((at.x / density).toDouble()), Num((at.y / density).toDouble()), Num(n.toDouble())))
@@ -1011,7 +1012,10 @@ private fun handlers(
                                 }
                             }
                         try {
-                            waitForUpOrCancellation()
+                            while (true) {
+                                val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                if (!c.pressed || c.isOutOfBounds(size, extendedTouchPadding)) break
+                            }
                         } finally {
                             repeating?.cancel()
                             release?.run(p.env, emptyList())
