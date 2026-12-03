@@ -63,7 +63,7 @@ app "voice test" {
   let mode = said.error != null ? "error" : said.listening ? "listening" : talk.speaking ? "speaking" : tr.busy ? "translating" : "idle"
   let head = len(queue) > 0 ? first(queue) : null
   let edited = editing == null ? null : find(entries, e => e.id == editing)
-  let listenWith = {languages: [a.tag, b.tag], engine: engine, pause: pause, speakers: speakers}
+  let listenWith = {languages: [a.tag, b.tag], engine: engine, pause: pause, speakers: speakers && said.models.voices}
 
   on said.phrases {
     if len(value) > 0 {
@@ -150,11 +150,15 @@ app "voice test" {
         let under = reader < 0 || theirs ? e.text : translated
         let voiceColor = e.speaker == null ? muted : voiceColors[max(0, indexOf(["A", "B", "C", "D", "E", "F"], e.speaker))]
         Row {
-          justify: reader < 0 ? (e.mine ? "start" : "end") : (theirs ? "start" : "end")
           gap: 6
           align: top
-          if speakers && e.speaker != null && (reader < 0 ? e.mine : theirs) {
-            Text { text: e.speaker; fontSize: 11; bold: true; size: 22; align: center; padding: [0, 3]; radius: 11; color: background; background: voiceColor }
+          if speakers {
+            Box {
+              width: 22
+              if e.speaker != null {
+                Text { text: e.speaker; fontSize: 11; bold: true; size: 22; align: center; padding: [0, 3]; radius: 11; color: background; background: voiceColor }
+              }
+            }
           }
           Column {
             gap: 1
@@ -170,9 +174,6 @@ app "voice test" {
             if timings && reader < 0 && e.tr != null {
               Text { text: "🎤 ${fixed((e.ms ?? 0) / 1000, 1)} · 🤖 ${[e.first, e.all].map(ms => ms == null ? "–" : fixed(ms / 1000, 1)).join(" / ")} s"; font: mono; fontSize: 9; color: muted; opacity: 0.6 }
             }
-          }
-          if speakers && e.speaker != null && !(reader < 0 ? e.mine : theirs) {
-            Text { text: e.speaker; fontSize: 11; bold: true; size: 22; align: center; padding: [0, 3]; radius: 11; color: background; background: voiceColor }
           }
         }
       }
@@ -289,11 +290,18 @@ app "voice test" {
         Slider { value: pause; min: 200; max: 2000; step: 50; live: true; onChange: pause = value }
         Text { text: "longer: fewer cut sentences · shorter: faster answers · applies when listening starts"; fontSize: 10; color: muted }
       }
-      Row {
-        align: center
-        onTap: { if said.listening { speech("stop") }; speakers = !speakers }
-        Text { text: "Who's speaking (A, B, C…)"; weight: 1 }
-        Text { text: speakers ? "on" : "off"; color: speakers ? accent : muted; font: mono }
+      Column {
+        gap: 1
+        opacity: said.models.voices ? 1 : 0.45
+        Row {
+          align: center
+          onTap: { if said.models.voices { if said.listening { speech("stop") }; speakers = !speakers } }
+          Text { text: "Who's speaking (A, B, C…)"; weight: 1 }
+          Text { text: speakers && said.models.voices ? "on" : "off"; color: speakers && said.models.voices ? accent : muted; font: mono }
+        }
+        if !said.models.voices {
+          Text { text: "needs CAM++ voice prints · Settings → speech recognition"; fontSize: 10; color: muted }
+        }
       }
       Row {
         align: center
@@ -305,14 +313,26 @@ app "voice test" {
       Column {
         gap: 0
         for e in engines {
-          Row {
-            align: center
-            padding: [0, 5]
-            onTap: { if said.listening { speech("stop") }; engine = e.id }
-            Text { text: engine == e.id ? "●" : "○"; color: engine == e.id ? accent : muted; width: 22 }
-            Text { text: e.name; weight: 1 }
+          let there = e.id == "auto" ? said.available : get(said.models, e.id, false)
+          Column {
+            gap: 0
+            padding: [0, 4]
+            opacity: there ? 1 : 0.45
+            Row {
+              align: center
+              onTap: { if there { if said.listening { speech("stop") }; engine = e.id } }
+              Text { text: engine == e.id ? "●" : "○"; color: engine == e.id ? accent : muted; width: 22 }
+              Text { text: e.name; weight: 1 }
+              if !there {
+                Text { text: "not downloaded"; fontSize: 10; color: muted }
+              }
+            }
           }
         }
+        if !said.models.languages {
+          Text { text: "Two languages from different models need the language detector (Whisper tiny)"; fontSize: 10; color: muted }
+        }
+        Text { text: "Download models in Settings → speech recognition"; fontSize: 10; color: muted }
       }
     }
   }

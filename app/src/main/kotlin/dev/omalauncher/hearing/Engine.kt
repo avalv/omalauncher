@@ -69,4 +69,13 @@ object Ears {
     }
 
     fun available(context: Context) = LocalModel.ALL.any { it.ready(context) }
+
+    fun downloaded(context: Context): Map<String, Boolean> =
+        LocalModel.ALL.associate { it.id to it.ready(context) } + mapOf(LANGUAGES to LanguageId.ready(context), VOICES to Voices.ready(context))
+
+    fun changes() = LocalModel.ALL.sumOf { it.files.changes } + LanguageId.files.changes + Voices.files.changes
+
+    const val LANGUAGES = "languages"
+
+    const val VOICES = "voices"
 }

@@ -97,20 +97,22 @@ class Dictation(
 
     fun heard(owner: Any) = session?.takeIf { it.owner === owner }?.final?.takeIf { it.isNotEmpty() }
 
-    fun updates(owner: Any): Flow<Value> {
-        val available = Ears.available(context)
-        return snapshotFlow { value(owner, available) }.onCompletion {
+    fun updates(owner: Any): Flow<Value> =
+        snapshotFlow {
+            Ears.changes()
+            value(owner, Ears.available(context))
+        }.onCompletion {
             if (book?.first === owner) book = null
             if (session?.owner === owner) close()
         }
-    }
 
     fun value(
         owner: Any,
         available: Boolean = Ears.available(context),
-    ): Value =
-        session?.takeIf { it.owner === owner }?.value(available)
-            ?: Obj(
+    ): Value {
+        val v =
+            session?.takeIf { it.owner === owner }?.value(available)
+                ?: Obj(
                 mapOf(
                     "available" to bool(available),
                     "listening" to bool(false),
@@ -123,6 +125,8 @@ class Dictation(
                     "engine" to Null,
                 ),
             )
+        return Obj(v.fields + ("models" to Obj(Ears.downloaded(context).mapValues { bool(it.value) })))
+    }
 
     fun act(
         owner: Any,
