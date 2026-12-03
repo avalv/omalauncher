@@ -91,5 +91,7 @@
     <string name="prompt_speech_language">这种语言无法使用语音输入</string>
     <string name="prompt_speech_not_downloaded">这部手机还没有下载这种语言的语音输入</string>
     <string name="prompt_speech_mic_permission">需要麦克风权限</string>
+    <string name="audio_mic_channel">麦克风</string>
+    <string name="audio_mic_on">麦克风已开启</string>
     <string name="prompt_speech_network">语音识别需要网络连接</string>
 </resources>

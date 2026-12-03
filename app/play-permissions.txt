@@ -8,6 +8,7 @@ android.permission.BLUETOOTH_CONNECT
 android.permission.CALL_PHONE
 android.permission.EXPAND_STATUS_BAR
 android.permission.FOREGROUND_SERVICE
+android.permission.FOREGROUND_SERVICE_MICROPHONE
 android.permission.FOREGROUND_SERVICE_SPECIAL_USE
 android.permission.INTERNET
 android.permission.POST_NOTIFICATIONS

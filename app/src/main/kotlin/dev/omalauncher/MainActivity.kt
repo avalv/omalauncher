@@ -128,6 +128,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        runtime.mic.keep()
         away = false
         runtime.wm.focus(null)
         runtime.keyboard.imagePicker = imagePicker
