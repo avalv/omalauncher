@@ -198,7 +198,7 @@ fun WidgetContent(
                 .then(if (insets != null) Modifier.windowInsetsPadding(insets) else Modifier)
                 .padding(inset(program.padding)),
         ) {
-            CompositionLocalProvider(LocalLongPress provides program.isFace, LocalRipple provides program.isFace) {
+            CompositionLocalProvider(LocalLongPress provides (program.isFace || LocalLayoutLocked.current), LocalRipple provides program.isFace) {
                 Nodes(program.root, inst.root, inst, this)
             }
         }
@@ -212,6 +212,8 @@ private fun OwnDirection(
 ) = CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr, content = content)
 
 val LocalLongPress = staticCompositionLocalOf { false }
+
+val LocalLayoutLocked = staticCompositionLocalOf { false }
 
 private val LocalRipple = staticCompositionLocalOf { false }
 

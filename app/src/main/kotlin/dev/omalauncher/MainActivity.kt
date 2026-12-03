@@ -3,7 +3,10 @@ package dev.omalauncher
 import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.role.RoleManager
+import android.content.BroadcastReceiver
 import android.content.Intent
+import android.content.IntentFilter
+import dev.omalauncher.system.registerNotExported
 import android.content.Context
 import android.os.Bundle
 import androidx.compose.runtime.getValue
@@ -47,6 +50,7 @@ import dev.omalauncher.system.AppLanguage
 class MainActivity : ComponentActivity() {
     private val runtime get() = (application as App).runtime
     private val state = LauncherState()
+    private var screenOff: BroadcastReceiver? = null
     private val imagePicker = ImagePicker(this) { runtime }
     private val asks = WidgetAsks(this)
 
@@ -65,6 +69,7 @@ class MainActivity : ComponentActivity() {
         applySystemBars(this, Palette.isLight)
         runtime.start()
         state.onSettings = { page, homePage -> runtime.openSettings(page, homePage) }
+        screenOff = registerNotExported(IntentFilter(Intent.ACTION_SCREEN_OFF)) { state.layoutUnlocked = false }
         setContent {
             KeyIndicated { LauncherDirection { LauncherRoot(runtime, state) } }
             SystemBarsEffect(this@MainActivity)
@@ -169,6 +174,11 @@ class MainActivity : ComponentActivity() {
             if (keysStartAgain(window.decorView) || !keysFocused(window.decorView) && state.focusHome()) return true
         }
         return super.dispatchKeyEvent(event) || escapeAsBack(event)
+    }
+
+    override fun onDestroy() {
+        screenOff?.let { runCatching { unregisterReceiver(it) } }
+        super.onDestroy()
     }
 
     override fun onStart() {

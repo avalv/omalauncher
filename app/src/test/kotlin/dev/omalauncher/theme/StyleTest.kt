@@ -193,4 +193,12 @@ class StyleTest {
     @Test fun aMigrationPerVersion() {
         assertEquals(StyleFile.VERSION - 1, StyleFile.MIGRATIONS.size)
     }
+
+    @Test fun homesLayoutIsUnlockedUnlessSaidSo() {
+        assertFalse(StyleFile.decode(emptyMap()).style[Style.LAYOUT_LOCK])
+        assertTrue(StyleFile.encode(emptyMap(), StyleFile.decode(emptyMap()).style).keys.none { it == "home.layout-lock" })
+        val locked = StyleFile.decode(Toml.parse("[home]\nlayout-lock = true\n")).style
+        assertTrue(locked[Style.LAYOUT_LOCK])
+        assertEquals(true, StyleFile.encode(emptyMap(), locked)["home.layout-lock"])
+    }
 }

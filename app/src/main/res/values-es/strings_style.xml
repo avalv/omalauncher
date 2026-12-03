@@ -20,6 +20,7 @@
     <string name="style_home_apps">apps de inicio</string>
     <string name="style_boxed">con recuadro</string>
     <string name="style_icon_only">solo icono</string>
+    <string name="style_layout_lock">bloquear diseño</string>
     <string name="style_recent_apps">apps recientes</string>
     <string name="style_shown">mostrar</string>
     <string name="style_hidden">ocultar</string>
