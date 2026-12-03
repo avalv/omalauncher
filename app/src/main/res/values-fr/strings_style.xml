@@ -20,7 +20,8 @@
     <string name="style_home_apps">applis d’accueil</string>
     <string name="style_boxed">en cadre</string>
     <string name="style_icon_only">icône seule</string>
-    <string name="style_layout_lock">verrouiller la disposition</string>
+    <string name="style_behavior">comportement</string>
+    <string name="style_layout_lock">verrouiller le bureau</string>
     <string name="style_recent_apps">applis récentes</string>
     <string name="style_shown">visible</string>
     <string name="style_hidden">masqué</string>

@@ -20,7 +20,8 @@
     <string name="style_home_apps">приложения на главном</string>
     <string name="style_boxed">в рамке</string>
     <string name="style_icon_only">только значок</string>
-    <string name="style_layout_lock">блокировка макета</string>
+    <string name="style_behavior">поведение</string>
+    <string name="style_layout_lock">блокировка рабочего стола</string>
     <string name="style_recent_apps">недавние приложения</string>
     <string name="style_shown">показывать</string>
     <string name="style_hidden">не показывать</string>

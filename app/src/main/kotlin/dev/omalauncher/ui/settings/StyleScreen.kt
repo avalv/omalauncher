@@ -162,12 +162,13 @@ fun StyleScreen(
                 onRemove = { removing = it },
             )
             store.current?.let { BackgroundSection(store, it) }
-            Heading(R.string.style_home_screen)
             val style = runtime.style
+            Heading(R.string.style_behavior)
+            Flag(R.string.style_layout_lock, R.string.style_on, R.string.style_off, style, Style.LAYOUT_LOCK)
+            Heading(R.string.style_home_screen)
             Flag(R.string.style_icons, R.string.style_monochrome, R.string.style_colored, style, Style.MONOCHROME_ICONS)
             IconPackOption(style)
             Flag(R.string.style_home_apps, R.string.style_boxed, R.string.style_icon_only, style, Style.APP_TILES)
-            Flag(R.string.style_layout_lock, R.string.style_on, R.string.style_off, style, Style.LAYOUT_LOCK)
             Flag(R.string.style_recent_apps, R.string.style_shown, R.string.style_hidden, style, Style.RECENT_APPS)
             if (style.style[Style.RECENT_APPS]) BarFileOption(runtime, onAgent, STRIP_TEXTS)
             Flag(R.string.style_empty_page_left, R.string.style_shown, R.string.style_hidden, style, Style.EMPTY_PAGE_LEFT)

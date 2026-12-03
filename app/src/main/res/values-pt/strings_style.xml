@@ -20,7 +20,8 @@
     <string name="style_home_apps">apps no início</string>
     <string name="style_boxed">em caixa</string>
     <string name="style_icon_only">só ícone</string>
-    <string name="style_layout_lock">bloquear layout</string>
+    <string name="style_behavior">comportamento</string>
+    <string name="style_layout_lock">bloquear área de trabalho</string>
     <string name="style_recent_apps">apps recentes</string>
     <string name="style_shown">visíveis</string>
     <string name="style_hidden">ocultos</string>
