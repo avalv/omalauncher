@@ -1,0 +1,66 @@
+app "voice test" {
+  meta { owl: 31; description: "Try speech, speak and agent: say something in one language, hear it translated" }
+
+  let pairs = [
+    {label: "RU → 中文", from: "ru-RU", to: "zh-TW"},
+    {label: "中文 → RU", from: "zh-TW", to: "ru-RU"},
+    {label: "EN → 中文", from: "en-US", to: "zh-TW"},
+    {label: "RU → EN", from: "ru-RU", to: "en-US"}
+  ]
+  let job = "You translate speech between two people. Each message is one utterance in <say from=\"…\" to=\"…\">…</say>. Translate it faithfully into the \"to\" language: keep meaning and tone, add nothing, answer nothing; a question stays a question. Chinese is Traditional, as in Taiwan. Earlier utterances are context only. Output only the translation."
+
+  source said = android.speech
+  source talk = android.speak
+  source tr = agent("claude", {model: "haiku", system: job})
+  state pick = 0
+  state voice = true
+  state lines = []
+
+  let pair = pairs[pick]
+  on said.phrases { if len(value) > 0 { send(tr, "<say from=\"${pair.from}\" to=\"${pair.to}\">${last(value).text}</say>"); lines = flatten([lines, [{text: last(value).text, mine: true}]]) } }
+  on tr each { lines = flatten([lines, [{text: value, mine: false}]]); if voice { speak(value, pair.to) } }
+
+  Column {
+    fill: true
+    gap: 6
+    Row {
+      gap: 6
+      for p in range(len(pairs)) {
+        Text {
+          text: pairs[p].label
+          fontSize: 11
+          padding: [5, 8]
+          radius: 8
+          background: pick == p ? accent : alpha(muted, 0.2)
+          color: pick == p ? background : foreground
+          onTap: { if said.listening { speech("stop") }; pick = p }
+        }
+      }
+    }
+    Row {
+      gap: 6
+      Text {
+        text: said.listening ? "⏹ stop" : "🎤 speak"
+        padding: [6, 12]
+        radius: 8
+        background: said.listening ? red : alpha(muted, 0.2)
+        onTap: speech("toggle", pair.from)
+      }
+      Text { text: voice ? "🔊 voice on" : "🔇 voice off"; padding: [6, 12]; radius: 8; background: alpha(muted, 0.2); onTap: { voice = !voice; if !voice { stopSpeaking() } } }
+      Text { text: "↺ new"; padding: [6, 12]; radius: 8; background: alpha(muted, 0.2); onTap: { send(tr, null); lines = [] } }
+    }
+    Text {
+      text: said.error ?? tr.error ?? talk.error ?? (said.listening ? "listening ${pair.from}: ${said.text}" : tr.busy ? "translating… ${tr.text}" : talk.speaking ? "speaking…" : tr.ready ? "ready" : "starting Claude…")
+      fontSize: 11
+      color: muted
+      maxLines: 2
+    }
+    Column {
+      weight: 1
+      gap: 4
+      for l in lines.reverse().take(8) {
+        Text { text: l.text; color: l.mine ? muted : foreground; fontSize: l.mine ? 12 : 15; maxLines: 3 }
+      }
+    }
+  }
+}
