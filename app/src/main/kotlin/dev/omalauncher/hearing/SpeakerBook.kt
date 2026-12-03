@@ -14,6 +14,10 @@ class SpeakerBook(
 
     val size @Synchronized get() = voices.size
 
+    @Volatile
+    var lastScore = -1f
+        private set
+
     @Synchronized
     fun who(
         print: FloatArray,
@@ -21,8 +25,9 @@ class SpeakerBook(
     ): String? {
         val p = unit(print)
         val (best, score) = voices.map { it to dot(unit(it.sum), p) }.maxByOrNull { it.second } ?: (null to -1f)
+        lastScore = score
         if (best != null && score >= (if (long) same else same * LOOSER)) {
-            if (long) for (i in p.indices) best.sum[i] += p[i]
+            if (long && score >= SURE) for (i in p.indices) best.sum[i] += p[i]
             return best.name
         }
         if (!long) return null
@@ -30,7 +35,9 @@ class SpeakerBook(
     }
 
     companion object {
-        const val SAME = 0.5f
+        const val SAME = 0.6f
+
+        const val SURE = 0.75f
 
         private const val LOOSER = 0.8f
 

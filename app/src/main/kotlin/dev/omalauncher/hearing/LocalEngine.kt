@@ -201,6 +201,7 @@ private class LocalListening(
         if (!text.any(Char::isLetterOrDigit)) return
         val language = router.language ?: result.language?.let { l -> asked.firstOrNull { Locale.forLanguageTag(it).language == l } ?: l } ?: Scripts.languageOf(text, asked)
         val speaker = router.voices?.let { Voices.print(it, samples) }?.let { ask.speakers?.who(it, long = samples.size >= LONG_SPEECH) }
+        ask.speakers?.let { Log.i(TAG, "voice ${speaker ?: "?"}: closest known one %.2f alike, ${it.size} known".format(it.lastScore)) }
         val phrase = Phrase(text, language, startedAt, SystemClock.elapsedRealtime() - lastVoice, speaker)
         post { phrase(phrase) }
     }
