@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -146,11 +147,28 @@ internal fun folderColumns(
     columns: Int,
 ) = if (columns > 0) columns.coerceAtMost(count.coerceAtLeast(1)) else ceil(sqrt(count.toFloat())).toInt().coerceIn(2, 4)
 
+internal fun autoFolderColumns(
+    count: Int,
+    width: Float,
+    height: Float,
+    tileW: Float,
+    tileH: Float,
+): Int {
+    val first = folderColumns(count, 0)
+    fun scale(cols: Int) = minOf(1f, width / (cols * tileW), height / (((count + cols - 1) / cols).coerceAtLeast(1) * tileH))
+    var best = first
+    for (cols in first + 1..count) {
+        if (scale(cols) > scale(best)) best = cols
+    }
+    return best
+}
+
+internal val LocalFolderColumns = compositionLocalOf<(Folder) -> Int> { { folderColumns(it.apps.size, 0) } }
+
 internal fun folderPreview(
     count: Int,
-    columns: Int,
+    cols: Int,
 ): List<List<Int>> {
-    val cols = folderColumns(count, columns)
     return (0 until 2).map { row -> (0 until minOf(2, cols)).map { row * cols + it }.filter { it < count } }.filter { it.isNotEmpty() }
 }
 
@@ -171,8 +189,6 @@ internal class FolderGeometry(
     bare: Boolean,
     labels: Boolean?,
 ) {
-    val cols = folderColumns(count, columns)
-    private val rows = ((count + cols - 1) / cols).coerceAtLeast(1)
     private val pad = with(density) { 12.dp.roundToPx() }
     private val margin = with(density) { 16.dp.roundToPx() }
     private val head = if (titled) with(density) { 36.dp.roundToPx() } else 0
@@ -194,6 +210,14 @@ internal class FolderGeometry(
         tileW = icon / fill + inset
         tileH = tileW + if (showsLabels) labelH else 0f
     }
+
+    val cols =
+        if (columns > 0) {
+            folderColumns(count, columns)
+        } else {
+            autoFolderColumns(count, (bounds.width - 2 * pad).toFloat(), (bounds.height - 2 * pad - head).toFloat(), tileW + gap, tileH + gap)
+        }
+    private val rows = ((count + cols - 1) / cols).coerceAtLeast(1)
 
     private val scale =
         minOf(

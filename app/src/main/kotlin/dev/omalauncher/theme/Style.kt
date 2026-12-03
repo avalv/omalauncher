@@ -251,7 +251,7 @@ class Style(
         val FOLDER_FROST = Setting.Flag("folders.frost", false, "The wallpaper behind the open folder blurred, like frosted glass, under folders.opacity's tint.")
         val FOLDER_BORDER = Setting.Color("folders.border", "The open folder's outline, like widgets.border-focused for a widget in use; a closed folder's plate takes widgets.border, as a widget at rest. \"theme\" is the theme's border color, \"none\" draws neither.", noneAllowed = true, default = "accent")
         val FOLDER_BORDER_WIDTH = Setting.Number("folders.border-width", 2.0, 0.0..8.0, "How thick the outline of the open folder and of a closed one's plate is, in dp. 0 draws none.")
-        val FOLDER_COLUMNS = Setting.Count("folders.columns", 0, 0..6, "How many columns an open folder has; 0 picks from how many apps it holds.", clamped = true)
+        val FOLDER_COLUMNS = Setting.Count("folders.columns", 0, 0..6, "How many columns an open folder has; 0 picks from how many apps it holds, adding columns while that keeps them bigger on this screen.", clamped = true)
         val FOLDER_LABELS =
             Setting.Choice(
                 "folders.labels",

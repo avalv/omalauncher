@@ -86,13 +86,47 @@ class FolderLookTest {
     }
 
     @Test fun theClosedFolderShowsTheOpenFoldersTopLeftCorner() {
-        assertEquals(listOf(listOf(0)), folderPreview(1, 0))
-        assertEquals(listOf(listOf(0, 1)), folderPreview(2, 0))
-        assertEquals(listOf(listOf(0, 1), listOf(2)), folderPreview(3, 0))
-        assertEquals(listOf(listOf(0, 1), listOf(2, 3)), folderPreview(4, 0))
-        assertEquals(listOf(listOf(0, 1), listOf(3, 4)), folderPreview(7, 0))
-        assertEquals(listOf(listOf(0, 1), listOf(4, 5)), folderPreview(12, 0))
-        assertEquals(listOf(listOf(0, 1), listOf(5, 6)), folderPreview(12, 5))
+        for ((count, cols) in listOf(1 to 2, 2 to 2, 3 to 2, 4 to 2, 7 to 3, 12 to 4, 12 to 5)) {
+            val expected = listOf(listOf(0, 1), listOf(cols, cols + 1)).map { row -> row.filter { it < count && it % cols < 2 } }.filter { it.isNotEmpty() }
+            assertEquals("$count apps in $cols columns", expected, folderPreview(count, cols))
+        }
         assertEquals(listOf(listOf(0), listOf(1)), folderPreview(3, 1))
+    }
+
+    @Test fun smallFoldersKeepTheirSquareShape() {
+        for ((count, cols) in listOf(1 to 2, 3 to 2, 4 to 2, 5 to 3, 9 to 3, 10 to 4, 16 to 4)) assertEquals("$count apps", cols, geometry(count).cols)
+    }
+
+    @Test fun aBigFolderTakesMoreColumnsBeforeItShrinksItsApps() {
+        val area = IntRect(0, 100, 1000, 1800)
+        val auto = geometry(50, cell = 160f, area = area)
+        val four = geometry(50, cell = 160f, area = area, columns = 4)
+        assertTrue(auto.cols > 4)
+        assertTrue(auto.app(0).width > four.app(0).width)
+        assertTrue(auto.panel.top >= area.top && auto.panel.bottom <= area.bottom)
+        assertEquals(4, four.cols)
+    }
+
+    @Test fun moreColumnsAreTakenOnlyWhileTheyMakeAppsBigger() {
+        val roomy = geometry(20, cell = 100f)
+        assertEquals(4, roomy.cols)
+        for (count in 17..200) {
+            val g = geometry(count, cell = 160f, area = IntRect(0, 100, 1000, 1800))
+            val one = geometry(count, cell = 160f, area = IntRect(0, 100, 1000, 1800), columns = (g.cols - 1).coerceAtLeast(1))
+            assertTrue("$count apps", g.cols <= 4 || g.app(0).width >= one.app(0).width)
+        }
+    }
+
+    @Test fun anyNumberOfAppsFitsOnScreen() {
+        for (count in listOf(1, 7, 64, 500, 5000)) {
+            for (area in listOf(IntRect(0, 0, 1000, 2000), IntRect(0, 0, 1000, 120), IntRect(0, 0, 60, 60))) {
+                val g = geometry(count, cell = 200f, gap = 24, area = area, height = maxOf(area.bottom, 60), width = maxOf(area.right, 60))
+                for (i in listOf(0, count - 1)) {
+                    val app = g.app(i)
+                    assertTrue("$count apps in $area: $app", app.width >= 0 && app.height >= 0)
+                    assertTrue("$count apps in $area: $app outside ${g.panel}", app.left >= g.panel.left && app.right <= g.panel.right && app.bottom <= g.panel.bottom)
+                }
+            }
+        }
     }
 }
