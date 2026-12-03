@@ -43,6 +43,7 @@ app "voice test" {
   state voice = true persist
   state engine = "auto" persist
   state facing = false persist
+  state timings = false persist
   state picking = ""
   state heard = []
   state done = []
@@ -77,7 +78,7 @@ app "voice test" {
   on tr each { done = flatten([done, [{text: value, first: tr.firstMs, all: tr.ms}]]) }
 
   component Round(glyph, dim = false) {
-    Text { text: glyph; fontSize: 20; size: 48; align: center; padding: [0, 11]; radius: 24; background: alpha(muted, 0.14); opacity: dim ? 0.45 : 1 }
+    Text { text: glyph; fontSize: 18; size: 44; align: center; padding: [0, 10]; radius: 22; background: alpha(muted, 0.14); opacity: dim ? 0.45 : 1 }
   }
 
   component Chip(side) {
@@ -86,13 +87,13 @@ app "voice test" {
       Column {
         fill: width
         gap: 0
-        padding: [8, 8]
-        radius: 14
+        padding: [8, 5]
+        radius: 12
         background: alpha(side == 0 ? accent : green, 0.18)
         border: 1
         borderColor: alpha(side == 0 ? accent : green, 0.5)
         onTap: picking = side == 0 ? "one" : "two"
-        Text { text: side == 0 ? a.name : b.name; fontSize: 16; bold: true; maxLines: 1; align: center }
+        Text { text: side == 0 ? a.name : b.name; fontSize: 15; bold: true; maxLines: 1; align: center }
         Text { text: "🔊 ${fixed(rates[side], 2)}×"; font: mono; fontSize: 10; color: muted; align: center }
       }
       Popup {
@@ -113,13 +114,13 @@ app "voice test" {
   component Talk(reader, big = false) {
     Column {
       weight: 1
-      gap: 10
+      gap: 6
       lazy: true
       reverse: true
       if said.listening && said.partial != "" {
         Row {
           justify: "center"
-          Text { text: said.partial; fontSize: big ? 18 : 15; padding: [12, 8]; radius: 16; border: 1; borderColor: alpha(muted, 0.4); color: muted; opacity: 0.8 }
+          Text { text: said.partial; fontSize: big ? 17 : 14; padding: [10, 6]; radius: 14; border: 1; borderColor: alpha(muted, 0.4); color: muted; opacity: 0.8 }
         }
       }
       for i in range(len(heard)).reverse() {
@@ -130,13 +131,14 @@ app "voice test" {
         Row {
           justify: reader < 0 ? (h.mine ? "start" : "end") : (theirs ? "start" : "end")
           Column {
-            gap: 3
-            padding: [12, 9]
-            radius: 16
+            gap: 1
+            padding: [10, 6]
+            radius: 14
             background: alpha(h.mine ? accent : green, 0.15)
-            Text { text: reader < 0 || theirs ? translated : h.text; fontSize: big ? 22 : 18; bold: true }
-            Text { text: reader < 0 || theirs ? h.text : translated; color: muted; fontSize: 13 }
-            if d != null && reader < 0 {
+            onTap: { if d != null { speak(d.text, {language: h.mine ? b.tag : a.tag, rate: h.mine ? rates[1] : rates[0]}) } }
+            Text { text: reader < 0 || theirs ? translated : h.text; fontSize: big ? 19 : 16; bold: true }
+            Text { text: reader < 0 || theirs ? h.text : translated; color: muted; fontSize: 12 }
+            if d != null && reader < 0 && timings {
               Text { text: "🎤 ${fixed(h.ms / 1000, 1)} · 🤖 ${[d.first, d.all].map(ms => ms == null ? "–" : fixed(ms / 1000, 1)).join(" / ")} s"; font: mono; fontSize: 9; color: muted; opacity: 0.6 }
             }
           }
@@ -151,17 +153,17 @@ app "voice test" {
       gap: 4
       Text {
         text: mode == "listening" ? "■" : mode == "speaking" ? "🔊" : mode == "translating" ? "…" : "🎤"
-        fontSize: 30
+        fontSize: 26
         align: center
-        size: 84
-        padding: [0, 20]
-        radius: 42
+        size: 68
+        padding: [0, 16]
+        radius: 34
         color: mode == "listening" ? background : foreground
         background: mode == "listening" ? red : mode == "speaking" ? alpha(green, 0.5) : mode == "error" ? alpha(red, 0.3) : alpha(accent, 0.3)
         animate background: tween(200ms, "ease")
         onTap: speech("toggle", {languages: [a.tag, b.tag], engine: engine})
       }
-      Text { text: said.listening ? "listening · ${a.short} / ${b.short}" : "tap to listen"; fontSize: 11; color: muted }
+      Text { text: said.listening ? "listening · ${a.short} / ${b.short}" : "tap to listen"; fontSize: 10; color: muted }
     }
   }
 
@@ -209,6 +211,12 @@ app "voice test" {
                   }
                 }
               }
+              Row {
+                align: center
+                onTap: timings = !timings
+                Text { text: "Show timings"; weight: 1 }
+                Text { text: timings ? "on" : "off"; color: timings ? accent : muted; font: mono }
+              }
               Text { text: "Recognition"; bold: true; fontSize: 15 }
               Column {
                 gap: 0
@@ -230,6 +238,7 @@ app "voice test" {
   }
 
   component Debug() {
+    if timings {
     Text {
       align: center
       font: mono
@@ -238,6 +247,7 @@ app "voice test" {
       opacity: 0.55
       maxLines: 1
       text: "${said.engine ?? engine} · ${said.language ?? "–"} · 🎤 ${times[0]} · 🤖 ${times[1]}/${times[2]} · 🔊 ${times[3]}/${times[4]}${tr.ready ? "" : " · Claude starting"}"
+    }
     }
   }
 
@@ -249,16 +259,16 @@ app "voice test" {
 
   Column {
     fill: true
-    gap: 8
-    padding: [12, 10]
+    gap: 6
+    padding: [10, 8]
 
     if facing {
       Column {
         weight: 1
         rotation: 180
         gap: 8
-        Row { Chip { side: 1 } }
         Talk { reader: 1; big: true }
+        Row { Chip { side: 1 } }
       }
       Box { fill: width; height: 1; background: alpha(muted, 0.3) }
       Problem { }
