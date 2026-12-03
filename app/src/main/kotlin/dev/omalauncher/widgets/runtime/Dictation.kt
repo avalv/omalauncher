@@ -158,6 +158,12 @@ class Dictation(
     ) {
         close()
         val engine = Ears.pick(context, languages, wanted)
+        if (engine == null) {
+            val names = languages.ifEmpty { listOf(Locale.getDefault()) }.joinToString { it.getDisplayLanguage(context.resources.configuration.locales[0]) }
+            Log.i(TAG, "no model hears ${languages.joinToString { it.toLanguageTag() }} with $wanted")
+            session = Session(owner, languages, null).also { it.error = context.getString(R.string.hearing_no_model, names) }
+            return
+        }
         Log.i(TAG, "listening with ${engine.id} in ${languages.joinToString { it.toLanguageTag() }.ifEmpty { "the phone's language" }}")
         val s = Session(owner, languages, engine.id)
         session = s

@@ -2,9 +2,12 @@
 <resources>
     <string name="hearing_title">pengenalan ucapan</string>
     <string name="hearing_subtitle">model ucapan di ponsel untuk aplikasi yang mendengarkan</string>
-    <string name="hearing_about">Aplikasi dan widget yang mendengarkan memakai model yang diunduh di sini jika model itu mengenal semua bahasa yang diminta, jika tidak memakai pengenal ponsel. Ucapan tetap di ponsel.</string>
-    <string name="hearing_parakeet">25 bahasa Eropa, termasuk Rusia, Ukraina, dan Inggris. Unduhan %1$s.</string>
-    <string name="hearing_sensevoice">Mandarin, Kanton, Jepang, Korea, dan Inggris. Unduhan %1$s.</string>
     <string name="hearing_delete">hapus · %1$s</string>
     <string name="hearing_language_id">Membedakan dua bahasa yang masing-masing butuh model sendiri, misalnya Rusia dan Mandarin. Unduhan %1$s.</string>
+    <string name="hearing_about">Aplikasi dan widget yang mendengarkan memakai model yang diunduh di sini: untuk tiap bahasa, yang paling akurat yang mengenalnya. Ucapan tetap di ponsel.</string>
+    <string name="hearing_count">bahasa: %1$d · %2$s</string>
+    <string name="hearing_universal">1600+ bahasa, termasuk yang tidak dikenal model lain, tapi kurang akurat dibanding model khusus satu bahasa · %1$s</string>
+    <string name="hearing_show">tampilkan bahasa</string>
+    <string name="hearing_hide">sembunyikan bahasa</string>
+    <string name="hearing_no_model">tidak ada model yang mengenal %1$s: unduh satu di Setelan → pengenalan ucapan</string>
 </resources>

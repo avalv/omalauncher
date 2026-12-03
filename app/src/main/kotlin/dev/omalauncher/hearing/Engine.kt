@@ -43,20 +43,15 @@ interface Engine {
 object Ears {
     const val AUTO = "auto"
 
-    const val SYSTEM = "system"
-
-    const val LOCAL = "local"
-
     fun pick(
         context: Context,
         languages: List<Locale>,
         wanted: String,
-    ): Engine {
-        if (wanted == SYSTEM) return SystemEngine
+    ): Engine? {
         val asked = languages.ifEmpty { listOf(Locale.getDefault()) }.map { it.language }
-        val ready = LocalModel.ALL.filter { (wanted == AUTO || wanted == LOCAL || wanted == it.id) && it.ready(context) }
-        return LocalModel.cover(ready, asked, LanguageId.ready(context))?.let(::LocalEngine) ?: SystemEngine
+        val ready = LocalModel.ALL.filter { (wanted == AUTO || wanted == it.id) && it.ready(context) }
+        return LocalModel.cover(ready, asked, LanguageId.ready(context))?.let(::LocalEngine)
     }
 
-    fun available(context: Context) = SystemEngine.available(context) || LocalModel.ALL.any { it.ready(context) }
+    fun available(context: Context) = LocalModel.ALL.any { it.ready(context) }
 }

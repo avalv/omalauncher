@@ -2,9 +2,12 @@
 <resources>
     <string name="hearing_title">розпізнавання мовлення</string>
     <string name="hearing_subtitle">моделі на телефоні для застосунків, що слухають</string>
-    <string name="hearing_about">Застосунки й віджети, що слухають, використовують завантажену тут модель, якщо вона знає всі потрібні їм мови, а інакше — розпізнавач телефона. Мовлення не залишає телефон.</string>
-    <string name="hearing_parakeet">25 європейських мов, серед них українська, російська й англійська. Завантаження %1$s.</string>
-    <string name="hearing_sensevoice">Китайська, кантонська, японська, корейська й англійська. Завантаження %1$s.</string>
     <string name="hearing_delete">видалити · %1$s</string>
     <string name="hearing_language_id">Розрізняє дві мови, коли кожній потрібна своя модель, наприклад українську й китайську. Завантаження %1$s.</string>
+    <string name="hearing_about">Застосунки й віджети, що слухають, використовують завантажені тут моделі: для кожної мови — найточнішу з тих, що її знають. Мовлення не залишає телефон.</string>
+    <string name="hearing_count">мов: %1$d · %2$s</string>
+    <string name="hearing_universal">1600+ мов, зокрема ті, яких не знають інші, але менш точно, ніж модель для конкретної мови · %1$s</string>
+    <string name="hearing_show">показати мови</string>
+    <string name="hearing_hide">сховати мови</string>
+    <string name="hearing_no_model">жодна модель не знає %1$s: завантаж потрібну в Налаштування → розпізнавання мовлення</string>
 </resources>

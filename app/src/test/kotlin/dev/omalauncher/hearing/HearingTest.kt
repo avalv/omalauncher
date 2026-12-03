@@ -36,4 +36,17 @@ class HearingTest {
         assertEquals(both, LocalModel.cover(both, listOf("ru", "zh"), canTellApart = true))
         assertNull(LocalModel.cover(listOf(LocalModel.PARAKEET), listOf("ru", "zh"), canTellApart = true))
     }
+
+    @Test fun eachLanguageGoesToItsBestModelWhenTheyCanBeToldApart() {
+        val all = LocalModel.ALL
+        assertEquals(listOf(LocalModel.PARAKEET, LocalModel.SENSE_VOICE), LocalModel.cover(all, listOf("ru", "zh"), canTellApart = true))
+        assertEquals(listOf(LocalModel.PARAKEET, LocalModel.DOLPHIN), LocalModel.cover(all, listOf("ru", "vi"), canTellApart = true))
+        assertEquals(listOf(LocalModel.DOLPHIN), LocalModel.cover(all, listOf("ru", "vi"), canTellApart = false))
+    }
+
+    @Test fun theUniversalModelHearsWhatNoOtherKnows() {
+        assertEquals(listOf(LocalModel.OMNILINGUAL), LocalModel.cover(LocalModel.ALL, listOf("sw"), canTellApart = false))
+        assertEquals(listOf(LocalModel.PARAKEET, LocalModel.OMNILINGUAL), LocalModel.cover(LocalModel.ALL, listOf("ru", "sw"), canTellApart = true))
+        assertNull(LocalModel.cover(listOf(LocalModel.PARAKEET), listOf("sw"), canTellApart = true))
+    }
 }

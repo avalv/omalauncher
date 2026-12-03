@@ -116,7 +116,7 @@ private class LocalListening(
             val t = SystemClock.elapsedRealtime()
             val code = LanguageId.identify(id, samples)
             val tag = asked.firstOrNull { Locale.forLanguageTag(it).language == code }
-            val to = tag?.let { t2 -> models.firstOrNull { Locale.forLanguageTag(t2).language in it.languages } }
+            val to = tag?.let { t2 -> models.firstOrNull { it.knows(Locale.forLanguageTag(t2).language) } }
             Log.i(TAG, "heard $code in ${SystemClock.elapsedRealtime() - t}ms: ${to?.id ?: "not one asked, stays with ${model.id}"}")
             if (to != null) model = to
             language = tag

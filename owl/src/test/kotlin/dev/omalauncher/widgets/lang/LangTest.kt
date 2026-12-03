@@ -1397,7 +1397,7 @@ class LangTest {
         assertTrue(compileError(src.replace("owl: 31", "owl: 30")).contains("needs owl 31"))
         assertTrue(compileError(src.replace("\"zh-TW\"", "\"chinese\"")).contains("a language is a tag like"))
         assertTrue(compileError(src.replace("speech(\"toggle\", \"zh-TW\")", "speech(\"stop\", \"zh-TW\")")).contains("takes no language"))
-        Compiler.compile(src.replace("\"zh-TW\"", "{languages: [\"ru-RU\", \"zh-TW\"], engine: \"local\"}"))
+        Compiler.compile(src.replace("\"zh-TW\"", "{languages: [\"ru-RU\", \"zh-TW\"], engine: \"parakeet\"}"))
         assertTrue(compileError(src.replace("\"zh-TW\"", "{engine: \"whisper\"}")).contains("the engines are"))
         assertTrue(compileError(src.replace("\"zh-TW\"", "{lang: \"ru\"}")).contains("the options are"))
         assertTrue(compileError(src.replace("\"zh-TW\"", "{language: \"russian\"}")).contains("a language is a tag like"))

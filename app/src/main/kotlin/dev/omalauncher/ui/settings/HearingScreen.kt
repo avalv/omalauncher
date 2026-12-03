@@ -14,7 +14,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -24,6 +28,8 @@ import dev.omalauncher.R
 import dev.omalauncher.hearing.LanguageId
 import dev.omalauncher.hearing.LocalModel
 import dev.omalauncher.voice.ModelFiles
+import java.text.Collator
+import java.util.Locale
 import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.Mono
@@ -38,9 +44,8 @@ fun HearingScreen(onDismiss: () -> Unit) {
     OverlayPanel(stringResource(R.string.hearing_title), onDismiss, contentWidth = ReadingWidth) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             BasicText(stringResource(R.string.hearing_about), Modifier.padding(vertical = 8.dp), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-            ModelRow(LocalModel.PARAKEET.name, LocalModel.PARAKEET.files, R.string.hearing_parakeet)
-            ModelRow(LocalModel.SENSE_VOICE.name, LocalModel.SENSE_VOICE.files, R.string.hearing_sensevoice)
-            ModelRow(LanguageId.NAME, LanguageId.files, R.string.hearing_language_id)
+            for (model in LocalModel.ALL) ModelRow(model.name, model.files, model.languages)
+            ModelRow(LanguageId.NAME, LanguageId.files, null, R.string.hearing_language_id)
         }
     }
 }
@@ -49,14 +54,26 @@ fun HearingScreen(onDismiss: () -> Unit) {
 private fun ModelRow(
     name: String,
     files: ModelFiles,
-    @StringRes about: Int,
+    languages: Set<String>?,
+    @StringRes about: Int = R.string.hearing_universal,
 ) {
     val context = LocalContext.current
+    val shown = LocalConfiguration.current.locales[0]
+    var open by remember { mutableStateOf(false) }
     val downloaded = remember(files.changes) { files.downloaded(context) }
     val size = files.size(context, files.size)
     Column(Modifier.card(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         BasicText(name, style = Mono.copy(fontSize = TextSize.Item))
-        BasicText(stringResource(about, size), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+        if (languages == null) {
+            BasicText(stringResource(about, size), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+        } else {
+            BasicText(stringResource(R.string.hearing_count, languages.size, size), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+            BracketAction(stringResource(if (open) R.string.hearing_hide else R.string.hearing_show), Palette.muted) { open = !open }
+            if (open) {
+                val names = remember(languages, shown) { languages.map { Locale.forLanguageTag(it).getDisplayLanguage(shown) }.distinct().sortedWith(compareBy(Collator.getInstance(shown)) { it }) }
+                BasicText(names.joinToString(", "), style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Small))
+            }
+        }
         when {
             downloaded -> BracketAction(stringResource(R.string.hearing_delete, size), Palette.muted) { files.delete(context) }
             files.downloading -> {

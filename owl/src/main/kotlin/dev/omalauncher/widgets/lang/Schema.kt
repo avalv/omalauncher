@@ -262,7 +262,7 @@ val SPEECH_ANYWHERE = setOf("stop", "cancel")
 
 internal const val SPEECH_LANGUAGE = "speech(…, language)"
 
-val SPEECH_ENGINES = setOf("auto", "system", "local", "parakeet", "sensevoice")
+val SPEECH_ENGINES = setOf("auto", "parakeet", "sensevoice", "dolphin", "omnilingual")
 
 val SPEECH_OPTIONS = setOf("language", "languages", "engine")
 

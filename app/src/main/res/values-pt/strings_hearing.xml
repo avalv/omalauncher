@@ -2,9 +2,12 @@
 <resources>
     <string name="hearing_title">reconhecimento de voz</string>
     <string name="hearing_subtitle">modelos de voz no telefone para apps que escutam</string>
-    <string name="hearing_about">Apps e widgets que escutam usam um modelo baixado aqui quando ele conhece todos os idiomas pedidos; senão, o reconhecedor do telefone. A voz fica no telefone.</string>
-    <string name="hearing_parakeet">25 idiomas europeus, entre eles russo, ucraniano e inglês. Um download de %1$s.</string>
-    <string name="hearing_sensevoice">Chinês, cantonês, japonês, coreano e inglês. Um download de %1$s.</string>
     <string name="hearing_delete">apagar · %1$s</string>
     <string name="hearing_language_id">Distingue dois idiomas quando cada um precisa do próprio modelo, como russo e chinês. Um download de %1$s.</string>
+    <string name="hearing_about">Apps e widgets que escutam usam os modelos baixados aqui: para cada idioma, o mais preciso que o conhece. A voz fica no telefone.</string>
+    <string name="hearing_count">idiomas: %1$d · %2$s</string>
+    <string name="hearing_universal">Mais de 1600 idiomas, inclusive os que os outros não conhecem, mas com menos precisão que um modelo feito para um idioma · %1$s</string>
+    <string name="hearing_show">mostrar idiomas</string>
+    <string name="hearing_hide">ocultar idiomas</string>
+    <string name="hearing_no_model">nenhum modelo conhece %1$s: baixe um em Configurações → reconhecimento de voz</string>
 </resources>

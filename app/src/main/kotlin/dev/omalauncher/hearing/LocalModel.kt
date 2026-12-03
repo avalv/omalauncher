@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.annotation.WorkerThread
 import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
+import com.k2fsa.sherpa.onnx.OfflineDolphinModelConfig
 import com.k2fsa.sherpa.onnx.OfflineModelConfig
+import com.k2fsa.sherpa.onnx.OfflineOmnilingualAsrCtcModelConfig
 import com.k2fsa.sherpa.onnx.OfflineSenseVoiceModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig
 import dev.omalauncher.voice.ModelFiles
@@ -16,7 +18,7 @@ internal class LocalModel(
     val id: String,
     val name: String,
     val files: ModelFiles,
-    val languages: Set<String>,
+    val languages: Set<String>?,
     private val folder: String,
     private val vad: String,
     private val config: (dir: File, threads: Int) -> OfflineModelConfig,
@@ -29,6 +31,8 @@ internal class LocalModel(
     fun vad(context: Context) = File(files.dir(context), vad).path
 
     fun ready(context: Context) = files.used(context)
+
+    fun knows(language: String) = languages?.contains(language) ?: true
 
     @WorkerThread
     fun acquire(context: Context): OfflineRecognizer = Loaded.acquire(id, { OfflineRecognizer(null, OfflineRecognizerConfig(modelConfig = model(context, THREADS))) }, OfflineRecognizer::release)
@@ -90,16 +94,65 @@ internal class LocalModel(
                 )
             }
 
-        val ALL = listOf(PARAKEET, SENSE_VOICE)
+        private fun single(
+            id: String,
+            repo: String,
+            model: Pair<Long, String>,
+            tokens: Pair<Long, String>,
+        ): ModelFiles {
+            val hf = "https://huggingface.co/csukuangfj/$repo/resolve/main"
+            return ModelFiles(
+                id,
+                id,
+                listOf(
+                    Part("$id/model.int8.onnx", "$hf/model.int8.onnx", model.first, model.second),
+                    Part("$id/tokens.txt", "$hf/tokens.txt", tokens.first, tokens.second),
+                    Part(ParakeetModel.VAD, SILERO_URL, SILERO_SIZE, SILERO_SHA),
+                ),
+                pref = id,
+            )
+        }
+
+        val DOLPHIN =
+            LocalModel(
+                "dolphin",
+                "Dolphin small",
+                single(
+                    "dolphin",
+                    "sherpa-onnx-dolphin-small-ctc-multi-lang-int8-2025-04-02",
+                    249_658_954L to "c1afcb9265de0ebd853eb8f570b371f399a6f9b2b9af9a3cb17c2e509171e697",
+                    504_662L to "c3788261a51df1899ea4b210b552cd42139204de72c0ad60f6cebb199078872e",
+                ),
+                setOf("zh", "ja", "th", "ru", "ko", "id", "vi", "yue", "hi", "ur", "ms", "uz", "ar", "fa", "bn", "ta", "te", "ug", "gu", "my", "tl", "fil", "kk", "or", "ne", "mn", "km", "jv", "lo", "si", "ps", "pa", "kab", "ba", "ks", "tg", "su", "mr", "ky", "az"),
+                "dolphin",
+                ParakeetModel.VAD,
+            ) { dir, threads -> OfflineModelConfig(dolphin = OfflineDolphinModelConfig(model = "$dir/model.int8.onnx"), tokens = "$dir/tokens.txt", numThreads = threads) }
+
+        val OMNILINGUAL =
+            LocalModel(
+                "omnilingual",
+                "Omnilingual 300M",
+                single(
+                    "omnilingual",
+                    "sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-int8-2025-11-12",
+                    365_352_120L to "e7c4e54ee4c4c47829cc6667d5d00ed8ea7bef1dcfeef0fce766f77752a2726c",
+                    86_423L to "a7a044c52cb29cbe8b0dc1953e92cefd4ca16b0ed968177b6beab21f9a7d0b31",
+                ),
+                null,
+                "omnilingual",
+                ParakeetModel.VAD,
+            ) { dir, threads -> OfflineModelConfig(omnilingual = OfflineOmnilingualAsrCtcModelConfig(model = "$dir/model.int8.onnx"), tokens = "$dir/tokens.txt", numThreads = threads) }
+
+        val ALL = listOf(PARAKEET, SENSE_VOICE, DOLPHIN, OMNILINGUAL)
 
         fun cover(
             ready: List<LocalModel>,
             asked: List<String>,
             canTellApart: Boolean,
         ): List<LocalModel>? {
-            ready.firstOrNull { m -> asked.all { it in m.languages } }?.let { return listOf(it) }
-            if (!canTellApart) return null
-            return asked.map { l -> ready.firstOrNull { l in it.languages } ?: return null }.distinct()
+            val best = asked.map { l -> ready.firstOrNull { it.knows(l) } ?: return null }.distinct()
+            if (best.size == 1 || canTellApart) return best
+            return ready.firstOrNull { m -> asked.all(m::knows) }?.let(::listOf)
         }
     }
 }

@@ -2,9 +2,12 @@
 <resources>
     <string name="hearing_title">speech recognition</string>
     <string name="hearing_subtitle">speech models on the phone for apps that listen</string>
-    <string name="hearing_about">Apps and widgets that listen use a model downloaded here when it knows every language they ask for, and the phone\'s recognizer otherwise. The speech stays on the phone.</string>
-    <string name="hearing_parakeet">25 European languages, Russian, Ukrainian and English among them. A %1$s download.</string>
-    <string name="hearing_sensevoice">Chinese, Cantonese, Japanese, Korean and English. A %1$s download.</string>
     <string name="hearing_delete">delete · %1$s</string>
     <string name="hearing_language_id">Tells two languages apart when each needs its own model, Russian and Chinese for one. A %1$s download.</string>
+    <string name="hearing_about">Apps and widgets that listen use the models downloaded here: for each language the most accurate one that knows it. The speech stays on the phone.</string>
+    <string name="hearing_count">languages: %1$d · %2$s</string>
+    <string name="hearing_universal">1600+ languages, the ones the others don\'t know among them, less accurately than a model made for a language · %1$s</string>
+    <string name="hearing_show">show languages</string>
+    <string name="hearing_hide">hide languages</string>
+    <string name="hearing_no_model">no speech model knows %1$s: download one in Settings → speech recognition</string>
 </resources>
