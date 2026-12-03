@@ -52,6 +52,8 @@ class Speaker(
     var quietAt = 0L
         private set
 
+    var onQuiet: () -> Unit = {}
+
     private var askedAt = 0L
 
     private var startedAt = 0L
@@ -122,6 +124,7 @@ class Speaker(
         queued = 0
         if (speaking) quietAt = SystemClock.elapsedRealtime()
         speaking = false
+        onQuiet()
         tts?.stop()
         supertonic.stop()
     }
@@ -205,6 +208,7 @@ class Speaker(
                 if (startedAt > askedAt) spokeMs = quietAt - startedAt
             }
             speaking = false
+            onQuiet()
         }
     }
 

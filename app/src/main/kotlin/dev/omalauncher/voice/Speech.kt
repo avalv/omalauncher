@@ -8,6 +8,13 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
+import dev.omalauncher.linux.MicBridge
+import dev.omalauncher.audio.AudioBus
+import android.media.AudioFormat
+import android.system.OsConstants
+import android.system.Os
+import android.system.ErrnoException
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.os.Looper
 import android.provider.Settings
@@ -242,7 +249,7 @@ class Speech(
         val r = recognizer?.takeIf { pending == null } ?: return
         guarded {
             r.cancel()
-            r.startListening(intent())
+            r.startListening(fed(intent()))
         }
     }
 
@@ -258,6 +265,8 @@ class Speech(
         parakeet = null
         recognizer?.destroy()
         recognizer = null
+        feeding?.close()
+        feeding = null
         pending = null
         listening = false
         level = 0f
@@ -339,7 +348,39 @@ class Speech(
      */
     private fun next() = recognizer?.let(::begin) ?: listen()
 
-    private fun begin(r: SpeechRecognizer) = guarded { r.startListening(intent()) }
+    private fun begin(r: SpeechRecognizer) = guarded { r.startListening(fed(intent())) }
+
+    var feed: AudioBus? = null
+
+    private var feeding: AutoCloseable? = null
+
+    private fun fed(intent: Intent): Intent {
+        val bus = feed ?: return intent
+        if (Build.VERSION.SDK_INT < 33) return intent
+        feeding?.close()
+        val (read, write) = ParcelFileDescriptor.createPipe()
+        Os.fcntlInt(write.fileDescriptor, OsConstants.F_SETFL, OsConstants.O_NONBLOCK)
+        val bytes = ByteArray(AudioBus.FRAME * 2)
+        val heard =
+            bus.listen({ frame ->
+                try {
+                    Os.write(write.fileDescriptor, bytes, 0, MicBridge.toPcm16(frame, bytes))
+                } catch (e: ErrnoException) {
+                }
+            }, talk = true) { Log.w(TAG, "the shared microphone stopped: $it") }
+        feeding =
+            AutoCloseable {
+                heard.close()
+                runCatching { write.close() }
+                runCatching { read.close() }
+            }
+        Log.i(TAG, "listening through the shared microphone")
+        return intent
+            .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, read)
+            .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)
+            .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
+            .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, AudioBus.RATE)
+    }
 
     /**
      * The phone's default recognizer can be another app's that won't let others bind to it (ChatGPT's voice
@@ -436,6 +477,8 @@ class Speech(
         parakeet = null
         recognizer?.destroy()
         recognizer = null
+        feeding?.close()
+        feeding = null
         pending = null
         listening = false
         level = 0f

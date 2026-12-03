@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import java.util.Locale
 import dev.omalauncher.R
+import dev.omalauncher.audio.AudioBus
 import dev.omalauncher.voice.Speech
 import dev.omalauncher.widgets.lang.Lst
 import dev.omalauncher.widgets.lang.Null
@@ -25,8 +26,13 @@ import dev.omalauncher.system.hasPermission
 class Dictation(
     private val context: Context,
     deaf: (since: Long) -> Boolean = { false },
+    bus: AudioBus? = null,
 ) {
-    private val speech = Speech(context).also { it.deaf = deaf }
+    private val speech =
+        Speech(context).also {
+            it.deaf = deaf
+            it.feed = bus
+        }
 
     private var owner by mutableStateOf<Any?>(null)
 
