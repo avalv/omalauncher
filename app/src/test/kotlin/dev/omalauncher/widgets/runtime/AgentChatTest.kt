@@ -45,6 +45,7 @@ class AgentChatTest {
         assertTrue(link.read("""{"id":1,"result":{}}""").isEmpty())
         val start = sent.first { it.contains("thread/start") }
         for (part in listOf("\"approvalPolicy\":\"never\"", "\"sandbox\":\"read-only\"", "\"baseInstructions\":\"Translate.\"", "\"model\":\"gpt-5\"", "\"ephemeral\":true")) assertTrue(part, part in start)
+        assertTrue("the Voice's own instructions stay out", "developerInstructions" !in start)
         assertTrue(LinkEvent.Ready in link.read("""{"id":2,"result":{"thread":{"id":"t1"}}}"""))
         link.prompt("<say from=\"ru\" to=\"zh-TW\">Где аптека?</say>")
         assertTrue(sent.last().contains("turn/start"))

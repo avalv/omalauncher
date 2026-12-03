@@ -58,9 +58,11 @@ object Ears {
         context: Context,
         languages: List<Locale>,
         wanted: String,
-    ): Engine? {
-        if (wanted == SYSTEM) return null
+    ): Engine {
+        if (wanted == SYSTEM) return SystemEngine
         val asked = languages.ifEmpty { listOf(Locale.getDefault()) }
-        return local.firstOrNull { e -> (wanted == AUTO || wanted == LOCAL || wanted == e.id) && asked.all { e.hears(context, it) } }
+        return local.firstOrNull { e -> (wanted == AUTO || wanted == LOCAL || wanted == e.id) && asked.all { e.hears(context, it) } } ?: SystemEngine
     }
+
+    fun available(context: Context) = SystemEngine.available(context) || LocalModel.ALL.any { it.ready(context) }
 }

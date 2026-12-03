@@ -493,7 +493,6 @@ class AcpLink(
 class CodexLink(
     write: (String) -> Unit,
     private val cwd: String = Proot.GUEST_HOME,
-    private val setup: () -> JSONObject = { json("approvalPolicy" to "untrusted", "developerInstructions" to VOICE_PROMPT) },
 ) : RpcLink(write, jsonrpc = false) {
     override val instructed = true
 
@@ -526,7 +525,7 @@ class CodexLink(
         return emptyList()
     }
 
-    private fun threadParams() = setup().put("cwd", cwd)
+    private fun threadParams() = json("cwd" to cwd, "approvalPolicy" to "untrusted", "developerInstructions" to VOICE_PROMPT)
 
     private fun startThread() {
         call("thread/start", threadParams()) { result, error ->

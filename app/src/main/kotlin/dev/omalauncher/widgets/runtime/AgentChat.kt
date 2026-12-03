@@ -6,6 +6,7 @@ import dev.omalauncher.linux.shellQuote
 import dev.omalauncher.voice.AgentLink
 import dev.omalauncher.voice.ClaudeLink
 import dev.omalauncher.voice.CodexLink
+import org.json.JSONObject
 import dev.omalauncher.voice.json
 import dev.omalauncher.widgets.lang.AGENTS
 import kotlinx.coroutines.Dispatchers
@@ -76,13 +77,34 @@ class AgentChat(
             write: (String) -> Unit,
         ): AgentLink =
             when (agent) {
-                "codex" ->
-                    CodexLink(write, Proot.GUEST_HOME) {
+                "codex" -> {
+                    val thread =
                         json("approvalPolicy" to "never", "sandbox" to "read-only", "ephemeral" to true)
                             .apply { model?.let { put("model", it) } }
                             .apply { system?.takeIf { it.isNotBlank() }?.let { put("baseInstructions", it) } }
-                    }
+                    CodexLink(withThread(thread, write), Proot.GUEST_HOME)
+                }
                 else -> ClaudeLink(write)
+            }
+
+        private val THREAD_STARTS = setOf("thread/start", "thread/resume")
+
+        private val VOICE_THREAD = setOf("approvalPolicy", "developerInstructions")
+
+        fun withThread(
+            thread: JSONObject,
+            write: (String) -> Unit,
+        ): (String) -> Unit =
+            { line ->
+                val message = runCatching { JSONObject(line) }.getOrNull()
+                val params = message?.takeIf { it.optString("method") in THREAD_STARTS }?.optJSONObject("params")
+                if (params == null) {
+                    write(line)
+                } else {
+                    VOICE_THREAD.forEach(params::remove)
+                    thread.keys().forEach { params.put(it, thread.get(it)) }
+                    write(message.toString())
+                }
             }
 
         fun command(

@@ -3,6 +3,7 @@ package dev.omalauncher.widgets.runtime
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.MainThread
 import androidx.compose.runtime.getValue
@@ -19,7 +20,9 @@ import dev.omalauncher.widgets.lang.Obj
 import dev.omalauncher.widgets.lang.Str
 import dev.omalauncher.widgets.lang.Value
 import dev.omalauncher.widgets.lang.bool
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
 
@@ -28,9 +31,44 @@ class WidgetSpeaker(
     context: Context,
     private val bus: AudioBus,
 ) {
-    private val speaker = Speaker(context).also { it.onQuiet = ::stopWatching }
+    private val speaker = Speaker(context)
 
     private val main = Handler(Looper.getMainLooper())
+
+    private var askedAt = 0L
+
+    private var wordsAtAsk = 0
+
+    private var startedAt = 0L
+
+    private var quietAt = 0L
+
+    private var wasSpeaking = false
+
+    private var startedInMs by mutableStateOf<Long?>(null)
+
+    private var spokeMs by mutableStateOf<Long?>(null)
+
+    init {
+        MainScope().launch { snapshotFlow { speaker.speaking to speaker.words }.collect { (speaking, words) -> follow(speaking, words) } }
+    }
+
+    private fun follow(
+        speaking: Boolean,
+        words: Int,
+    ) {
+        val now = SystemClock.elapsedRealtime()
+        if (speaking && words > wordsAtAsk && startedAt <= askedAt) {
+            startedAt = now
+            startedInMs = now - askedAt
+        }
+        if (wasSpeaking && !speaking) {
+            quietAt = now
+            if (startedAt > askedAt) spokeMs = now - startedAt
+            stopWatching()
+        }
+        wasSpeaking = speaking
+    }
 
     private var watching: AutoCloseable? = null
 
@@ -53,6 +91,10 @@ class WidgetSpeaker(
         if (this.owner !== owner) speaker.stop()
         this.owner = owner
         speaker.use(language, voice, rate ?: 1f)
+        if (!speaker.speaking) {
+            askedAt = SystemClock.elapsedRealtime()
+            wordsAtAsk = speaker.words
+        }
         interrupted = false
         speaker.speak(text)
         if (speaker.speaking) watch()
@@ -87,7 +129,7 @@ class WidgetSpeaker(
         speaker.stop()
     }
 
-    fun spokeSince(since: Long) = speaker.speaking || (!interrupted && speaker.quietAt + ECHO_MS >= since)
+    fun spokeSince(since: Long) = speaker.speaking || (!interrupted && quietAt + ECHO_MS >= since)
 
     fun stop(owner: Any) {
         if (this.owner !== owner) return
@@ -103,8 +145,8 @@ class WidgetSpeaker(
                 "speaking" to bool(mine && speaker.speaking),
                 "languages" to Lst(if (speaker.ready) speaker.languages().map(::Str) else emptyList()),
                 "error" to (speaker.problem?.takeIf { mine }?.let(::Str) ?: Null),
-                "startMs" to (speaker.startedInMs?.takeIf { mine }?.let { Num(it.toDouble()) } ?: Null),
-                "ms" to (speaker.spokeMs?.takeIf { mine }?.let { Num(it.toDouble()) } ?: Null),
+                "startMs" to (startedInMs?.takeIf { mine }?.let { Num(it.toDouble()) } ?: Null),
+                "ms" to (spokeMs?.takeIf { mine }?.let { Num(it.toDouble()) } ?: Null),
             ),
         )
     }

@@ -4,7 +4,6 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
@@ -42,21 +41,6 @@ class Speaker(
 
     var problem by mutableStateOf<String?>(null)
         private set
-
-    var startedInMs by mutableStateOf<Long?>(null)
-        private set
-
-    var spokeMs by mutableStateOf<Long?>(null)
-        private set
-
-    var quietAt = 0L
-        private set
-
-    var onQuiet: () -> Unit = {}
-
-    private var askedAt = 0L
-
-    private var startedAt = 0L
 
     private val supertonic =
         SherpaVoice(
@@ -103,7 +87,6 @@ class Speaker(
     fun speak(text: String) {
         if (text.isBlank()) return
         followPick()
-        if (!speaking) askedAt = SystemClock.elapsedRealtime()
         speaking = true
         supertonicLanguage()?.let {
             problem = null
@@ -122,9 +105,7 @@ class Speaker(
     fun stop() {
         waiting.clear()
         queued = 0
-        if (speaking) quietAt = SystemClock.elapsedRealtime()
         speaking = false
-        onQuiet()
         tts?.stop()
         supertonic.stop()
     }
@@ -158,13 +139,7 @@ class Speaker(
                 )
                 tts?.setOnUtteranceProgressListener(
                     object : UtteranceProgressListener() {
-                        override fun onStart(id: String?) =
-                            main.post {
-                                if (startedAt <= askedAt) {
-                                    startedAt = SystemClock.elapsedRealtime()
-                                    startedInMs = startedAt - askedAt
-                                }
-                            }.let {}
+                        override fun onStart(id: String?) {}
 
                         override fun onRangeStart(
                             id: String?,
@@ -202,14 +177,7 @@ class Speaker(
 
     private fun finished() {
         queued = (queued - 1).coerceAtLeast(0)
-        if (queued == 0 && waiting.isEmpty()) {
-            if (speaking) {
-                quietAt = SystemClock.elapsedRealtime()
-                if (startedAt > askedAt) spokeMs = quietAt - startedAt
-            }
-            speaking = false
-            onQuiet()
-        }
+        if (queued == 0 && waiting.isEmpty()) speaking = false
     }
 
     fun use(

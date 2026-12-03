@@ -131,7 +131,7 @@ class Runtime(
 
     val widgetSpeaker = WidgetSpeaker(context, mic)
 
-    val dictation = Dictation(context, widgetSpeaker::spokeSince, mic)
+    val dictation = Dictation(context, mic, widgetSpeaker::spokeSince)
 
     val location = PhoneLocation(context)
 
