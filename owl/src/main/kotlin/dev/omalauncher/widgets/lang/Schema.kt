@@ -268,9 +268,9 @@ fun isLanguageTag(tag: String) = LANGUAGE_TAG.matches(tag)
 
 internal const val SPEAK_COMMAND = "read text aloud with the phone's voice"
 
-internal const val AGENT_COMMAND = "talk with Claude Code in this Linux, on your subscription: what the widget sends it goes to Anthropic"
+internal const val AGENT_COMMAND = "talk with Claude Code or Codex in this Linux, on your subscription: what the widget sends it goes to Anthropic or OpenAI"
 
-val AGENTS = setOf("claude")
+val AGENTS = setOf("claude", "codex")
 
 /** Asked for only from a tap, never a press or a trigger: the compiler and WidgetInstance both check. */
 val ASKS = setOf("location", "calendar", "airpods", "volume", "calls", "sms")

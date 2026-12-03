@@ -3,6 +3,10 @@ package dev.omalauncher.widgets.runtime
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.linux.killTree
 import dev.omalauncher.linux.shellQuote
+import dev.omalauncher.voice.AgentLink
+import dev.omalauncher.voice.ClaudeLink
+import dev.omalauncher.voice.CodexLink
+import dev.omalauncher.voice.json
 import dev.omalauncher.widgets.lang.AGENTS
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.ReceiveChannel
@@ -49,6 +53,22 @@ class AgentChat(
     companion object {
         private val MODEL = Regex("[A-Za-z0-9._\\-\\[\\]]{1,80}")
 
+        fun link(
+            agent: String,
+            model: String?,
+            system: String?,
+            write: (String) -> Unit,
+        ): AgentLink =
+            when (agent) {
+                "codex" ->
+                    CodexLink(write, Proot.GUEST_HOME) {
+                        json("approvalPolicy" to "never", "sandbox" to "read-only", "ephemeral" to true)
+                            .apply { model?.let { put("model", it) } }
+                            .apply { system?.takeIf { it.isNotBlank() }?.let { put("baseInstructions", it) } }
+                    }
+                else -> ClaudeLink(write)
+            }
+
         fun command(
             agent: String,
             model: String?,
@@ -56,6 +76,7 @@ class AgentChat(
         ): String {
             require(agent in AGENTS) { "agent(\"$agent\") isn't one of ${AGENTS.joinToString()}" }
             require(model == null || MODEL.matches(model)) { "\"$model\" isn't a model name like haiku, sonnet or opus" }
+            if (agent == "codex") return "exec codex app-server"
             return "exec claude -p --input-format stream-json --output-format stream-json --verbose --include-partial-messages " +
                 "--tools '' --setting-sources '' --strict-mcp-config --disable-slash-commands --no-session-persistence" +
                 (model?.let { " --model ${shellQuote(it)}" } ?: "") +

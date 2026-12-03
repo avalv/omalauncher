@@ -258,8 +258,8 @@ app "kitchen timer" {
 
 ## Agents
 
-`source x = agent("claude", {...})` talks to Claude Code in this Linux on the user's own subscription
-(owl 31). It starts when the widget shows and stays warm, so a reply takes a second or two, not a cold
+`source x = agent("claude", {...})` talks to Claude Code, and `agent("codex", {...})` to OpenAI's Codex, in this
+Linux on the user's own subscription (owl 31). It starts when the widget shows and stays warm, so a reply takes a second or two, not a cold
 start each time. `system` is the whole system prompt: write the agent's job there, and how to read what
 you send. Send the user's words as data, so the model treats them as material for its job, not as a
 request to it: a translator that gets "Where is the station?" bare may answer the question instead.

@@ -10,7 +10,6 @@ import dev.omalauncher.widgets.lang.TriggerKind
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.flow.combine
-import dev.omalauncher.voice.ClaudeLink
 import dev.omalauncher.voice.LinkEvent
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -1025,7 +1024,7 @@ class WidgetInstance(
         val input = Channel<String>(Channel.UNLIMITED)
         val pending = Channel<String>(Channel.UNLIMITED)
         val answered = Channel<Unit>(Channel.CONFLATED)
-        val link = ClaudeLink { input.trySend(it) }
+        val link = AgentChat.link(agent, model, system) { input.trySend(it) }
         val lines =
             try {
                 services.converse(agent, model, system, input)
@@ -1035,7 +1034,7 @@ class WidgetInstance(
                 return awaitCancellation()
             }
         coroutineScope {
-            ready = link.open(null).isNotEmpty()
+            ready = LinkEvent.Ready in link.open(null)
             show()
             senders[slot] = { pending.trySend(it).isSuccess }
             val turns =
@@ -1069,6 +1068,16 @@ class WidgetInstance(
                             is LinkEvent.Retrying -> {
                                 error = ev.error
                                 show()
+                            }
+                            is LinkEvent.Ready -> {
+                                ready = true
+                                show()
+                            }
+                            is LinkEvent.Failed -> {
+                                busy = false
+                                error = ev.message.ifEmpty { "$agent failed" }
+                                show()
+                                answered.trySend(Unit)
                             }
                             is LinkEvent.Ask -> link.answer(ev.id, allow = false, always = false, instead = null)
                             is LinkEvent.Done -> {
