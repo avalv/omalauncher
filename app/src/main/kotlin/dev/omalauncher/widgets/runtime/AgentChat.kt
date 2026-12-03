@@ -1,0 +1,65 @@
+package dev.omalauncher.widgets.runtime
+
+import dev.omalauncher.linux.Proot
+import dev.omalauncher.linux.killTree
+import dev.omalauncher.linux.shellQuote
+import dev.omalauncher.widgets.lang.AGENTS
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.launch
+import java.io.IOException
+
+class AgentChat(
+    private val proot: Proot,
+) {
+    fun open(
+        agent: String,
+        model: String?,
+        system: String?,
+        input: ReceiveChannel<String>,
+    ): Flow<String> {
+        val command = command(agent, model, system)
+        return callbackFlow {
+            val process = proot.process(command).start()
+            launch(Dispatchers.IO) {
+                try {
+                    for (line in input) {
+                        process.outputStream.write((line + "\n").toByteArray())
+                        process.outputStream.flush()
+                    }
+                } catch (e: IOException) {
+                    close(e)
+                }
+            }
+            launch(Dispatchers.IO) {
+                try {
+                    process.inputStream.bufferedReader().useLines { lines -> lines.forEach { trySend(it) } }
+                } catch (e: IOException) {
+                }
+                close()
+            }
+            awaitClose { killTree(process) }
+        }.flowOn(Dispatchers.IO)
+    }
+
+    companion object {
+        private val MODEL = Regex("[A-Za-z0-9._\\-\\[\\]]{1,80}")
+
+        fun command(
+            agent: String,
+            model: String?,
+            system: String?,
+        ): String {
+            require(agent in AGENTS) { "agent(\"$agent\") isn't one of ${AGENTS.joinToString()}" }
+            require(model == null || MODEL.matches(model)) { "\"$model\" isn't a model name like haiku, sonnet or opus" }
+            return "exec claude -p --input-format stream-json --output-format stream-json --verbose --include-partial-messages " +
+                "--tools '' --setting-sources '' --strict-mcp-config --disable-slash-commands --no-session-persistence" +
+                (model?.let { " --model $it" } ?: "") +
+                (system?.takeIf { it.isNotBlank() }?.let { " --system-prompt ${shellQuote(it)}" } ?: "")
+        }
+    }
+}

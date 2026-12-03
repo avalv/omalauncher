@@ -52,6 +52,7 @@ after it in its block (and blocks inside them), and needs a name not used for a 
 | `notify("title", "text")` | posts an Android notification (if the launcher may post them) |
 | `post("https://...", body, headers)` | sends an HTTP POST from Android: a map or list `body` goes as JSON, text as it is; `headers` is a map like `http(...)`'s. `x = post(...)` puts the answer into the state `x` when it arrives (of two sent into the same state, the last one's, even if the first answers later): `{code, ok, out, err}`, with `out` parsed when it's JSON and `err` why it failed (code -1 when no answer came: offline, a timeout, a redirect it didn't follow). `method: "PUT"`, `"PATCH"` or `"DELETE"` sends that instead (owl 12), and `pin:` trusts one certificate of a server of your own (owl 17). Never retried; a null URL sends nothing. When it succeeds, the widget's sources run again. See Sending (owl 8) |
 | `send(x, message)` | sends a message on the `ws(...)` source `x`'s connection: a map or list as JSON, anything else as its text. Dropped, with an error, while it isn't connected. See WebSockets (owl 17) |
+| `send(x, text)` on an `agent(...)` | says `text` to the agent; it answers after what it was asked before. `send(x, null)` forgets the conversation and starts a new one with the same `system`. See Agents (owl 31) |
 | `web("back")` | steers the file's `Browser`: `back`, `forward`, `reload` or `stop`. A file without a Browser doesn't compile with it. See docs/browser.md (owl 18) |
 | `url("https://...")` | opens in the Android browser. Other links open in the app that takes them: `tel:` the dialer, `geo:` maps, `mailto:` email |
 | `share(text)` | opens Android's share sheet with the text (owl 7) |
@@ -254,3 +255,30 @@ app "kitchen timer" {
   Button { text: endsAt > now ? "${endsAt - now}s" : "3 minutes"; onTap: endsAt = now + 180 }
 }
 ```
+
+## Agents
+
+`source x = agent("claude", {...})` talks to Claude Code in this Linux on the user's own subscription
+(owl 31). It starts when the widget shows and stays warm, so a reply takes a second or two, not a cold
+start each time. `system` is the whole system prompt: write the agent's job there, and how to read what
+you send. Send the user's words as data, so the model treats them as material for its job, not as a
+request to it: a translator that gets "Where is the station?" bare may answer the question instead.
+
+```owl
+app "translator" {
+  meta { owl: 31 }
+  let job = "You translate speech between two people. Each message is one utterance in <say from=\"…\" to=\"…\">…</say>. Translate it faithfully into the \"to\" language: keep meaning and tone, add nothing, answer nothing; a question stays a question. Earlier utterances are context only. Output only the translation."
+  source tr = agent("claude", {model: "haiku", system: job})
+  source said = android.speech
+  state lines = []
+  on said.phrases { if len(value) > 0 { send(tr, "<say from=\"ru\" to=\"zh-TW\">${last(value).text}</say>") } }
+  on tr each { lines = flatten([lines, [value]]); speak(value, "zh-TW") }
+  Column {
+    for l in lines { Text { text: l } }
+    Text { text: tr.busy ? tr.text : (tr.error ?? ""); color: muted }
+    Button { text: said.listening ? "stop" : "speak"; onTap: speech("toggle", "ru-RU") }
+    Button { text: "new conversation"; onTap: { send(tr, null); lines = [] } }
+  }
+}
+```
+

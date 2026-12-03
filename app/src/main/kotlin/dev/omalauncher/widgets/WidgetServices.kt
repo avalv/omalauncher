@@ -51,6 +51,7 @@ import java.util.Locale
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.suspendCancellableCoroutine
 import dev.omalauncher.net.WebSocket
 import dev.omalauncher.net.LocalNetwork
@@ -102,6 +103,7 @@ import dev.omalauncher.widgets.runtime.PhoneCalls
 import dev.omalauncher.widgets.runtime.PhoneSms
 import dev.omalauncher.widgets.runtime.Services
 import dev.omalauncher.widgets.runtime.Sim
+import dev.omalauncher.widgets.runtime.AgentChat
 import dev.omalauncher.widgets.runtime.Streams
 import dev.omalauncher.widgets.runtime.SystemPanels
 import dev.omalauncher.widgets.runtime.Volume
@@ -294,6 +296,15 @@ class WidgetServices(
     ) = runtime.widgetSpeaker.speak(owner, text, language, rate, voice)
 
     override fun stopSpeaking(owner: Any) = runtime.widgetSpeaker.stop(owner)
+
+    private val agentChat = AgentChat(proot)
+
+    override fun converse(
+        agent: String,
+        model: String?,
+        system: String?,
+        input: ReceiveChannel<String>,
+    ) = agentChat.open(agent, model, system, input)
 
     private fun profileKind(user: UserHandle): String? =
         if (user == Process.myUserHandle()) null else profileKind(context.getSystemService(UserManager::class.java).getSerialNumberForUser(user))

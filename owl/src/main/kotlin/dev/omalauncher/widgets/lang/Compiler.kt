@@ -792,6 +792,16 @@ class Compiler private constructor(
                     Global.Source(d.name, "ws", url, 0.0, d.json, 0, d.status, headers, pin = pin(e, url, root))
                 }
             }
+            e is Expr.Call && e.name == "agent" -> {
+                if (e.args.size !in 1..2 || e.named.isNotEmpty()) fail("agent(\"claude\") takes the agent and optionally {model, system}", e.pos)
+                if (d.every != null || d.timeout != null || d.json || d.status || d.optional) fail("agent(...) answers what you send it; it takes no every, timeout, json, status or optional", d.pos)
+                since("agent", e.pos)
+                val agent = ((e.args[0] as? Expr.Lit)?.value as? Str)?.v
+                if (agent !in AGENTS) fail("agent(...) takes ${AGENTS.joinToString { "\"$it\"" }}", e.args[0].pos)
+                guest = true
+                commands += AGENT_COMMAND
+                Global.Source(d.name, "agent", ex(e.args[0], root), 0.0, false, 0, options = e.args.getOrNull(1)?.let { ex(it, root) })
+            }
             e is Expr.Call && e.name in setOf("cmd", "stream") -> {
                 if (e.args.size != 1 || e.named.isNotEmpty()) fail("${e.name}(\"command\") takes one command", e.pos)
                 val arg = whole { ex(e.args[0], root) }
@@ -827,7 +837,7 @@ class Compiler private constructor(
                 if (e.name == "motion") commands += "read how the phone is tilted while it shows"
                 Global.Source(d.name, "android.${e.name}", null, (every ?: 60.0).coerceAtLeast(1.0), false, 0)
             }
-            else -> fail("a source is cmd(\"...\"), stream(\"...\"), http(\"...\"), file(\"...\"), clock, or android.${ANDROID.joinToString("/")}", e.pos)
+            else -> fail("a source is cmd(\"...\"), stream(\"...\"), http(\"...\"), file(\"...\"), agent(\"claude\"), clock, or android.${ANDROID.joinToString("/")}", e.pos)
         }
     }
 
@@ -935,7 +945,7 @@ class Compiler private constructor(
         val each =
             if (d.each) {
                 since(ON_EACH, d.pos)
-                wsSlot(d.expr, root) ?: fail("on … each runs for every message of a ws(...) source, by its name: on feed each { ... }", d.expr.pos)
+                messageSlot(d.expr, root) ?: fail("on … each runs for every message of a ws(...) source or reply of an agent(...), by its name: on feed each { ... }", d.expr.pos)
             } else {
                 null
             }
@@ -1470,21 +1480,25 @@ class Compiler private constructor(
         call: Expr.Call,
         scope: Scope,
     ): (Env) -> Unit {
-        if (call.args.size != 2 || call.named.isNotEmpty()) fail("send(source, message) takes a ws(...) source and a message", call.pos)
+        if (call.args.size != 2 || call.named.isNotEmpty()) fail("send(source, message) takes a ws(...) or agent(...) source and a message", call.pos)
         since("send", call.pos)
-        val slot = wsSlot(call.args[0], scope) ?: fail("send's first value is a ws(...) source, by its name: send(feed, {type: \"hello\"})", call.args[0].pos)
+        val slot = messageSlot(call.args[0], scope) ?: fail("send's first value is a ws(...) or agent(...) source, by its name: send(feed, {type: \"hello\"})", call.args[0].pos)
+        if ((globals[slot] as Global.Source).kind == "agent") {
+            val message = ex(call.args[1], scope)
+            return { env -> env.host.send(slot, message(env)) }
+        }
         val url = wsUrl(slot)
         val message = request(url, root) { withSecrets { ex(call.args[1], scope) } }
         return { env -> env.host.send(slot, message(env)) }
     }
 
-    private fun wsSlot(
+    private fun messageSlot(
         e: Expr,
         scope: Scope,
     ): Int? {
         val name = (e as? Expr.Name)?.name ?: return null
         val ref = lookup(name, scope) as? Ref.Slot ?: return null
-        return ref.index.takeIf { (globals[it] as? Global.Source)?.kind == "ws" }
+        return ref.index.takeIf { (globals[it] as? Global.Source)?.kind in setOf("ws", "agent") }
     }
 
     private fun wsUrl(slot: Int): Expr {
@@ -1844,7 +1858,7 @@ class Compiler private constructor(
         if (e.name == "speech") fail("speech(...) is an action and gives nothing back: tap with onTap: speech(\"toggle\"), and read what's heard from source said = android.speech", e.pos)
         if (e.name in Builtins.actions) fail("${e.name}(...) is an action; use it in a handler like onTap", e.pos)
         if (e.name in setOf("history", "prev")) fail("${e.name}(...) keeps samples over time, so it only works as: let x = ${e.name}(...)", e.pos)
-        if (e.name in setOf("cmd", "stream", "http", "file")) fail("${e.name}(...) is a source: source x = ${e.name}(\"...\")", e.pos)
+        if (e.name in setOf("cmd", "stream", "http", "file", "agent")) fail("${e.name}(...) is a source: source x = ${e.name}(\"...\")", e.pos)
         val b =
             Builtins.all[e.name] ?: run {
                 val isLet = ast.body.decls.any { it is Decl.Let && it.name == e.name } || e.name in nodeLets || lookup(e.name, s) is Ref.Local
