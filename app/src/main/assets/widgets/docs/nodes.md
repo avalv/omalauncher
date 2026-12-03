@@ -54,7 +54,9 @@ Every node also takes:
   moved from there, `first(fingers)`, and a second finger can be on a button at the same time (see `examples/sunset-heist`).
   A node with `onTouch` keeps the moves, so nothing around it scrolls with them. In faces, apps, panels, key bars, the strip and a widget's `screen { }`,
   `onLongPress` (with `x`, `y`, owl 10); on a tile, long-press belongs to the home screen, which uses it
-  to move and resize tiles, unless its layout is locked (`home.layout-lock` in style.toml): then a tile's `onLongPress` gets it. A node with `onTap` or `onLongPress` ripples from where it's pressed, within its `radius`, in apps, panels, faces and screens; on a widget's tile and in a key bar it stays still.
+  to move and resize tiles. When the user has locked home's layout (`home.layout-lock = true` in style.toml), a tile's
+  `onLongPress` works too: a second action for a widget, like a tap opening the alarm and a long press starting a timer.
+  Put it on the outer node for the whole tile. Without the lock it never fires there, so keep what it does reachable another way. A node with `onTap` or `onLongPress` ripples from where it's pressed, within its `radius`, in apps, panels, faces and screens; on a widget's tile and in a key bar it stays still.
   `ripple: false` (owl 14) leaves one still anywhere, for a node that shows its press itself; it needs `onTap` or `onLongPress`, so a node with only `onPress` takes no `ripple`.
   With a keyboard or a gamepad, Tab and the arrows (the D-pad) move between the nodes that
   have `onTap` or `onLongPress`, ringed in `accent`; Enter, Space or A taps one at its middle, and holding it, or Menu
