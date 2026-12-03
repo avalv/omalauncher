@@ -95,5 +95,6 @@
     <string name="prompt_speech_language">a fala não está disponível neste idioma</string>
     <string name="prompt_speech_not_downloaded">a fala deste idioma não foi baixada neste telefone</string>
     <string name="prompt_speech_mic_permission">é preciso a permissão do microfone</string>
+    <string name="audio_mic_unavailable">microfone indisponível: %1$s</string>
     <string name="prompt_speech_network">o reconhecimento de fala precisa de conexão com a rede</string>
 </resources>

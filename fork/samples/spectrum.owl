@@ -1,0 +1,26 @@
+widget "spectrum" {
+  size: 4x2
+  minSize: 2x1
+
+  meta { owl: 31; description: "The microphone's spectrum and level, live" }
+
+  source mic = android.audio
+
+  Column {
+    fill: true
+    gap: 4
+    onTap: audio("toggle")
+    Canvas {
+      fill: true
+      weight: 1
+      let n = len(mic.bands)
+      let w = width / n
+      for i in range(n) {
+        let h = 2 + mic.bands[i] * (height - 2)
+        rect(i * w + 1, height - h, w - 2, h, radius: 2, fill: alpha(accent, 0.35 + mic.bands[i] * 0.65))
+      }
+    }
+    Progress { value: mic.level * 100; height: 4 }
+    Text { text: mic.error ?? (mic.listening ? "listening · tap to stop" : "tap to listen"); fontSize: 11; color: muted; maxLines: 1 }
+  }
+}

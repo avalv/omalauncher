@@ -97,5 +97,6 @@
     <string name="prompt_speech_language">không hỗ trợ giọng nói cho ngôn ngữ này</string>
     <string name="prompt_speech_not_downloaded">chưa tải xuống gói giọng nói cho ngôn ngữ này trên điện thoại</string>
     <string name="prompt_speech_mic_permission">cần quyền dùng micrô</string>
+    <string name="audio_mic_unavailable">không dùng được micrô: %1$s</string>
     <string name="prompt_speech_network">nhận dạng giọng nói cần kết nối mạng</string>
 </resources>

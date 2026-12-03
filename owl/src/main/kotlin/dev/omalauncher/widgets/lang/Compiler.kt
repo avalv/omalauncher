@@ -13,7 +13,7 @@ class Compiler private constructor(
 
         const val MAX_SCREEN_NODES = 1000
 
-        const val LEVEL = 30
+        const val LEVEL = 31
         private const val MAX_ASSET_BYTES = 2 shl 20
 
         private const val MAX_PAGE = 1000
@@ -818,6 +818,7 @@ class Compiler private constructor(
                 if (e.name == "recent" || e.name == "strip") commands += "read the recently opened apps"
                 if (e.name == "drawer") commands += "read the launcher's apps (names and icons)"
                 if (e.name == "speech") commands += "listen through the microphone after a tap, and read what you say"
+                if (e.name == "audio") commands += "listen through the microphone after a tap, and see how loud it is"
                 if (e.name == "location") commands += "read the phone's approximate location, once you allow it"
                 if (e.name == "calendar") commands += "read events in the phone's calendars, once you allow it"
                 if (e.name == "calls") commands += CALLS_COMMAND
@@ -943,6 +944,8 @@ class Compiler private constructor(
     }
 
     private val speechSources by lazy { androidSources("speech") }
+
+    private val audioSources by lazy { androidSources("audio") }
 
     private fun androidSources(name: String) =
         ast.body.decls
@@ -1376,6 +1379,14 @@ class Compiler private constructor(
                         fail("speech(\"${word ?: "…"}\") may ask for the microphone over the widget before the finger lifts: start it in onTap", call.pos)
                     }
                     if (TriggerKind.entries.any { it.word == handlerName } && word != null && word !in SPEECH_ANYWHERE) fail("speech(\"$word\") works in onTap, not in a trigger; stop and cancel work anywhere", call.pos)
+                }
+                if (call.name == "audio") {
+                    if (audioSources.isEmpty()) fail("audio(...) needs a source to listen with: source mic = android.audio, then mic.level or mic.bands", call.pos)
+                    val word = (args[0].const as? Str)?.v
+                    if ((handlerName == "onPress" || handlerName == "onRelease") && word !in AUDIO_ANYWHERE) {
+                        fail("audio(\"${word ?: "…"}\") may ask for the microphone over the widget before the finger lifts: start it in onTap", call.pos)
+                    }
+                    if (TriggerKind.entries.any { it.word == handlerName } && word != null && word !in AUDIO_ANYWHERE) fail("audio(\"$word\") works in onTap, not in a trigger; stop works anywhere", call.pos)
                 }
                 if (call.name == "airpods") commands += AIRPODS_COMMAND
                 if (call.name == "calls" && (args[0].const as? Str)?.v.let { it == "call" || it == null }) {
@@ -1830,6 +1841,7 @@ class Compiler private constructor(
         if (e.args.isNotEmpty() && isTexts(e.args[0], s) && (e.name in texts!! || e.name !in Builtins.all)) return textCall(e, s)
         if (e.name == "paste") fail("paste() puts the clipboard's text into a state, in onTap or onLongPress: pasted = paste()", e.pos)
         if (e.name == "speech") fail("speech(...) is an action and gives nothing back: tap with onTap: speech(\"toggle\"), and read what's heard from source said = android.speech", e.pos)
+        if (e.name == "audio") fail("audio(...) is an action and gives nothing back: tap with onTap: audio(\"toggle\"), and read the sound from source mic = android.audio", e.pos)
         if (e.name in Builtins.actions) fail("${e.name}(...) is an action; use it in a handler like onTap", e.pos)
         if (e.name in setOf("history", "prev")) fail("${e.name}(...) keeps samples over time, so it only works as: let x = ${e.name}(...)", e.pos)
         if (e.name in setOf("cmd", "stream", "http", "file")) fail("${e.name}(...) is a source: source x = ${e.name}(\"...\")", e.pos)

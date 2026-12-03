@@ -93,5 +93,6 @@
     <string name="prompt_speech_language">spracheingabe gibt\'s in dieser sprache nicht</string>
     <string name="prompt_speech_not_downloaded">spracheingabe für diese sprache ist auf diesem telefon nicht geladen</string>
     <string name="prompt_speech_mic_permission">mikrofon-berechtigung fehlt</string>
+    <string name="audio_mic_unavailable">mikrofon nicht verfügbar: %1$s</string>
     <string name="prompt_speech_network">spracherkennung braucht eine netzwerkverbindung</string>
 </resources>

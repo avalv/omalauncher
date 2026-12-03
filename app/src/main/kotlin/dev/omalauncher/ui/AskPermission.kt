@@ -151,6 +151,7 @@ class WidgetAsks(
 
     fun resumed(runtime: Runtime) {
         runtime.dictation.askMic = mic::ask
+        runtime.widgetAudio.askMic = mic::ask
         runtime.location.ask = place::ask
         runtime.location.recheck()
         runtime.calendar.ask = calendar::ask
@@ -188,6 +189,7 @@ class WidgetAsks(
 
     fun paused(runtime: Runtime) {
         runtime.dictation.askMic = null
+        runtime.widgetAudio.askMic = null
         runtime.location.ask = null
         runtime.calendar.ask = null
         runtime.widgets.airpods.ask = null
