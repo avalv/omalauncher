@@ -1,4 +1,4 @@
-package dev.omalauncher.widgets.runtime
+package dev.omalauncher.widgets.lang
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

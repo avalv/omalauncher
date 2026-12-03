@@ -46,6 +46,7 @@ import dev.omalauncher.widgets.lang.Null
 import dev.omalauncher.widgets.lang.Num
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.lang.Obj
+import dev.omalauncher.widgets.lang.isLanguageTag
 import dev.omalauncher.widgets.lang.TRUE
 import dev.omalauncher.widgets.lang.FALSE
 import dev.omalauncher.widgets.lang.Program
@@ -147,6 +148,18 @@ interface Services {
     ) {}
 
     fun heard(owner: Any): String? = null
+
+    fun speakerUpdates(owner: Any): Flow<Value>? = null
+
+    fun speak(
+        owner: Any,
+        text: String,
+        language: String?,
+        rate: Float?,
+        voice: String?,
+    ) {}
+
+    fun stopSpeaking(owner: Any) {}
 
     fun androidImage(src: String): Bitmap? = null
 
@@ -522,6 +535,17 @@ class WidgetInstance(
             args.firstOrNull().textOrNull()?.let { sound(it) }
             return
         }
+        if (name == "stopSpeaking") return services.stopSpeaking(this)
+        if (name == "speak") {
+            if (inTrigger && !foreground()) return report("speak(...) in a trigger speaks only while the app or screen is open")
+            val text = args.firstOrNull().textOrNull()?.takeIf { it.isNotBlank() } ?: return
+            val how = args.getOrNull(1)
+            val options = (how as? Obj)?.fields.orEmpty()
+            val language = if (how is Obj) options["language"].textOrNull() else how.textOrNull()
+            if (language != null && !isLanguageTag(language)) return report("speak(…, \"$language\"): a language is a tag like ru-RU or zh-TW")
+            val rate = (options["rate"] as? Num)?.v?.toFloat()?.coerceIn(MIN_RATE, MAX_RATE)
+            return services.speak(this, text, language, rate, options["voice"].textOrNull())
+        }
         if (name == "web") {
             if (browsers.isEmpty()) return report("web(...) needs a Browser tile in this widget")
             when (args.firstOrNull()?.toString()) {
@@ -758,6 +782,7 @@ class WidgetInstance(
                         val pushed =
                             when {
                                 g.kind == "android.speech" -> services.speechUpdates(this@WidgetInstance)
+                                g.kind == "android.speak" -> services.speakerUpdates(this@WidgetInstance)
                                 g.kind.startsWith("android.") -> services.androidUpdates(g.kind.removePrefix("android."))
                                 else -> null
                             }
@@ -1164,6 +1189,7 @@ class WidgetInstance(
 
     fun stop() {
         services.sound(this, null, null)
+        services.stopSpeaking(this)
         jobs.forEach { it.cancel() }
         jobs.clear()
         terminals.values.forEach { it.close() }
@@ -1302,6 +1328,10 @@ class WidgetInstance(
         private const val MAX_SPRITES = 64
 
         private const val RETRY_MS = 30_000L
+
+        private const val MIN_RATE = 0.25f
+
+        private const val MAX_RATE = 4f
 
         private const val POST_TIMEOUT_S = 30
     }

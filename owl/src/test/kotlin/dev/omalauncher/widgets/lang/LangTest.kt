@@ -1400,6 +1400,24 @@ class LangTest {
         Compiler.compile(src.replace("owl: 31", "owl: 15").replace(", \"zh-TW\"", "").replace("on said.phrases { if len(value) > 0 { last = value[len(value) - 1].text } }", ""))
     }
 
+    @Test fun speakReadsAloud() {
+        val src = "widget {\n meta { owl: 31 }\n source talk = android.speak\n Text { text: talk.speaking ? \"…\" : \"say\"; onTap: speak(\"你好\", \"zh-TW\"); onLongPress: stopSpeaking() } }"
+        val p = Compiler.compile(src)
+        assertEquals("android.speak", (p.globals.single() as Global.Source).kind)
+        assertTrue(p.commands.contains("read text aloud with the phone's voice"))
+        val host = TestHost(p)
+        val text = p.root.single() as WNode.Element
+        text.handlers["onTap"]!!.run(Env.root(host), listOf(Num(0.0), Num(0.0)))
+        text.handlers["onLongPress"]!!.run(Env.root(host), listOf(Num(0.0), Num(0.0)))
+        assertEquals(listOf("speak 你好, zh-TW", "stopSpeaking "), host.actions)
+        Compiler.compile(src.replace("\"zh-TW\"", "{language: \"zh-TW\", rate: 1.2}"))
+        Compiler.compile(src.replace(", \"zh-TW\"", ""))
+        assertTrue(compileError(src.replace("owl: 31", "owl: 30")).contains("needs owl 31"))
+        assertTrue(compileError(src.replace("\"zh-TW\"", "\"chinese\"")).contains("a language is a tag like"))
+        assertTrue(compileError(src.replace("\"zh-TW\"", "{language: \"chinese\"}")).contains("a language is a tag like"))
+        assertTrue(compileError(src.replace("text: talk.speaking", "text: speak(\"a\") ")).contains("is an action"))
+    }
+
     @Test fun androidLocationAskedForOnATap() {
         val src = "widget {\n meta { owl: 18 }\n source here = android.location\n Text { text: here.available ? fixed(here.lat, 2) + \",\" + fixed(here.lon, 2) : \"where?\"; onTap: location(\"request\") } }"
         val p = Compiler.compile(src)

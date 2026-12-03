@@ -75,6 +75,7 @@ import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.app
 import dev.omalauncher.widgets.lang.Program
 import dev.omalauncher.widgets.runtime.Dictation
+import dev.omalauncher.widgets.runtime.WidgetSpeaker
 import dev.omalauncher.widgets.runtime.PhoneLocation
 import dev.omalauncher.widgets.runtime.PhoneCalendar
 import dev.omalauncher.widgets.runtime.NotificationDots
@@ -129,6 +130,8 @@ class Runtime(
     val widgets = WidgetEngine(context, proot, this)
 
     val dictation = Dictation(context)
+
+    val widgetSpeaker = WidgetSpeaker(context)
 
     val location = PhoneLocation(context)
 

@@ -106,7 +106,3 @@ class Dictation(
         speech.error = context.getString(R.string.prompt_speech_mic_permission)
     }
 }
-
-private val LANGUAGE_TAG = Regex("[a-zA-Z]{2,3}(-[a-zA-Z]{4})?(-([a-zA-Z]{2}|[0-9]{3}))?")
-
-fun isLanguageTag(tag: String) = LANGUAGE_TAG.matches(tag)

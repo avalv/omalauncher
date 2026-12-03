@@ -818,6 +818,7 @@ class Compiler private constructor(
                 if (e.name == "recent" || e.name == "strip") commands += "read the recently opened apps"
                 if (e.name == "drawer") commands += "read the launcher's apps (names and icons)"
                 if (e.name == "speech") commands += "listen through the microphone after a tap, and read what you say"
+                if (e.name == "speak") commands += SPEAK_COMMAND
                 if (e.name == "location") commands += "read the phone's approximate location, once you allow it"
                 if (e.name == "calendar") commands += "read events in the phone's calendars, once you allow it"
                 if (e.name == "calls") commands += CALLS_COMMAND
@@ -1375,12 +1376,18 @@ class Compiler private constructor(
                     if (args.size == 2) {
                         since(SPEECH_LANGUAGE, call.pos)
                         if (word in SPEECH_ANYWHERE) fail("speech(\"$word\") takes no language: only start and toggle listen in one", call.pos)
-                        (args[1].const as? Str)?.v?.let { if (!Regex("[a-zA-Z]{2,3}(-[a-zA-Z]{4})?(-([a-zA-Z]{2}|[0-9]{3}))?").matches(it)) fail("speech(\"${word ?: "…"}\", \"$it\"): a language is a tag like ru-RU, en-US or zh-TW, or a list of them", call.pos) }
+                        (args[1].const as? Str)?.v?.let { if (!isLanguageTag(it)) fail("speech(\"${word ?: "…"}\", \"$it\"): a language is a tag like ru-RU, en-US or zh-TW, or a list of them", call.pos) }
                     }
                     if ((handlerName == "onPress" || handlerName == "onRelease") && word !in SPEECH_ANYWHERE) {
                         fail("speech(\"${word ?: "…"}\") may ask for the microphone over the widget before the finger lifts: start it in onTap", call.pos)
                     }
                     if (TriggerKind.entries.any { it.word == handlerName } && word != null && word !in SPEECH_ANYWHERE) fail("speech(\"$word\") works in onTap, not in a trigger; stop and cancel work anywhere", call.pos)
+                }
+                if (call.name == "speak") {
+                    commands += SPEAK_COMMAND
+                    val how = args.getOrNull(1)?.const
+                    val language = (how as? Str)?.v ?: ((how as? Obj)?.fields?.get("language") as? Str)?.v
+                    if (language != null && !isLanguageTag(language)) fail("speak(…, \"$language\"): a language is a tag like ru-RU, en-US or zh-TW", call.pos)
                 }
                 if (call.name == "airpods") commands += AIRPODS_COMMAND
                 if (call.name == "calls" && (args[0].const as? Str)?.v.let { it == "call" || it == null }) {
