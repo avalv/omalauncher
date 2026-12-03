@@ -149,7 +149,7 @@ private fun DesktopScreen(
 
     val panelShown by remember(state) { derivedStateOf { state.drawer.value > 0.01f } }
     val drawerOpen by remember(state) { derivedStateOf { state.drawer.value >= 1f } }
-    val drawerMoving by remember(state) { derivedStateOf { state.drawer.value > 0f } }
+    val drawerMoving by remember(state) { derivedStateOf { state.drawer.value > 0f || state.drawer.targetValue > 0f } }
     LaunchedEffect(panelShown) { if (!panelShown) state.query = "" }
 
     fun launch(hit: AppHit) {
