@@ -13,7 +13,7 @@ class Compiler private constructor(
 
         const val MAX_SCREEN_NODES = 1000
 
-        const val LEVEL = 29
+        const val LEVEL = 30
         private const val MAX_ASSET_BYTES = 2 shl 20
 
         private const val MAX_PAGE = 1000
@@ -1111,9 +1111,7 @@ class Compiler private constructor(
                 if (h.name == "onPull" && body.props.none { it.name == "lazy" || n.type == "Column" && it.name == "scroll" }) {
                     fail("onPull runs when a list is pulled down past its top: add ${if (n.type == "Column") "scroll: true or " else ""}lazy: true", h.pos)
                 }
-                if (h.name == "onLongPress" && inScreen == false && !isFace) {
-                    fail("long-press on a tile belongs to the home screen, which lifts it to move and resize it; onLongPress works in faces, apps and a screen { }", h.pos)
-                }
+                if (h.name == "onLongPress" && inScreen == false && !isFace) since(TILE_LONG_PRESS, h.pos)
                 since(h.name, h.pos)
                 h.name to handler(h, scope)
             }
