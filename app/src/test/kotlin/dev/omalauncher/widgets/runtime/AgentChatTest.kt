@@ -36,6 +36,29 @@ class AgentChatTest {
         assertEquals(LinkEvent.Done(), events.last())
     }
 
+    @Test fun codexRunsItsAppServerWithTheWidgetsPromptReadOnly() {
+        assertEquals("exec codex app-server", AgentChat.command("codex", "gpt-5", "x"))
+        val sent = ArrayList<String>()
+        val link = AgentChat.link("codex", "gpt-5", "Translate.") { sent += it }
+        assertTrue(link.open(null).isEmpty())
+        assertTrue(sent.single().contains("\"initialize\""))
+        assertTrue(link.read("""{"id":1,"result":{}}""").isEmpty())
+        val start = sent.first { it.contains("thread/start") }
+        for (part in listOf("\"approvalPolicy\":\"never\"", "\"sandbox\":\"read-only\"", "\"baseInstructions\":\"Translate.\"", "\"model\":\"gpt-5\"", "\"ephemeral\":true")) assertTrue(part, part in start)
+        assertTrue(LinkEvent.Ready in link.read("""{"id":2,"result":{"thread":{"id":"t1"}}}"""))
+        link.prompt("<say from=\"ru\" to=\"zh-TW\">Где аптека?</say>")
+        assertTrue(sent.last().contains("turn/start"))
+        val events =
+            listOf(
+                """{"id":3,"result":{"turn":{"id":"u1"}}}""",
+                """{"method":"item/agentMessage/delta","params":{"itemId":"m1","delta":"藥局"}}""",
+                """{"method":"item/agentMessage/delta","params":{"itemId":"m1","delta":"在哪裡？"}}""",
+                """{"method":"turn/completed","params":{"turn":{"id":"u1","status":"completed"}}}""",
+            ).flatMap { link.read(it) }
+        assertEquals("藥局在哪裡？", events.filterIsInstance<LinkEvent.Text>().joinToString("") { it.text })
+        assertEquals(LinkEvent.Done(), events.last())
+    }
+
     private companion object {
         val RECORDED =
             listOf(
