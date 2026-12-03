@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -275,6 +276,14 @@ internal fun FolderPanel(
         Modifier
             .fillMaxSize()
             .zIndex(4f)
+            .pointerInput(grow) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (grow.isRunning) event.changes.forEach { it.consume() }
+                    }
+                }
+            }
             .drawBehind { drawRect(dim.copy(alpha = LauncherStyle.folderDim * grow.value.coerceIn(0f, 1f))) }
             .holdsKeys()
             .graphicsLayer {
