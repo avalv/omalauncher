@@ -38,7 +38,7 @@ internal object SystemEngine : Engine {
         bus: AudioBus,
         languages: List<Locale>,
         heard: Heard,
-    ): Listening = SystemListening(context.applicationContext, bus, languages.map { it.toLanguageTag() }, heard).also { it.next() }
+    ): Listening = SystemListening(context.applicationContext, bus, languages.map { it.toLanguageTag() }, heard).also { it.start() }
 
     val offDevice = HashSet<String>()
 
@@ -94,7 +94,6 @@ private class SystemListening(
             recognizer ?: run {
                 val made = if (onDevice && Build.VERSION.SDK_INT >= 31) SpeechRecognizer.createOnDeviceSpeechRecognizer(context) else SpeechRecognizer.createSpeechRecognizer(context)
                 made.setRecognitionListener(Listener(made))
-                logSupport(made)
                 Log.i(TAG, "listening with the ${if (onDevice) "on-device" else "regular"} recognizer in $language")
                 recognizer = made
                 made
@@ -107,18 +106,35 @@ private class SystemListening(
         }
     }
 
-    private fun logSupport(r: SpeechRecognizer) {
-        if (Build.VERSION.SDK_INT < 33) return
-        runCatching {
-            r.checkRecognitionSupport(
+    fun start() {
+        if (!onDevice || Build.VERSION.SDK_INT < 33 || !SpeechRecognizer.isRecognitionAvailable(context)) return next()
+        val probe = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+        var answered = false
+        fun go(installed: List<String>?) {
+            if (answered) return
+            answered = true
+            probe.destroy()
+            val missing = installed?.let { known -> asked.filter { tag -> known.none { it.equals(tag, true) || it.equals(SystemEngine.GOOGLE_NAMES[tag], true) } } }.orEmpty()
+            Log.i(TAG, "the on-device recognizer knows ${installed ?: "?"}")
+            if (missing.isNotEmpty()) {
+                Log.i(TAG, "it lacks ${missing.joinToString()}: the regular recognizer listens")
+                onDevice = false
+            }
+            next()
+        }
+        main.postDelayed({ go(null) }, SUPPORT_WAIT_MS)
+        try {
+            probe.checkRecognitionSupport(
                 intent(),
                 context.mainExecutor,
                 object : RecognitionSupportCallback {
-                    override fun onSupportResult(support: RecognitionSupport) = Log.i(TAG, "it knows on the phone ${support.installedOnDeviceLanguages}, can download ${support.supportedOnDeviceLanguages.size} more, ${support.onlineLanguages.size} online").let {}
+                    override fun onSupportResult(support: RecognitionSupport) = go(support.installedOnDeviceLanguages)
 
-                    override fun onError(error: Int) = Log.i(TAG, "it can't say which languages it knows ($error)").let {}
+                    override fun onError(error: Int) = go(null)
                 },
             )
+        } catch (e: SecurityException) {
+            go(null)
         }
     }
 
@@ -319,6 +335,8 @@ private class SystemListening(
         private const val ERROR_SERVER_DISCONNECTED = 11
 
         private const val RETRY_MS = 300L
+
+        private const val SUPPORT_WAIT_MS = 2000L
 
         private const val SESSION_MS = 5 * 60 * 1000
 

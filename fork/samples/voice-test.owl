@@ -18,18 +18,18 @@ app "voice test" {
   source said = android.speech
   source talk = android.speak
   source tr = agent("claude", {model: "haiku", system: job})
-  state one = 0
-  state two = 2
+  state one = 0 persist
+  state two = 2 persist
   state picking = ""
-  state voice = true
-  state engine = "auto"
+  state voice = true persist
+  state engine = "auto" persist
   state heard = []
   state done = []
   state toLang = "zh-TW"
   state toRate = 1.15
   state heardMs = null
   state spoken = 0
-  state rates = [1.3, 1.15]
+  state rates = [1.3, 1.15] persist
 
   let a = langs[one]
   let b = langs[two]
@@ -84,21 +84,6 @@ app "voice test" {
       }
     }
 
-    Row {
-      gap: 8
-      for side in [0, 1] {
-        Row {
-          weight: 1
-          justify: center
-          align: center
-          gap: 4
-          Text { text: "−"; fontSize: 18; padding: [12, 2]; radius: 8; background: alpha(muted, 0.15); onTap: rates = side == 0 ? [max(0.5, rates[0] - 0.1), rates[1]] : [rates[0], max(0.5, rates[1] - 0.1)] }
-          Text { text: "🔊 ${fixed(rates[side], 1)}×"; font: mono; fontSize: 12; color: muted }
-          Text { text: "+"; fontSize: 18; padding: [12, 2]; radius: 8; background: alpha(muted, 0.15); onTap: rates = side == 0 ? [min(3, rates[0] + 0.1), rates[1]] : [rates[0], min(3, rates[1] + 0.1)] }
-        }
-      }
-    }
-
     Column {
       weight: 1
       gap: 8
@@ -123,7 +108,7 @@ app "voice test" {
     }
 
     Text {
-      text: said.error ?? tr.error ?? talk.error ?? (said.listening ? (said.text ? said.text : "listening…") : tr.ready ? "" : "starting Claude…")
+      text: said.error ?? tr.error ?? talk.error ?? (said.listening ? (said.partial ? said.partial : "listening…") : tr.ready ? "" : "starting Claude…")
       color: (said.error ?? tr.error ?? talk.error) != null ? red : muted
       fontSize: 14
       align: center
@@ -149,14 +134,41 @@ app "voice test" {
         onTap: speech("toggle", {languages: [a.tag, b.tag], engine: engine})
       }
       Text { text: "↺"; fontSize: 22; padding: 10; radius: 24; background: alpha(muted, 0.15); onTap: { send(tr, null); heard = []; done = []; spoken = 0 } }
+      Box {
+        Text { text: "⚙"; fontSize: 22; padding: 10; radius: 24; background: alpha(muted, 0.15); onTap: picking = "settings" }
+        Popup {
+          visible: picking == "settings"
+          position: above
+          onDismiss: picking = ""
+          Column {
+            gap: 10
+            padding: [16, 12]
+            width: 280
+            Text { text: "Reading speed"; bold: true }
+            for side in [0, 1] {
+              Column {
+                gap: 2
+                Row {
+                  Text { text: side == 0 ? a.name : b.name; weight: 1 }
+                  Text { text: "${fixed(rates[side], 2)}×"; font: mono; color: muted }
+                }
+                Slider { value: rates[side]; min: 0.5; max: 2.5; step: 0.05; onChange: rates = side == 0 ? [value, rates[1]] : [rates[0], value] }
+              }
+            }
+            Row {
+              Text { text: "Recognition"; weight: 1 }
+              Text { text: engine == "auto" ? "models on the phone" : "Google"; color: accent; onTap: { if said.listening { speech("stop") }; engine = engine == "auto" ? "system" : "auto" } }
+            }
+          }
+        }
+      }
     }
 
     Row {
       align: center
-      gap: 6
-      Text { text: engine == "auto" ? "auto" : "phone"; font: mono; fontSize: 11; padding: [6, 3]; radius: 6; background: alpha(muted, 0.15); onTap: { if said.listening { speech("stop") }; engine = engine == "auto" ? "system" : "auto" } }
       Text {
         weight: 1
+        align: center
         font: mono
         fontSize: 10
         color: muted

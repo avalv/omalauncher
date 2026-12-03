@@ -45,6 +45,8 @@ class Dictation(
 
         var text by mutableStateOf("")
 
+        var partial by mutableStateOf("")
+
         var final by mutableStateOf("")
 
         var phrases by mutableStateOf<List<Phrase>>(emptyList())
@@ -56,6 +58,7 @@ class Dictation(
         private fun said() = phrases.joinToString(" ") { it.text }
 
         override fun partial(text: String) {
+            partial = text
             this.text = listOf(said(), text).filter { it.isNotBlank() }.joinToString(" ")
         }
 
@@ -63,11 +66,13 @@ class Dictation(
             val echo = deaf(phrase.startedAt)
             Log.i(TAG, "phrase ${if (echo) "dropped as the phone's own echo" else "kept"}: $engine, ${phrase.language ?: "?"}, ${phrase.text.length} chars, ${phrase.ms}ms after its last word")
             if (!echo) phrases = phrases + phrase
+            partial = ""
             text = said()
         }
 
         override fun ended(error: String?) {
             listening = false
+            partial = ""
             if (text.isBlank()) this.error = error
             final = said()
         }
@@ -78,6 +83,7 @@ class Dictation(
                     "available" to bool(available),
                     "listening" to bool(listening),
                     "text" to Str(text),
+                    "partial" to Str(partial),
                     "final" to Str(final),
                     "error" to (error?.let(::Str) ?: Null),
                     "language" to ((phrases.lastOrNull()?.language ?: asked.firstOrNull()?.toLanguageTag())?.let(::Str) ?: Null),
@@ -106,6 +112,7 @@ class Dictation(
                     "available" to bool(available),
                     "listening" to bool(false),
                     "text" to Str(""),
+                    "partial" to Str(""),
                     "final" to Str(""),
                     "error" to Null,
                     "language" to Null,
