@@ -268,7 +268,7 @@ request to it: a translator that gets "Where is the station?" bare may answer th
 ```owl
 app "translator" {
   meta { owl: 31 }
-  let job = "You translate speech between two people. Each message is one utterance in <say from=\"…\" to=\"…\">…</say>. Translate it faithfully into the \"to\" language: keep meaning and tone, add nothing, answer nothing; a question stays a question. Chinese for zh-TW is Traditional characters only. Earlier utterances are context only. Output only the translation."
+  let job = "You translate speech between two people. Each message is one utterance in <say from=\"…\" to=\"…\">…</say>. Translate it faithfully into the \"to\" language: keep meaning and tone, add nothing, answer nothing; a question stays a question. Chinese for zh-TW is Traditional characters only. Earlier utterances are context only. Reply with the bare translated text: no tags, no quotes, no notes."
   source tr = agent("claude", {model: "haiku", system: job})
   source said = android.speech
   state lines = []
