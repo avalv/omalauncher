@@ -20,7 +20,8 @@
     <string name="style_home_apps">додатки на головному</string>
     <string name="style_boxed">у рамці</string>
     <string name="style_icon_only">лише значок</string>
-    <string name="style_layout_lock">блокування розкладки</string>
+    <string name="style_behavior">поведінка</string>
+    <string name="style_layout_lock">блокування робочого столу</string>
     <string name="style_recent_apps">нещодавні додатки</string>
     <string name="style_prompt_bar">рядок запиту</string>
     <string name="style_shown">показувати</string>

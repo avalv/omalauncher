@@ -24,7 +24,8 @@
     <string name="style_home_apps">برنامه‌ها</string>
     <string name="style_boxed">قاب‌دار</string>
     <string name="style_icon_only">فقط نماد</string>
-    <string name="style_layout_lock">قفل چیدمان</string>
+    <string name="style_behavior">رفتار</string>
+    <string name="style_layout_lock">قفل دسکتاپ</string>
     <string name="style_recent_apps">برنامه‌های اخیر</string>
     <string name="style_prompt_bar">نوار ورودی</string>
     <string name="style_shown">نمایان</string>

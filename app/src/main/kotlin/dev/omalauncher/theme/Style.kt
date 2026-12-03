@@ -172,7 +172,7 @@ class Style(
             Setting.Flag(
                 "home.layout-lock",
                 false,
-                "Holds home's layout still: a long press doesn't move tiles or open home's menu, and goes to a widget's own onLongPress instead. Holding a finger still for 3 seconds unlocks it until the screen goes off.",
+                "Holds home's pages still: a long press doesn't move tiles or open home's menu, and goes to a widget's own onLongPress instead. Holding a finger still for 3 seconds unlocks it until the screen goes off.",
             )
         val RECENT_APPS = Setting.Flag("home.recent-apps", true, "The strip of recently used apps above the prompt bar; what it shows is strip.owl in the widgets folder.")
         val PROMPT_BAR =
