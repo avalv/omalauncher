@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="ai_title">AI</string>
+    <string name="ai_agents">agen</string>
     <string name="prompts_title">prompt</string>
     <string name="prompts_intro">Apa yang dikatakan setiap tombol agen kepada agen. Ini file di %1$s: pembaruan tidak menyentuh yang kamu ubah, dan atur ulang menyimpan yang lama sebagai .bak.</string>
     <string name="prompts_new_widget">widget baru</string>

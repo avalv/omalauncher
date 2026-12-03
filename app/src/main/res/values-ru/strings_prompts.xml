@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="ai_title">ИИ</string>
+    <string name="ai_agents">агенты</string>
     <string name="prompts_title">промпты</string>
     <string name="prompts_intro">Что каждая кнопка агента говорит агенту. Это файлы в %1$s: обновления не трогают те, что вы изменили, а сброс сохраняет старый как .bak.</string>
     <string name="prompts_new_widget">новый виджет</string>

@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="ai_title">ШІ</string>
+    <string name="ai_agents">агенти</string>
     <string name="prompts_title">промпти</string>
     <string name="prompts_intro">Що кожна кнопка агента каже агенту. Це файли в %1$s: оновлення не чіпають ті, що ви змінили, а скидання зберігає старий як .bak.</string>
     <string name="prompts_new_widget">новий віджет</string>

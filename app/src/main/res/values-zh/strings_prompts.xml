@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="ai_title">AI</string>
+    <string name="ai_agents">智能体</string>
     <string name="prompts_title">提示词</string>
     <string name="prompts_intro">每个智能体按钮对智能体说的话。它们是 %1$s 中的文件：更新不会改动你编辑过的文件，重置会把旧的保留为 .bak。</string>
     <string name="prompts_new_widget">新小组件</string>
