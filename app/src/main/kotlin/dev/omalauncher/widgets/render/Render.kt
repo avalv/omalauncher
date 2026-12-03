@@ -37,6 +37,7 @@ import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.isOutOfBounds
+import androidx.compose.ui.input.pointer.PointerEventPass
 import dev.omalauncher.ui.RepeatDelay
 import dev.omalauncher.ui.RepeatInterval
 import androidx.compose.foundation.lazy.LazyColumn
@@ -1012,10 +1013,12 @@ private fun handlers(
                                 }
                             }
                         try {
+                            fun taken(c: PointerInputChange) = c.isConsumed && (claim == null || claim.at < down.uptimeMillis)
                             while (true) {
                                 val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                                if (!c.pressed || c.isOutOfBounds(size, extendedTouchPadding)) break
-                                if (c.isConsumed && (claim == null || claim.at < down.uptimeMillis)) break
+                                if (!c.pressed || c.isOutOfBounds(size, extendedTouchPadding) || taken(c)) break
+                                val after = awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == down.id } ?: break
+                                if (taken(after)) break
                             }
                         } finally {
                             repeating?.cancel()
