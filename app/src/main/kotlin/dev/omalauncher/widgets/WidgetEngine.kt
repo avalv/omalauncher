@@ -257,8 +257,7 @@ class WidgetEngine(
 
     val panelCloses = MutableSharedFlow<String>(extraBufferCapacity = 4)
 
-    private fun gesturePanels() =
-        setOfNotNull(drawerPanel(), LauncherStyle.style[Style.SWIPE_DOWN]) + (Style.SWIPE_UP_ZONES.values + Style.SWIPE_DOWN_ZONES.values).mapNotNull { LauncherStyle.style[it] }
+    private fun gesturePanels() = setOfNotNull(drawerPanel(), LauncherStyle.style[Style.SWIPE_DOWN])
 
     fun keybarInstance(): WidgetInstance? =
         listOf(KEYBAR, STOCK_KEYBAR).firstNotNullOfOrNull { name -> specs.firstOrNull { it.file.name == name && it.kind == OwlKind.Keybar }?.let(::instance) }
