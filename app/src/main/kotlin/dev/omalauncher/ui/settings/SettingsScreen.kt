@@ -124,12 +124,12 @@ fun SettingsScreen(
                 SettingsRow(R.string.settings_linux, linuxStatus, onLinux),
                 if (installed) {
                     SettingsRow(
-                        R.string.settings_agents,
+                        R.string.ai_title,
                         runtime.agents.default?.let { stringResource(R.string.settings_agents_default, it.name) } ?: stringResource(R.string.settings_agents_install),
                         onAgents,
                     )
                 } else {
-                    SettingsRow(R.string.settings_agents, needsLinux, onLinux)
+                    SettingsRow(R.string.ai_title, needsLinux, onLinux)
                 },
                 SettingsRow(R.string.settings_packages, if (installed) stringResource(R.string.settings_packages_subtitle) else needsLinux, if (installed) onPackages else onLinux),
                 SettingsRow(R.string.link_computers_title, linkedComputersStatus(runtime), onComputers),

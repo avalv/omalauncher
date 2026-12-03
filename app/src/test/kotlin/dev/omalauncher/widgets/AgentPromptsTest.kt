@@ -102,7 +102,7 @@ class AgentPromptsTest {
         user.writeText("mine")
         AgentPrompts.stock(dir, AgentPrompt.Fix).writeText("newer")
         assertEquals(PromptStatus.AuthorNewer, AgentPrompts.status(dir, AgentPrompt.Fix, files::recorded))
-        AgentPrompts.reset(dir, AgentPrompt.Fix, files::adopt)
+        AgentPrompts.reset(dir, AgentPrompt.Fix, files::replace)
         assertEquals("mine", File(dir, "fix.md.bak").readText())
         assertEquals("newer", user.readText())
         assertEquals(PromptStatus.Stock, AgentPrompts.status(dir, AgentPrompt.Fix, files::recorded))

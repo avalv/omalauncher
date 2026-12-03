@@ -1,20 +1,22 @@
 package dev.omalauncher.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -29,12 +31,14 @@ import dev.omalauncher.widgets.PromptStatus
 import dev.omalauncher.widgets.compareAgentPromptCommand
 import dev.omalauncher.widgets.editAgentPromptCommand
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.omalauncher.ui.ActionsRow
 import dev.omalauncher.ui.BracketAction
+import dev.omalauncher.ui.Glyph
 import dev.omalauncher.ui.JobLog
+import dev.omalauncher.ui.Symbol
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.ui.Palette
@@ -53,27 +57,50 @@ fun AgentsScreen(
 ) {
     val store = runtime.agents
     val scope = rememberCoroutineScope()
-    OverlayPanel(stringResource(R.string.agents_title), onDismiss, contentWidth = ReadingWidth) {
-        BasicText(
-            stringResource(R.string.agents_intro),
-            Modifier.padding(vertical = 8.dp),
-            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-        )
+    var agentsOpen by rememberSaveable { mutableStateOf(true) }
+    var promptsOpen by rememberSaveable { mutableStateOf(false) }
+    OverlayPanel(stringResource(R.string.ai_title), onDismiss, contentWidth = ReadingWidth) {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(AGENTS, key = { it.bin }) { agent ->
-                AgentRow(
-                    agent = agent,
-                    installed = agent in store.installed,
-                    state = store.states[agent.bin] ?: JobState.Idle,
-                    onInstall = { scope.launch { store.install(agent) } },
-                    onRemove = { scope.launch { store.remove(agent) } },
-                    onOpen = { onOpen(agent) },
-                )
+            item(key = "agents-head") { SectionHead(stringResource(R.string.ai_agents), agentsOpen) { agentsOpen = !agentsOpen } }
+            if (agentsOpen) {
+                item(key = "agents-intro") { Intro(stringResource(R.string.agents_intro)) }
+                items(AGENTS, key = { it.bin }) { agent ->
+                    AgentRow(
+                        agent = agent,
+                        installed = agent in store.installed,
+                        state = store.states[agent.bin] ?: JobState.Idle,
+                        onInstall = { scope.launch { store.install(agent) } },
+                        onRemove = { scope.launch { store.remove(agent) } },
+                        onOpen = { onOpen(agent) },
+                    )
+                }
             }
-            prompts(runtime, onAgent)
+            item(key = "prompts-head") { SectionHead(stringResource(R.string.prompts_title), promptsOpen) { promptsOpen = !promptsOpen } }
+            if (promptsOpen) item(key = "prompts") { Prompts(runtime, onAgent) }
         }
     }
 }
+
+@Composable
+private fun SectionHead(
+    title: String,
+    open: Boolean,
+    onToggle: () -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onToggle)
+            .padding(top = 12.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicText(title, Modifier.weight(1f), style = Mono.copy(color = Palette.accent, fontSize = TextSize.Item))
+        Symbol(if (open) Glyph.ChevronUp else Glyph.ChevronDown, Palette.muted)
+    }
+}
+
+@Composable
+private fun Intro(text: String) = BasicText(text, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
 
 @Composable
 private fun AgentRow(
@@ -108,47 +135,44 @@ private fun AgentRow(
     }
 }
 
-private fun LazyListScope.prompts(
+@Composable
+private fun Prompts(
     runtime: Runtime,
     onAgent: (title: String, command: (bin: String) -> String) -> Unit,
 ) {
-    item(key = "prompts") {
-        val dir = runtime.widgets.promptsDir
-        val scope = rememberCoroutineScope()
-        var changes by remember { mutableIntStateOf(0) }
-        val statuses by produceState(emptyMap<AgentPrompt, PromptStatus>(), changes) {
-            while (true) {
-                value = withContext(Dispatchers.IO) { AgentPrompt.entries.associateWith { AgentPrompts.status(dir, it, runtime.provisioner::recorded) } }
-                delay(2_000)
-            }
-        }
+    val dir = runtime.widgets.promptsDir
+    val scope = rememberCoroutineScope()
+    var statuses by remember { mutableStateOf(emptyMap<AgentPrompt, PromptStatus>()) }
 
-        fun reset(prompts: List<AgentPrompt>) {
-            scope.launch {
-                withContext(Dispatchers.IO) { prompts.forEach { runCatching { AgentPrompts.reset(dir, it, runtime.provisioner::adopt) } } }
-                changes++
-            }
+    suspend fun load() {
+        statuses = withContext(Dispatchers.IO) { AgentPrompt.entries.associateWith { AgentPrompts.status(dir, it, runtime.provisioner::recorded) } }
+    }
+    LifecycleResumeEffect(Unit) {
+        val job = scope.launch { load() }
+        onPauseOrDispose { job.cancel() }
+    }
+
+    fun reset(prompts: List<AgentPrompt>) {
+        scope.launch {
+            withContext(Dispatchers.IO) { prompts.forEach { runCatching { AgentPrompts.reset(dir, it, runtime.provisioner::replace) } } }
+            load()
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            BasicText(stringResource(R.string.prompts_title), Modifier.padding(top = 20.dp), style = Mono.copy(color = Palette.accent))
-            BasicText(
-                stringResource(R.string.prompts_intro, "~/${AgentPrompts.GUEST_DIR}"),
-                style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Intro(stringResource(R.string.prompts_intro, "~/${AgentPrompts.GUEST_DIR}"))
+        for (prompt in AgentPrompt.entries) {
+            val status = statuses[prompt] ?: PromptStatus.Stock
+            PromptRow(
+                prompt,
+                status,
+                onEdit = { onAgent("Edit prompt ${prompt.fileName}") { editAgentPromptCommand(it, prompt) } },
+                onCompare = { onAgent("Compare prompt ${prompt.fileName}") { compareAgentPromptCommand(it, prompt) } },
+                onReset = { reset(listOf(prompt)) },
             )
-            for (prompt in AgentPrompt.entries) {
-                val status = statuses[prompt] ?: PromptStatus.Stock
-                PromptRow(
-                    prompt,
-                    status,
-                    onEdit = { onAgent("Edit prompt ${prompt.fileName}") { editAgentPromptCommand(it, prompt) } },
-                    onCompare = { onAgent("Compare prompt ${prompt.fileName}") { compareAgentPromptCommand(it, prompt) } },
-                    onReset = { reset(listOf(prompt)) },
-                )
-            }
-            if (statuses.values.any { it != PromptStatus.Stock }) {
-                ActionsRow(Modifier.fillMaxWidth(), actions = {
-                    BracketAction(stringResource(R.string.prompts_reset_all), Palette.red) { reset(AgentPrompt.entries) }
-                }) {}
+        }
+        if (statuses.values.any { it != PromptStatus.Stock }) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                BracketAction(stringResource(R.string.prompts_reset_all), Palette.red) { reset(AgentPrompt.entries) }
             }
         }
     }

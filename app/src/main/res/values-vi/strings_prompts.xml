@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="ai_title">AI</string>
+    <string name="ai_agents">tác tử</string>
     <string name="prompts_title">lời nhắc</string>
     <string name="prompts_intro">Điều mỗi nút tác tử nói với tác tử. Đó là các tệp trong %1$s: bản cập nhật không đụng đến tệp bạn đã sửa, và đặt lại giữ bản cũ dưới dạng .bak.</string>
     <string name="prompts_new_widget">widget mới</string>

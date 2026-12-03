@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="ai_title">AI</string>
+    <string name="ai_agents">エージェント</string>
     <string name="prompts_title">プロンプト</string>
     <string name="prompts_intro">各エージェントボタンがエージェントに伝える内容。%1$s のファイルです。編集したものは更新で上書きされず、リセットすると古いものを .bak として残します。</string>
     <string name="prompts_new_widget">新しいウィジェット</string>

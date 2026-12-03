@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="ai_title">IA</string>
+    <string name="ai_agents">agenti</string>
     <string name="prompts_title">prompt</string>
     <string name="prompts_intro">Cosa dice all\'agente ogni pulsante agente. Sono file in %1$s: gli aggiornamenti lasciano stare quelli che modifichi, e ripristina tiene il vecchio come .bak.</string>
     <string name="prompts_new_widget">nuovo widget</string>

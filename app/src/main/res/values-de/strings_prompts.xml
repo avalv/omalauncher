@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="ai_title">KI</string>
+    <string name="ai_agents">agenten</string>
     <string name="prompts_title">prompts</string>
     <string name="prompts_intro">Was jeder Agent-Button dem Agenten sagt. Es sind Dateien in %1$s: Updates lassen die, die du bearbeitest, in Ruhe, und Zurücksetzen behält deine alte Version als .bak.</string>
     <string name="prompts_new_widget">neues widget</string>

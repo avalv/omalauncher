@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="ai_title">الذكاء الاصطناعي</string>
+    <string name="ai_agents">الوكلاء</string>
     <string name="prompts_title">الموجّهات</string>
     <string name="prompts_intro">ما يقوله كل زر وكيل للوكيل. إنها ملفات في %1$s: التحديثات لا تمس ما عدّلته، وإعادة التعيين تحفظ القديم باسم .bak.</string>
     <string name="prompts_new_widget">أداة جديدة</string>

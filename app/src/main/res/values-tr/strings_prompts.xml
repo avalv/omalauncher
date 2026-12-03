@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="ai_title">YZ</string>
+    <string name="ai_agents">ajanlar</string>
     <string name="prompts_title">istemler</string>
     <string name="prompts_intro">Her ajan düğmesinin ajana ne söylediği. %1$s içindeki dosyalardır: güncellemeler düzenlediklerine dokunmaz, sıfırlama eskisini .bak olarak saklar.</string>
     <string name="prompts_new_widget">yeni widget</string>
