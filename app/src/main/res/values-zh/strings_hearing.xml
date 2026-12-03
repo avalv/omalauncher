@@ -6,4 +6,5 @@
     <string name="hearing_parakeet">25 种欧洲语言，包括俄语、乌克兰语和英语。需下载 %1$s。</string>
     <string name="hearing_sensevoice">中文、粤语、日语、韩语和英语。需下载 %1$s。</string>
     <string name="hearing_delete">删除 · %1$s</string>
+    <string name="hearing_language_id">在两种语言各需不同模型时（如俄语和中文）分辨说的是哪种。需下载 %1$s。</string>
 </resources>

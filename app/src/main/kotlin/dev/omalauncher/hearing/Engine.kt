@@ -31,11 +31,6 @@ interface Listening {
 interface Engine {
     val id: String
 
-    fun hears(
-        context: Context,
-        language: Locale,
-    ): Boolean
-
     @MainThread
     fun listen(
         context: Context,
@@ -52,16 +47,15 @@ object Ears {
 
     const val LOCAL = "local"
 
-    val local: List<Engine> = LocalModel.ALL.map(::LocalEngine)
-
     fun pick(
         context: Context,
         languages: List<Locale>,
         wanted: String,
     ): Engine {
         if (wanted == SYSTEM) return SystemEngine
-        val asked = languages.ifEmpty { listOf(Locale.getDefault()) }
-        return local.firstOrNull { e -> (wanted == AUTO || wanted == LOCAL || wanted == e.id) && asked.all { e.hears(context, it) } } ?: SystemEngine
+        val asked = languages.ifEmpty { listOf(Locale.getDefault()) }.map { it.language }
+        val ready = LocalModel.ALL.filter { (wanted == AUTO || wanted == LOCAL || wanted == it.id) && it.ready(context) }
+        return LocalModel.cover(ready, asked, LanguageId.ready(context))?.let(::LocalEngine) ?: SystemEngine
     }
 
     fun available(context: Context) = SystemEngine.available(context) || LocalModel.ALL.any { it.ready(context) }

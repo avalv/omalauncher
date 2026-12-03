@@ -6,4 +6,5 @@
     <string name="hearing_parakeet">Rusça, Ukraynaca ve İngilizce dahil 25 Avrupa dili. %1$s indirme.</string>
     <string name="hearing_sensevoice">Çince, Kantonca, Japonca, Korece ve İngilizce. %1$s indirme.</string>
     <string name="hearing_delete">sil · %1$s</string>
+    <string name="hearing_language_id">Her biri kendi modelini gerektiren iki dili, örneğin Rusça ve Çinceyi ayırt eder. %1$s indirme.</string>
 </resources>

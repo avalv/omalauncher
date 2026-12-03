@@ -6,4 +6,5 @@
     <string name="hearing_parakeet">25 європейських мов, серед них українська, російська й англійська. Завантаження %1$s.</string>
     <string name="hearing_sensevoice">Китайська, кантонська, японська, корейська й англійська. Завантаження %1$s.</string>
     <string name="hearing_delete">видалити · %1$s</string>
+    <string name="hearing_language_id">Розрізняє дві мови, коли кожній потрібна своя модель, наприклад українську й китайську. Завантаження %1$s.</string>
 </resources>

@@ -6,4 +6,5 @@
     <string name="hearing_parakeet">۲۵ زبان اروپایی، از جمله روسی، اوکراینی و انگلیسی. دانلود %1$s.</string>
     <string name="hearing_sensevoice">چینی، کانتونی، ژاپنی، کره‌ای و انگلیسی. دانلود %1$s.</string>
     <string name="hearing_delete">حذف · %1$s</string>
+    <string name="hearing_language_id">دو زبانی را که هر کدام مدل خودش را لازم دارد، مثل روسی و چینی، از هم تشخیص می‌دهد. دانلود %1$s.</string>
 </resources>

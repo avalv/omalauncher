@@ -8,7 +8,7 @@ import android.util.Log
 import androidx.annotation.MainThread
 import androidx.annotation.WorkerThread
 import com.k2fsa.sherpa.onnx.OfflineRecognizer
-import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
+import com.k2fsa.sherpa.onnx.SpokenLanguageIdentification
 import com.k2fsa.sherpa.onnx.SileroVadModelConfig
 import com.k2fsa.sherpa.onnx.Vad
 import com.k2fsa.sherpa.onnx.VadModelConfig
@@ -19,14 +19,9 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
 internal class LocalEngine(
-    private val model: LocalModel,
+    private val models: List<LocalModel>,
 ) : Engine {
-    override val id get() = model.id
-
-    override fun hears(
-        context: Context,
-        language: Locale,
-    ) = language.language in model.languages && model.ready(context)
+    override val id = models.joinToString("+") { it.id }
 
     @MainThread
     override fun listen(
@@ -34,7 +29,7 @@ internal class LocalEngine(
         bus: AudioBus,
         languages: List<Locale>,
         heard: Heard,
-    ): Listening = LocalListening(context.applicationContext, model, bus, languages.map { it.toLanguageTag() }, heard).also { it.start() }
+    ): Listening = LocalListening(context.applicationContext, models, bus, languages.map { it.toLanguageTag() }, heard).also { it.start() }
 }
 
 private class Frame(
@@ -44,7 +39,7 @@ private class Frame(
 
 private class LocalListening(
     private val context: Context,
-    private val model: LocalModel,
+    private val models: List<LocalModel>,
     private val bus: AudioBus,
     private val asked: List<String>,
     private val heard: Heard,
@@ -67,7 +62,7 @@ private class LocalListening(
                 micError = error
                 stopping = true
             }
-        Thread(::run, "hearing-${model.id}").start()
+        Thread(::run, "hearing").start()
     }
 
     override fun stop() {
@@ -84,17 +79,16 @@ private class LocalListening(
     @WorkerThread
     private fun run() {
         var error: String? = null
+        val held = ArrayList<() -> Unit>()
         try {
-            val recognizer = Recognizers.acquire(context, model)
-            try {
-                listen(recognizer)
-            } finally {
-                Recognizers.release(model)
-            }
+            val recognizers = models.associateWith { m -> m.acquire(context).also { held += { m.release() } } }
+            val id = if (models.size > 1) LanguageId.acquire(context).also { held += LanguageId::release } else null
+            listen(Router(recognizers, id))
         } catch (e: Throwable) {
             Log.w(TAG, "listening failed", e)
             error = e.message ?: e.toString()
         }
+        held.forEach { it() }
         main.post {
             mic?.close()
             mic = null
@@ -102,9 +96,34 @@ private class LocalListening(
         }
     }
 
+    private inner class Router(
+        private val recognizers: Map<LocalModel, OfflineRecognizer>,
+        private val languageId: SpokenLanguageIdentification?,
+    ) {
+        var model = models.first()
+            private set
+
+        val recognizer get() = recognizers.getValue(model)
+
+        var language: String? = asked.singleOrNull()
+            private set
+
+        @WorkerThread
+        fun route(samples: FloatArray) {
+            val id = languageId ?: return
+            val t = SystemClock.elapsedRealtime()
+            val code = LanguageId.identify(id, samples)
+            val tag = asked.firstOrNull { Locale.forLanguageTag(it).language == code }
+            val to = tag?.let { t2 -> models.firstOrNull { Locale.forLanguageTag(t2).language in it.languages } }
+            Log.i(TAG, "heard $code in ${SystemClock.elapsedRealtime() - t}ms: ${to?.id ?: "not one asked, stays with ${model.id}"}")
+            if (to != null) model = to
+            language = tag
+        }
+    }
+
     @WorkerThread
-    private fun listen(recognizer: OfflineRecognizer) {
-        val vad = Vad(null, VadModelConfig(sileroVadModelConfig = SileroVadModelConfig(model = model.vad(context), threshold = 0.5f, minSilenceDuration = PAUSE_S, minSpeechDuration = 0.15f, windowSize = AudioBus.FRAME, maxSpeechDuration = 20f), sampleRate = AudioBus.RATE, numThreads = 1))
+    private fun listen(router: Router) {
+        val vad = Vad(null, VadModelConfig(sileroVadModelConfig = SileroVadModelConfig(model = models.first().vad(context), threshold = 0.5f, minSilenceDuration = PAUSE_S, minSpeechDuration = 0.15f, windowSize = AudioBus.FRAME, maxSpeechDuration = 20f), sampleRate = AudioBus.RATE, numThreads = 1))
         try {
             var phrase = FloatArray(AudioBus.RATE * 30)
             var length = 0
@@ -137,7 +156,7 @@ private class LocalListening(
                     length = KEEP
                 }
                 if (speaking && frames.isEmpty() && SystemClock.elapsedRealtime() - lastPartial >= partialEvery) {
-                    val (text, ms) = decode(recognizer, phrase.copyOf(length))
+                    val (text, ms) = decode(router.model, router.recognizer, phrase.copyOf(length))
                     partialEvery = maxOf(PARTIAL_MS, ms * 3 / 2)
                     lastPartial = SystemClock.elapsedRealtime()
                     if (text.text.isNotBlank()) {
@@ -147,7 +166,7 @@ private class LocalListening(
                 }
                 if (!vad.empty()) {
                     while (!vad.empty()) vad.pop()
-                    say(recognizer, phrase.copyOf(length), startedAt, lastVoice, lastText)
+                    say(router, phrase.copyOf(length), startedAt, lastVoice, lastText)
                     length = 0
                     speaking = false
                     lastText = ""
@@ -155,7 +174,7 @@ private class LocalListening(
                 }
             }
             if (cancelled || !speaking) return
-            say(recognizer, phrase.copyOf(length), startedAt, lastVoice, lastText)
+            say(router, phrase.copyOf(length), startedAt, lastVoice, lastText)
         } finally {
             vad.release()
         }
@@ -163,16 +182,17 @@ private class LocalListening(
 
     @WorkerThread
     private fun say(
-        recognizer: OfflineRecognizer,
+        router: Router,
         samples: FloatArray,
         startedAt: Long,
         lastVoice: Long,
         lastText: String,
     ) {
-        val (result, _) = decode(recognizer, samples)
+        router.route(samples)
+        val (result, _) = decode(router.model, router.recognizer, samples)
         val text = result.text.ifBlank { lastText }.trim()
         if (!text.any(Char::isLetterOrDigit)) return
-        val language = result.language?.let { l -> asked.firstOrNull { Locale.forLanguageTag(it).language == l } ?: l } ?: Scripts.languageOf(text, asked)
+        val language = router.language ?: result.language?.let { l -> asked.firstOrNull { Locale.forLanguageTag(it).language == l } ?: l } ?: Scripts.languageOf(text, asked)
         val phrase = Phrase(text, language, startedAt, SystemClock.elapsedRealtime() - lastVoice)
         post { phrase(phrase) }
     }
@@ -184,6 +204,7 @@ private class LocalListening(
 
     @WorkerThread
     private fun decode(
+        model: LocalModel,
         recognizer: OfflineRecognizer,
         samples: FloatArray,
     ): Pair<Result, Long> {
@@ -219,57 +240,5 @@ private class LocalListening(
         private const val MAX_FRAMES = AudioBus.RATE * 60 / AudioBus.FRAME
 
         private val LANGUAGE = Regex("^<\\|([a-z]{2,3})\\|>$")
-    }
-}
-
-internal object Recognizers {
-    private const val UNLOAD_MS = 2 * 60 * 1000L
-
-    private const val THREADS = 4
-
-    private class Loaded(
-        val recognizer: OfflineRecognizer,
-        var users: Int,
-    )
-
-    private val loaded = HashMap<String, Loaded>()
-
-    private val main = Handler(Looper.getMainLooper())
-
-    @WorkerThread
-    fun acquire(
-        context: Context,
-        model: LocalModel,
-    ): OfflineRecognizer =
-        synchronized(this) {
-            main.removeCallbacksAndMessages(model.id)
-            loaded[model.id]?.let {
-                it.users++
-                return it.recognizer
-            }
-            val t = SystemClock.elapsedRealtime()
-            val recognizer = OfflineRecognizer(null, OfflineRecognizerConfig(modelConfig = model.model(context, THREADS)))
-            Log.i("hearing", "${model.id} loaded in ${SystemClock.elapsedRealtime() - t}ms")
-            loaded[model.id] = Loaded(recognizer, 1)
-            recognizer
-        }
-
-    @WorkerThread
-    fun release(model: LocalModel) {
-        synchronized(this) {
-            val l = loaded[model.id] ?: return
-            if (--l.users > 0) return
-            main.postDelayed({ unload(model.id) }, model.id, UNLOAD_MS)
-        }
-    }
-
-    private fun unload(id: String) {
-        synchronized(this) {
-            val l = loaded[id] ?: return
-            if (l.users > 0) return
-            loaded.remove(id)
-            l.recognizer.release()
-        }
-        Log.i("hearing", "$id unloaded")
     }
 }

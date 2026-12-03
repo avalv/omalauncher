@@ -6,4 +6,5 @@
     <string name="hearing_parakeet">25 bahasa Eropa, termasuk Rusia, Ukraina, dan Inggris. Unduhan %1$s.</string>
     <string name="hearing_sensevoice">Mandarin, Kanton, Jepang, Korea, dan Inggris. Unduhan %1$s.</string>
     <string name="hearing_delete">hapus · %1$s</string>
+    <string name="hearing_language_id">Membedakan dua bahasa yang masing-masing butuh model sendiri, misalnya Rusia dan Mandarin. Unduhan %1$s.</string>
 </resources>

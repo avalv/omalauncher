@@ -6,4 +6,5 @@
     <string name="hearing_parakeet">25 langues européennes, dont le russe, l\'ukrainien et l\'anglais. Un téléchargement de %1$s.</string>
     <string name="hearing_sensevoice">Chinois, cantonais, japonais, coréen et anglais. Un téléchargement de %1$s.</string>
     <string name="hearing_delete">supprimer · %1$s</string>
+    <string name="hearing_language_id">Distingue deux langues quand chacune a besoin de son propre modèle, comme le russe et le chinois. Un téléchargement de %1$s.</string>
 </resources>

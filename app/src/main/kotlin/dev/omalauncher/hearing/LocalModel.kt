@@ -1,6 +1,9 @@
 package dev.omalauncher.hearing
 
 import android.content.Context
+import androidx.annotation.WorkerThread
+import com.k2fsa.sherpa.onnx.OfflineRecognizer
+import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OfflineModelConfig
 import com.k2fsa.sherpa.onnx.OfflineSenseVoiceModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig
@@ -27,7 +30,14 @@ internal class LocalModel(
 
     fun ready(context: Context) = files.used(context)
 
+    @WorkerThread
+    fun acquire(context: Context): OfflineRecognizer = Loaded.acquire(id, { OfflineRecognizer(null, OfflineRecognizerConfig(modelConfig = model(context, THREADS))) }, OfflineRecognizer::release)
+
+    fun release() = Loaded.release(id)
+
     companion object {
+        private const val THREADS = 4
+
         private const val SILERO_URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx"
 
         private const val SILERO_SHA = "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6"
@@ -81,5 +91,15 @@ internal class LocalModel(
             }
 
         val ALL = listOf(PARAKEET, SENSE_VOICE)
+
+        fun cover(
+            ready: List<LocalModel>,
+            asked: List<String>,
+            canTellApart: Boolean,
+        ): List<LocalModel>? {
+            ready.firstOrNull { m -> asked.all { it in m.languages } }?.let { return listOf(it) }
+            if (!canTellApart) return null
+            return asked.map { l -> ready.firstOrNull { l in it.languages } ?: return null }.distinct()
+        }
     }
 }

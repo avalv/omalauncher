@@ -26,11 +26,6 @@ import java.util.Locale
 internal object SystemEngine : Engine {
     override val id = Ears.SYSTEM
 
-    override fun hears(
-        context: Context,
-        language: Locale,
-    ) = available(context)
-
     fun available(context: Context) = onDevice(context) || SpeechRecognizer.isRecognitionAvailable(context)
 
     fun onDevice(context: Context) = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)

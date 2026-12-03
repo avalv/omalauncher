@@ -21,7 +21,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
+import dev.omalauncher.hearing.LanguageId
 import dev.omalauncher.hearing.LocalModel
+import dev.omalauncher.voice.ModelFiles
 import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.Mono
@@ -36,23 +38,24 @@ fun HearingScreen(onDismiss: () -> Unit) {
     OverlayPanel(stringResource(R.string.hearing_title), onDismiss, contentWidth = ReadingWidth) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             BasicText(stringResource(R.string.hearing_about), Modifier.padding(vertical = 8.dp), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-            ModelRow(LocalModel.PARAKEET, R.string.hearing_parakeet)
-            ModelRow(LocalModel.SENSE_VOICE, R.string.hearing_sensevoice)
+            ModelRow(LocalModel.PARAKEET.name, LocalModel.PARAKEET.files, R.string.hearing_parakeet)
+            ModelRow(LocalModel.SENSE_VOICE.name, LocalModel.SENSE_VOICE.files, R.string.hearing_sensevoice)
+            ModelRow(LanguageId.NAME, LanguageId.files, R.string.hearing_language_id)
         }
     }
 }
 
 @Composable
 private fun ModelRow(
-    model: LocalModel,
+    name: String,
+    files: ModelFiles,
     @StringRes about: Int,
 ) {
     val context = LocalContext.current
-    val files = model.files
     val downloaded = remember(files.changes) { files.downloaded(context) }
     val size = files.size(context, files.size)
     Column(Modifier.card(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        BasicText(model.name, style = Mono.copy(fontSize = TextSize.Item))
+        BasicText(name, style = Mono.copy(fontSize = TextSize.Item))
         BasicText(stringResource(about, size), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
         when {
             downloaded -> BracketAction(stringResource(R.string.hearing_delete, size), Palette.muted) { files.delete(context) }

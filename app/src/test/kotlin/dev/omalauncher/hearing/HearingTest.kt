@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class ScriptsTest {
+class HearingTest {
     @Test fun theWritingTellsAPairApart() {
         val pair = listOf("ru-RU", "zh-TW")
         assertEquals("ru-RU", Scripts.languageOf("Привет, как дела?", pair))
@@ -23,4 +23,17 @@ class ScriptsTest {
     }
 
     @Test fun everyModelIsAnEngineWidgetsCanAskFor() = assertTrue(LocalModel.ALL.all { it.id in SPEECH_ENGINES })
+
+    @Test fun oneModelThatKnowsEveryLanguageListens() {
+        val both = listOf(LocalModel.PARAKEET, LocalModel.SENSE_VOICE)
+        assertEquals(listOf(LocalModel.PARAKEET), LocalModel.cover(both, listOf("ru", "en"), canTellApart = false))
+        assertEquals(listOf(LocalModel.SENSE_VOICE), LocalModel.cover(both, listOf("zh", "en"), canTellApart = false))
+    }
+
+    @Test fun twoModelsNeedTheLanguageTold() {
+        val both = listOf(LocalModel.PARAKEET, LocalModel.SENSE_VOICE)
+        assertNull(LocalModel.cover(both, listOf("ru", "zh"), canTellApart = false))
+        assertEquals(both, LocalModel.cover(both, listOf("ru", "zh"), canTellApart = true))
+        assertNull(LocalModel.cover(listOf(LocalModel.PARAKEET), listOf("ru", "zh"), canTellApart = true))
+    }
 }
