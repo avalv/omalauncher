@@ -120,4 +120,7 @@
     <string name="voice_attach_paste">tempel</string>
     <string name="voice_attach_failed">gambar itu tidak bisa dilampirkan</string>
     <string name="voice_detach">hapus</string>
+    <string name="voice_sensevoice">ucapan bahasa Mandarin, Jepang, Korea</string>
+    <string name="voice_sensevoice_about">SenseVoice mengenali bahasa Mandarin, Kanton, Jepang, Korea, dan Inggris langsung di ponsel, untuk widget dan aplikasi yang mendengarkan. Unduhan %1$s.</string>
+    <string name="voice_sensevoice_delete">hapus SenseVoice · %1$s</string>
 </resources>

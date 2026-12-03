@@ -122,4 +122,7 @@
     <string name="voice_attach_paste">colar</string>
     <string name="voice_attach_failed">não foi possível anexar a imagem</string>
     <string name="voice_detach">remover</string>
+    <string name="voice_sensevoice">fala em chinês, japonês, coreano</string>
+    <string name="voice_sensevoice_about">O SenseVoice reconhece chinês, cantonês, japonês, coreano e inglês no próprio telefone, para widgets e apps que escutam. Um download de %1$s.</string>
+    <string name="voice_sensevoice_delete">apagar SenseVoice · %1$s</string>
 </resources>

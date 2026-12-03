@@ -123,4 +123,7 @@
     <string name="voice_attach_paste">вставити</string>
     <string name="voice_attach_failed">не вдалося прикріпити зображення</string>
     <string name="voice_detach">прибрати</string>
+    <string name="voice_sensevoice">мовлення китайською, японською, корейською</string>
+    <string name="voice_sensevoice_about">SenseVoice розпізнає китайську, кантонську, японську, корейську та англійську прямо на телефоні — для віджетів і застосунків, що слухають. Завантаження %1$s.</string>
+    <string name="voice_sensevoice_delete">видалити SenseVoice · %1$s</string>
 </resources>

@@ -121,4 +121,7 @@
     <string name="voice_attach_paste">yapıştır</string>
     <string name="voice_attach_failed">resim eklenemedi</string>
     <string name="voice_detach">kaldır</string>
+    <string name="voice_sensevoice">Çince, Japonca, Korece konuşma</string>
+    <string name="voice_sensevoice_about">SenseVoice Çince, Kantonca, Japonca, Korece ve İngilizceyi doğrudan telefonda tanır; dinleyen widget\'lar ve uygulamalar için. %1$s indirme.</string>
+    <string name="voice_sensevoice_delete">SenseVoice\'u sil · %1$s</string>
 </resources>

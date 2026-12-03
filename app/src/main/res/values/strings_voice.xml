@@ -163,4 +163,7 @@
     <string name="voice_attach_failed">couldn\'t attach that picture</string>
     <!-- Takes a picture or pasted text off the message before it's sent. -->
     <string name="voice_detach">remove</string>
+    <string name="voice_sensevoice">speech in Chinese, Japanese, Korean</string>
+    <string name="voice_sensevoice_about">SenseVoice recognizes Chinese, Cantonese, Japanese, Korean and English on this phone itself, for widgets and apps that listen. A %1$s download.</string>
+    <string name="voice_sensevoice_delete">delete SenseVoice · %1$s</string>
 </resources>

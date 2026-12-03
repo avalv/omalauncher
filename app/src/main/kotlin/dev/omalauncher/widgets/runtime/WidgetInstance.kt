@@ -55,6 +55,8 @@ import dev.omalauncher.widgets.lang.FALSE
 import dev.omalauncher.widgets.lang.Program
 import dev.omalauncher.widgets.lang.ASKS
 import dev.omalauncher.widgets.lang.SPEECH_ANYWHERE
+import dev.omalauncher.widgets.lang.SPEECH_ENGINES
+import dev.omalauncher.widgets.lang.SPEECH_OPTIONS
 import dev.omalauncher.widgets.lang.Sprite
 import dev.omalauncher.widgets.lang.Str
 import dev.omalauncher.widgets.lang.text
@@ -148,6 +150,7 @@ interface Services {
         owner: Any,
         word: String,
         languages: List<String> = emptyList(),
+        engine: String = "auto",
     ) {}
 
     fun heard(owner: Any): String? = null
@@ -580,14 +583,20 @@ class WidgetInstance(
         if (name in ASKS && key == "request" && inTrigger) return report("$name(\"request\") works in onTap, not in a trigger")
         if (name == "speech" && inTrigger && key !in SPEECH_ANYWHERE) return report("speech(\"$key\") works in onTap, not in a trigger")
         if (name == "speech") {
+            val how = args.getOrNull(1)
+            val options = (how as? Obj)?.fields.orEmpty()
+            options.keys.firstOrNull { it !in SPEECH_OPTIONS }?.let { return report("speech(\"$key\", {$it: …}): the options are ${SPEECH_OPTIONS.joinToString()}") }
+            val asked = if (how is Obj) options["languages"] ?: options["language"] else how
             val languages =
-                when (val l = args.getOrNull(1)) {
+                when (asked) {
                     null, Null -> emptyList()
-                    is Lst -> l.items.map { it.toString() }
-                    else -> listOf(l.toString())
+                    is Lst -> asked.items.map { it.toString() }
+                    else -> listOf(asked.toString())
                 }
             languages.firstOrNull { !isLanguageTag(it) }?.let { return report("speech(\"$key\", …): \"$it\" isn't a language like ru-RU or zh-TW") }
-            return key?.let { services.speech(this, it, languages) } ?: Unit
+            val engine = options["engine"]?.toString() ?: "auto"
+            if (engine !in SPEECH_ENGINES) return report("speech(…, {engine: \"$engine\"}): the engines are ${SPEECH_ENGINES.joinToString()}")
+            return key?.let { services.speech(this, it, languages, engine) } ?: Unit
         }
         if (name == "pressKey" && key != null && KeyNames.combo(key) == null) return report("pressKey(\"$key\") names no key; ${KeyNames.help}")
         if (name == "latch" && key != null && key !in KeyNames.latches) return report("latch(\"$key\"): latch takes ${KeyNames.latches.joinToString()}")

@@ -17,6 +17,7 @@ app "voice test" {
   state lines = []
   state heardMs = null
   state spoken = 0
+  state engine = "auto"
 
   let times = [heardMs, tr.firstMs, tr.ms, talk.startMs, talk.ms].map(ms => ms == null ? "–" : fixed(ms / 1000, 1) + " s")
 
@@ -53,13 +54,14 @@ app "voice test" {
         padding: [6, 12]
         radius: 8
         background: said.listening ? red : alpha(muted, 0.2)
-        onTap: speech("toggle", pair.from)
+        onTap: speech("toggle", {language: pair.from, engine: engine})
       }
+      Text { text: engine == "auto" ? "🧠 auto" : "☎ phone"; padding: [6, 12]; radius: 8; background: alpha(muted, 0.2); onTap: { if said.listening { speech("stop") }; engine = engine == "auto" ? "system" : "auto" } }
       Text { text: voice ? "🔊 voice on" : "🔇 voice off"; padding: [6, 12]; radius: 8; background: alpha(muted, 0.2); onTap: { voice = !voice; if !voice { stopSpeaking() } } }
       Text { text: "↺ new"; padding: [6, 12]; radius: 8; background: alpha(muted, 0.2); onTap: { send(tr, null); lines = [] } }
     }
     Text {
-      text: said.error ?? tr.error ?? talk.error ?? (said.listening ? "listening ${pair.from}: ${said.text}" : tr.busy ? "translating… ${tr.text}" : talk.speaking ? "speaking…" : tr.ready ? "ready" : "starting Claude…")
+      text: said.error ?? tr.error ?? talk.error ?? (said.listening ? "listening ${pair.from} (${said.engine}): ${said.text}" : tr.busy ? "translating… ${tr.text}" : talk.speaking ? "speaking…" : tr.ready ? "ready" : "starting Claude…")
       fontSize: 11
       color: muted
       maxLines: 2

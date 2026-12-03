@@ -1387,6 +1387,11 @@ class Compiler private constructor(
                         since(SPEECH_LANGUAGE, call.pos)
                         if (word in SPEECH_ANYWHERE) fail("speech(\"$word\") takes no language: only start and toggle listen in one", call.pos)
                         (args[1].const as? Str)?.v?.let { if (!isLanguageTag(it)) fail("speech(\"${word ?: "…"}\", \"$it\"): a language is a tag like ru-RU, en-US or zh-TW, or a list of them", call.pos) }
+                        (args[1].const as? Obj)?.fields?.let { o ->
+                            o.keys.firstOrNull { it !in SPEECH_OPTIONS }?.let { fail("speech(\"${word ?: "…"}\", {$it: …}): the options are ${SPEECH_OPTIONS.joinToString()}", call.pos) }
+                            (o["engine"] as? Str)?.v?.let { if (it !in SPEECH_ENGINES) fail("speech(…, {engine: \"$it\"}): the engines are ${SPEECH_ENGINES.joinToString()}", call.pos) }
+                            ((o["language"] as? Str)?.let(::listOf) ?: (o["languages"] as? Lst)?.items.orEmpty()).mapNotNull { (it as? Str)?.v }.firstOrNull { !isLanguageTag(it) }?.let { fail("speech(…, {language: \"$it\"}): a language is a tag like ru-RU, en-US or zh-TW", call.pos) }
+                        }
                     }
                     if ((handlerName == "onPress" || handlerName == "onRelease") && word !in SPEECH_ANYWHERE) {
                         fail("speech(\"${word ?: "…"}\") may ask for the microphone over the widget before the finger lifts: start it in onTap", call.pos)

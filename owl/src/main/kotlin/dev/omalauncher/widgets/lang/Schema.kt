@@ -262,6 +262,10 @@ val SPEECH_ANYWHERE = setOf("stop", "cancel")
 
 internal const val SPEECH_LANGUAGE = "speech(…, language)"
 
+val SPEECH_ENGINES = setOf("auto", "system", "local", "parakeet", "sensevoice")
+
+val SPEECH_OPTIONS = setOf("language", "languages", "engine")
+
 private val LANGUAGE_TAG = Regex("[a-zA-Z]{2,3}(-[a-zA-Z]{4})?(-([a-zA-Z]{2}|[0-9]{3}))?")
 
 fun isLanguageTag(tag: String) = LANGUAGE_TAG.matches(tag)

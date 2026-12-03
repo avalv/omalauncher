@@ -120,4 +120,7 @@
     <string name="voice_attach_paste">粘贴</string>
     <string name="voice_attach_failed">无法附加这张图片</string>
     <string name="voice_detach">移除</string>
+    <string name="voice_sensevoice">中文、日语、韩语语音</string>
+    <string name="voice_sensevoice_about">SenseVoice 在手机本地识别中文、粤语、日语、韩语和英语，供会听的小组件和应用使用。需下载 %1$s。</string>
+    <string name="voice_sensevoice_delete">删除 SenseVoice · %1$s</string>
 </resources>
