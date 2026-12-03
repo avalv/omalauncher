@@ -152,6 +152,7 @@ private fun SettingsPage(
                         close()
                         runtime.terminal(agent.command, agent.name, agent)
                     },
+                    onAgent = ::agent,
                 )
             }
         SettingsPage.Store -> StoreScreen(runtime.widgets, runtime.agents.installed, homePage, runtime.themes.picked, onDismiss = close, onOpenApp = runtime::openOwlApp)

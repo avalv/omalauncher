@@ -83,6 +83,7 @@ class WidgetEngine(
     private val runtime: Runtime,
 ) {
     val dir = LauncherData.widgetsDir(context)
+    val promptsDir = File(proot.home, AgentPrompts.GUEST_DIR).also { AgentPrompts.dir = it }
     private val errorDir get() = File(dir, ".errors")
 
     private val limits by lazy { BuildLimits.of(context) }
@@ -1055,7 +1056,8 @@ class WidgetEngine(
             AGENT_GLOBAL_FILES.map { Managed.text(File(proot.home, it), Policy.Seeded) { AGENT_GLOBAL_POINTER } } +
             listOf("owl-check", "owl-send").map { bin ->
                 Managed.asset(context, "$bin.sh", File(proot.rootfs, "usr/local/bin/$bin"), Policy.Owned, executable = true)
-            }
+            } +
+            AgentPrompts.managed(promptsDir)
 
     companion object {
         private val SCREEN_STATE = Regex("""(\w+)\s*=\s*("(?:[^"\\]|\\.)*"|[^;]+)""")
@@ -1179,7 +1181,7 @@ class WidgetEngine(
             theme…); `--device=<name>` picks one when there are several.
             """.trimIndent() + "\n"
 
-        internal fun agentGuide(limits: BuildLimits) = AGENT_GUIDE + limits.guide
+        internal fun agentGuide(limits: BuildLimits) = AGENT_GUIDE + AgentPrompts.GUIDE + limits.guide
 
         private fun agentGuideCopy(limits: BuildLimits) =
             agentGuide(limits).replaceFirst(

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompts_title">istemler</string>
+    <string name="prompts_intro">Her ajan düğmesinin ajana ne söylediği. %1$s içindeki dosyalardır: güncellemeler düzenlediklerine dokunmaz, sıfırlama eskisini .bak olarak saklar.</string>
+    <string name="prompts_new_widget">yeni widget</string>
+    <string name="prompts_new_face">yeni yüz</string>
+    <string name="prompts_new_app">yeni uygulama</string>
+    <string name="prompts_new_panel">yeni panel</string>
+    <string name="prompts_new_keybar">yeni tuş çubuğu</string>
+    <string name="prompts_new_strip">yeni uygulama şeridi</string>
+    <string name="prompts_edit_owl">düzenle</string>
+    <string name="prompts_fix">paketleri onar</string>
+    <string name="prompts_edit_by_voice">sesle düzenle</string>
+    <string name="prompts_publish">mağazada yayınla</string>
+    <string name="prompts_check_secrets">gizli bilgi ara</string>
+    <string name="prompts_as_authors">yazarınki gibi</string>
+    <string name="prompts_edited">düzenlendi</string>
+    <string name="prompts_author_newer">düzenlendi · yazarın yeni bir sürümü var</string>
+    <string name="prompts_edit">düzenle</string>
+    <string name="prompts_compare">karşılaştır</string>
+    <string name="prompts_reset">sıfırla</string>
+    <string name="prompts_reset_all">tümünü sıfırla</string>
+</resources>

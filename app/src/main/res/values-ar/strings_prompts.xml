@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompts_title">الموجّهات</string>
+    <string name="prompts_intro">ما يقوله كل زر وكيل للوكيل. إنها ملفات في %1$s: التحديثات لا تمس ما عدّلته، وإعادة التعيين تحفظ القديم باسم .bak.</string>
+    <string name="prompts_new_widget">أداة جديدة</string>
+    <string name="prompts_new_face">واجهة جديدة</string>
+    <string name="prompts_new_app">تطبيق جديد</string>
+    <string name="prompts_new_panel">لوحة جديدة</string>
+    <string name="prompts_new_keybar">شريط مفاتيح جديد</string>
+    <string name="prompts_new_strip">شريط تطبيقات جديد</string>
+    <string name="prompts_edit_owl">تعديل</string>
+    <string name="prompts_fix">إصلاح الحزم</string>
+    <string name="prompts_edit_by_voice">تعديل بالصوت</string>
+    <string name="prompts_publish">نشر في المتجر</string>
+    <string name="prompts_check_secrets">البحث عن الأسرار</string>
+    <string name="prompts_as_authors">كما كتبه المؤلف</string>
+    <string name="prompts_edited">معدَّل</string>
+    <string name="prompts_author_newer">معدَّل · لدى المؤلف نسخة جديدة</string>
+    <string name="prompts_edit">تعديل</string>
+    <string name="prompts_compare">مقارنة</string>
+    <string name="prompts_reset">إعادة تعيين</string>
+    <string name="prompts_reset_all">إعادة تعيين الكل</string>
+</resources>

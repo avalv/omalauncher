@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompts_title">промпти</string>
+    <string name="prompts_intro">Що кожна кнопка агента каже агенту. Це файли в %1$s: оновлення не чіпають ті, що ви змінили, а скидання зберігає старий як .bak.</string>
+    <string name="prompts_new_widget">новий віджет</string>
+    <string name="prompts_new_face">новий фейс</string>
+    <string name="prompts_new_app">новий застосунок</string>
+    <string name="prompts_new_panel">нова панель</string>
+    <string name="prompts_new_keybar">нова панель клавіш</string>
+    <string name="prompts_new_strip">нова стрічка застосунків</string>
+    <string name="prompts_edit_owl">змінити</string>
+    <string name="prompts_fix">полагодити пакети</string>
+    <string name="prompts_edit_by_voice">змінити голосом</string>
+    <string name="prompts_publish">опублікувати в магазині</string>
+    <string name="prompts_check_secrets">перевірити на секрети</string>
+    <string name="prompts_as_authors">як в автора</string>
+    <string name="prompts_edited">змінено</string>
+    <string name="prompts_author_newer">змінено · в автора нова версія</string>
+    <string name="prompts_edit">змінити</string>
+    <string name="prompts_compare">порівняти</string>
+    <string name="prompts_reset">скинути</string>
+    <string name="prompts_reset_all">скинути все</string>
+</resources>

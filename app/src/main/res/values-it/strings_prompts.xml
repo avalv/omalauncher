@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompts_title">prompt</string>
+    <string name="prompts_intro">Cosa dice all\'agente ogni pulsante agente. Sono file in %1$s: gli aggiornamenti lasciano stare quelli che modifichi, e ripristina tiene il vecchio come .bak.</string>
+    <string name="prompts_new_widget">nuovo widget</string>
+    <string name="prompts_new_face">nuova faccia</string>
+    <string name="prompts_new_app">nuova app</string>
+    <string name="prompts_new_panel">nuovo pannello</string>
+    <string name="prompts_new_keybar">nuova barra dei tasti</string>
+    <string name="prompts_new_strip">nuova striscia di app</string>
+    <string name="prompts_edit_owl">modifica</string>
+    <string name="prompts_fix">ripara i pacchetti</string>
+    <string name="prompts_edit_by_voice">modifica a voce</string>
+    <string name="prompts_publish">pubblica nello store</string>
+    <string name="prompts_check_secrets">cerca segreti</string>
+    <string name="prompts_as_authors">come quello dell\'autore</string>
+    <string name="prompts_edited">modificato</string>
+    <string name="prompts_author_newer">modificato · l\'autore ha una nuova versione</string>
+    <string name="prompts_edit">modifica</string>
+    <string name="prompts_compare">confronta</string>
+    <string name="prompts_reset">ripristina</string>
+    <string name="prompts_reset_all">ripristina tutti</string>
+</resources>

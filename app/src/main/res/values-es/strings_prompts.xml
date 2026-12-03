@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prompts_title">prompts</string>
+    <string name="prompts_intro">Lo que cada botón de agente le dice al agente. Son archivos en %1$s: las actualizaciones no tocan los que editas, y restablecer guarda el anterior como .bak.</string>
+    <string name="prompts_new_widget">nuevo widget</string>
+    <string name="prompts_new_face">nueva cara</string>
+    <string name="prompts_new_app">nueva app</string>
+    <string name="prompts_new_panel">nuevo panel</string>
+    <string name="prompts_new_keybar">nueva barra de teclas</string>
+    <string name="prompts_new_strip">nueva tira de apps</string>
+    <string name="prompts_edit_owl">editar</string>
+    <string name="prompts_fix">arreglar paquetes</string>
+    <string name="prompts_edit_by_voice">editar por voz</string>
+    <string name="prompts_publish">publicar en la tienda</string>
+    <string name="prompts_check_secrets">buscar secretos</string>
+    <string name="prompts_as_authors">como el del autor</string>
+    <string name="prompts_edited">editado</string>
+    <string name="prompts_author_newer">editado · el autor tiene una versión nueva</string>
+    <string name="prompts_edit">editar</string>
+    <string name="prompts_compare">comparar</string>
+    <string name="prompts_reset">restablecer</string>
+    <string name="prompts_reset_all">restablecer todo</string>
+</resources>
