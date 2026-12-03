@@ -25,5 +25,8 @@ class Provisioner(
     fun recorded(file: File) = files.recorded(file)
 
     @Synchronized
-    fun adopt(file: File) = files.adopt(file)
+    fun replace(
+        file: File,
+        bytes: ByteArray,
+    ) = files.replace(file, bytes)
 }

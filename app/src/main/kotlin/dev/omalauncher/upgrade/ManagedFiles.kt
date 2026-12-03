@@ -97,9 +97,12 @@ class ManagedFiles(
 
     fun recorded(file: File): String? = load()[file.relativeTo(base).path]
 
-    fun adopt(file: File) {
-        val sha = hash(file) ?: return
-        save(load() + (file.relativeTo(base).path to sha))
+    fun replace(
+        file: File,
+        bytes: ByteArray,
+    ) {
+        writeAtomically(file, bytes)
+        save(load() + (file.relativeTo(base).path to sha256Hex(bytes)))
     }
 
     private fun load(): Map<String, String> {

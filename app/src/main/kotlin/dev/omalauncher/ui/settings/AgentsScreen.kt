@@ -154,7 +154,7 @@ private fun Prompts(
 
     fun reset(prompts: List<AgentPrompt>) {
         scope.launch {
-            withContext(Dispatchers.IO) { prompts.forEach { runCatching { AgentPrompts.reset(dir, it, runtime.provisioner::adopt) } } }
+            withContext(Dispatchers.IO) { prompts.forEach { runCatching { AgentPrompts.reset(dir, it, runtime.provisioner::replace) } } }
             load()
         }
     }

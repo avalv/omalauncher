@@ -153,15 +153,12 @@ object AgentPrompts {
     fun reset(
         dir: File,
         prompt: AgentPrompt,
-        adopt: (File) -> Unit,
+        replace: (File, ByteArray) -> Unit,
     ) {
-        val stock = stock(dir, prompt)
-        val user = user(dir, prompt)
-        val stockBytes = bytes(stock) ?: return
-        val userBytes = bytes(user)
-        if (userBytes != null && !userBytes.contentEquals(stockBytes)) user.copyTo(File(dir, "${prompt.fileName}.bak"), overwrite = true)
-        stock.copyTo(user, overwrite = true)
-        adopt(user)
+        val stockBytes = bytes(stock(dir, prompt)) ?: return
+        val userBytes = bytes(user(dir, prompt))
+        if (userBytes != null && !userBytes.contentEquals(stockBytes)) writeAtomically(File(dir, "${prompt.fileName}.bak"), userBytes)
+        replace(user(dir, prompt), stockBytes)
     }
 
     private fun bytes(file: File) = if (file.isFile) runCatching { file.readBytes() }.getOrNull() else null

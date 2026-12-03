@@ -39,12 +39,12 @@ class ManagedFilesTest {
         assertEquals("v2", read("a.conf"))
     }
 
-    @Test fun anAdoptedFileFollowsUpdatesAgain() {
+    @Test fun aReplacedFileFollowsUpdatesAgain() {
         files.sync(listOf(seeded("a.conf", "v1")))
         File(base, "a.conf").writeText("mine")
         files.sync(listOf(seeded("a.conf", "v2")))
-        File(base, "a.conf").writeText("v2")
-        files.adopt(File(base, "a.conf"))
+        files.replace(File(base, "a.conf"), "v2".toByteArray())
+        assertEquals("v2", read("a.conf"))
         assertEquals(sha256Hex("v2".toByteArray()), files.recorded(File(base, "a.conf")))
         files.sync(listOf(seeded("a.conf", "v3")))
         assertEquals("v3", read("a.conf"))
