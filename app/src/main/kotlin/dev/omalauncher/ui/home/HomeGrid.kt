@@ -611,9 +611,17 @@ internal fun HomeGrid(
                         return true
                     }
 
-                    suspend fun AwaitPointerEventScope.claimed(): Boolean {
+                    suspend fun AwaitPointerEventScope.claimed(downId: PointerId): Boolean {
                         val held = SystemClock.uptimeMillis()
-                        withTimeoutOrNull(CLAIM_MS) { while (true) awaitPointerEvent(PointerEventPass.Initial) }
+                        withTimeoutOrNull(CLAIM_MS) {
+                            while (true) {
+                                val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == downId } ?: break
+                                if (!c.pressed) {
+                                    c.consume()
+                                    break
+                                }
+                            }
+                        }
                         return claims.at >= held - viewConfiguration.longPressTimeoutMillis
                     }
 
@@ -730,7 +738,7 @@ internal fun HomeGrid(
                         val hit = placed.lastOrNull { (i, c) -> g.rect(i, c).has(at) }
                         if (hit?.first?.isFace == true) {
                             if (!awaitLongPress(down.id, start)) return@awaitEachGesture
-                            if (!claimed()) {
+                            if (!claimed(down.id)) {
                                 if (layoutLockedNow && !awaitUnlock(down.id, start, down.uptimeMillis)) return@awaitEachGesture
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 onLongPressEmpty()
@@ -738,7 +746,7 @@ internal fun HomeGrid(
                             return@awaitEachGesture
                         }
                         if (!awaitLongPress(down.id, start)) return@awaitEachGesture
-                        if (layoutLockedNow && (claimed() || !awaitUnlock(down.id, start, down.uptimeMillis))) return@awaitEachGesture
+                        if (layoutLockedNow && (claimed(down.id) || !awaitUnlock(down.id, start, down.uptimeMillis))) return@awaitEachGesture
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         if (hit == null) {
                             onLongPressEmpty()

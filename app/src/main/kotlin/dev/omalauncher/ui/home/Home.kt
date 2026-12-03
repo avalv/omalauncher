@@ -638,7 +638,7 @@ private fun HomeTile(
     var keyed by remember(item.key) { mutableStateOf(false) }
     val inside = remember(item.key) { FocusRequester() }
     val keyOpen: () -> Unit = if (item is WidgetItem && item.spec.program?.onTap == null) { { inside.requestFocus() } } else open
-    val tile = placed.passesKeys(state.homeEntry).keyActivated(keyOpen, { state.editing = item.key }, inside) { keyed = it.hasFocus }
+    val tile = placed.passesKeys(state.homeEntry).keyActivated(keyOpen, { if (!LauncherStyle.layoutLock || state.layoutUnlocked) state.editing = item.key }, inside) { keyed = it.hasFocus }
     val highlighted = selected || keyed
     when (item) {
         is WidgetItem -> {

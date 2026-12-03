@@ -71,7 +71,10 @@ class MainActivity : ComponentActivity() {
         applySystemBars(this, Palette.isLight)
         runtime.start()
         state.onSettings = { page, homePage -> runtime.openSettings(page, homePage) }
-        screenOff = registerNotExported(IntentFilter(Intent.ACTION_SCREEN_OFF)) { state.layoutUnlocked = false }
+        screenOff = registerNotExported(IntentFilter(Intent.ACTION_SCREEN_OFF)) {
+            state.layoutUnlocked = false
+            if (LauncherStyle.layoutLock) state.editing = null
+        }
         setContent {
             KeyIndicated { LauncherDirection { LauncherRoot(runtime, state) } }
             SystemBarsEffect(this@MainActivity)
