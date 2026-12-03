@@ -11,7 +11,6 @@ import android.text.InputType
 import android.view.KeyEvent
 import android.view.View
 import android.view.accessibility.AccessibilityEvent
-import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
@@ -283,14 +282,25 @@ class KeyboardSink(
 
     private var cjk = false
 
-    private var lastTyped: CharSequence = ""
+    private var typedBefore = ""
+
+    private var lastTyped = ""
         set(value) {
-            if (field.toString() == value.toString()) return
+            if (field == value) return
+            typedBefore = field
             field = value
-            if (context.getSystemService(AccessibilityManager::class.java)?.isEnabled == true) {
-                sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED)
-            }
+            sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED)
         }
+
+    override fun onInitializeAccessibilityEvent(event: AccessibilityEvent) {
+        super.onInitializeAccessibilityEvent(event)
+        if (event.eventType != AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) return
+        event.beforeText = typedBefore
+        event.text.add(lastTyped)
+        event.fromIndex = 0
+        event.removedCount = typedBefore.length
+        event.addedCount = lastTyped.length
+    }
 
     override fun getAccessibilityClassName(): CharSequence = EditText::class.java.name
 
@@ -320,6 +330,7 @@ class KeyboardSink(
         if (text.isNotEmpty()) {
             composing = ""
             bridge.type(text)
+            lastTyped = text.toString()
             imm().restartInput(this)
         }
     }
@@ -359,7 +370,7 @@ class KeyboardSink(
 
             override fun finishComposingText(): Boolean {
                 bridge.type(composing)
-                if (composing.isNotEmpty()) lastTyped = composing
+                if (composing.isNotEmpty()) lastTyped = composing.toString()
                 composing = ""
                 return true
             }
@@ -370,7 +381,7 @@ class KeyboardSink(
             ): Boolean {
                 composing = ""
                 bridge.type(text)
-                lastTyped = text
+                lastTyped = text.toString()
                 return true
             }
 
@@ -398,7 +409,7 @@ class KeyboardSink(
                 composing = ""
                 repeat(end - start) { bridge.tap(Keys.KEY_BACKSPACE) }
                 bridge.type(text)
-                lastTyped = text
+                lastTyped = text.toString()
                 return true
             }
 
@@ -447,6 +458,7 @@ class KeyboardSink(
     fun show() {
         val imm = imm()
         softKeyboard = true
+        lastTyped = ""
         isFocusable = true
         isFocusableInTouchMode = true
         requestFocus()
@@ -459,6 +471,7 @@ class KeyboardSink(
         val imm = imm()
         imm.hideSoftInputFromWindow(windowToken, 0)
         softKeyboard = false
+        lastTyped = ""
         bridge.clearLatches()
         imm.restartInput(this)
         clearFocus()
