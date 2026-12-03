@@ -117,6 +117,8 @@ object LauncherStyle {
 
     val bareAppIcons get() = !style[Style.APP_TILES]
 
+    val layoutLock get() = style[Style.LAYOUT_LOCK]
+
     val recentApps get() = style[Style.RECENT_APPS]
 
     val promptBar get() = style[Style.PROMPT_BAR]

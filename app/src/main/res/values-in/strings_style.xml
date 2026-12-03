@@ -20,6 +20,7 @@
     <string name="style_home_apps">aplikasi layar utama</string>
     <string name="style_boxed">dalam kotak</string>
     <string name="style_icon_only">ikon saja</string>
+    <string name="style_layout_lock">kunci tata letak</string>
     <string name="style_recent_apps">aplikasi yang baru dibuka</string>
     <string name="style_prompt_bar">bilah prompt</string>
     <string name="style_shown">tampil</string>

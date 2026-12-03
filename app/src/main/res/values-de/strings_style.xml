@@ -20,6 +20,7 @@
     <string name="style_home_apps">start-apps</string>
     <string name="style_boxed">gerahmt</string>
     <string name="style_icon_only">nur symbol</string>
+    <string name="style_layout_lock">layout sperren</string>
     <string name="style_recent_apps">letzte apps</string>
     <string name="style_prompt_bar">eingabeleiste</string>
     <string name="style_shown">sichtbar</string>

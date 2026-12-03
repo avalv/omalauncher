@@ -24,6 +24,7 @@
     <string name="style_home_apps">ứng dụng chính</string>
     <string name="style_boxed">có khung</string>
     <string name="style_icon_only">chỉ biểu tượng</string>
+    <string name="style_layout_lock">khóa bố cục</string>
     <string name="style_recent_apps">ứng dụng gần đây</string>
     <string name="style_prompt_bar">thanh nhập</string>
     <string name="style_shown">hiện</string>

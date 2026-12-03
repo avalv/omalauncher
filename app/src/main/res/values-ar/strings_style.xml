@@ -24,6 +24,7 @@
     <string name="style_home_apps">تطبيقات الرئيسية</string>
     <string name="style_boxed">بإطار</string>
     <string name="style_icon_only">أيقونة فقط</string>
+    <string name="style_layout_lock">قفل التخطيط</string>
     <string name="style_recent_apps">شريط التطبيقات</string>
     <string name="style_prompt_bar">شريط الإدخال</string>
     <string name="style_shown">إظهار</string>

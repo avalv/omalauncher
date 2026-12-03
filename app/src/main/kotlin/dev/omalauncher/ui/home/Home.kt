@@ -408,6 +408,8 @@ fun HomeScreen(
                     .focusGroup(),
             selected = state.editing,
             locked = terminals.locked,
+            layoutLocked = LauncherStyle.layoutLock && !state.layoutUnlocked,
+            onUnlock = { state.layoutUnlocked = true },
             onSelect = { state.editing = it },
             actions = { item ->
                 val app = (item as? Shortcut)?.component?.let { runtime.androidApps.pinned(it, item.profile) }

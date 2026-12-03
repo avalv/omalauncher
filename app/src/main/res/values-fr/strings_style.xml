@@ -20,6 +20,7 @@
     <string name="style_home_apps">applis d’accueil</string>
     <string name="style_boxed">en cadre</string>
     <string name="style_icon_only">icône seule</string>
+    <string name="style_layout_lock">verrouiller la disposition</string>
     <string name="style_recent_apps">applis récentes</string>
     <string name="style_prompt_bar">barre de saisie</string>
     <string name="style_shown">visible</string>

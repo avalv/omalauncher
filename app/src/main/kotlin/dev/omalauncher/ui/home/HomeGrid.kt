@@ -2,6 +2,7 @@ package dev.omalauncher.ui.home
 
 import androidx.compose.runtime.CompositionLocalProvider
 import dev.omalauncher.widgets.render.LocalHomeCovered
+import dev.omalauncher.widgets.render.LocalLayoutLocked
 import dev.omalauncher.widgets.render.LocalLongPressClaim
 import dev.omalauncher.widgets.render.LongPressClaim
 import androidx.compose.animation.core.animateIntOffsetAsState
@@ -9,7 +10,11 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.foundation.pager.PagerState
 import android.os.SystemClock
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -283,6 +288,8 @@ internal fun HomeGrid(
     arrange: Arrange,
     selected: String?,
     locked: Boolean,
+    layoutLocked: Boolean,
+    onUnlock: () -> Unit,
     onSelect: (String?) -> Unit,
     render: @Composable (HomeItem, Modifier, Boolean) -> Unit,
     actions: @Composable (HomeItem) -> Unit,
@@ -362,6 +369,9 @@ internal fun HomeGrid(
         val current by rememberUpdatedState(Triple(slots, grid to wide, selected))
         // The gesture below outlives recomposition.
         val lockedNow by rememberUpdatedState(locked)
+        val layoutLockedNow by rememberUpdatedState(layoutLocked)
+        val unlock by rememberUpdatedState(onUnlock)
+        var unlockHint by remember { mutableStateOf<Offset?>(null) }
 
         fun placedOn(
             page: Int,
@@ -421,7 +431,7 @@ internal fun HomeGrid(
         Box(
             Modifier
                 .fillMaxSize()
-                .pointerInput(Unit) {
+                .pointerInput(pager) {
                     suspend fun AwaitPointerEventScope.moveDrag(
                         downId: PointerId,
                         start: Offset,
@@ -570,6 +580,43 @@ internal fun HomeGrid(
                         }
                     } == null
 
+                    suspend fun AwaitPointerEventScope.holdStill(
+                        downId: PointerId,
+                        start: Offset,
+                        until: Long,
+                    ): Boolean {
+                        if (currentEvent.changes.firstOrNull { it.id == downId }?.pressed != true) return false
+                        return withTimeoutOrNull((until - SystemClock.uptimeMillis()).coerceAtLeast(0)) {
+                            while (true) {
+                                val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == downId } ?: return@withTimeoutOrNull
+                                c.consume()
+                                if (!c.pressed || (c.position - start).getDistance() > viewConfiguration.touchSlop) return@withTimeoutOrNull
+                            }
+                        } == null
+                    }
+
+                    suspend fun AwaitPointerEventScope.awaitUnlock(
+                        downId: PointerId,
+                        start: Offset,
+                        since: Long,
+                    ): Boolean {
+                        if (!holdStill(downId, start, since + UNLOCK_HINT_MS)) return false
+                        unlockHint = start
+                        try {
+                            if (!holdStill(downId, start, since + UNLOCK_MS)) return false
+                        } finally {
+                            unlockHint = null
+                        }
+                        unlock()
+                        return true
+                    }
+
+                    suspend fun AwaitPointerEventScope.claimed(): Boolean {
+                        val held = SystemClock.uptimeMillis()
+                        withTimeoutOrNull(CLAIM_MS) { while (true) awaitPointerEvent(PointerEventPass.Initial) }
+                        return claims.at >= held - viewConfiguration.longPressTimeoutMillis
+                    }
+
                     suspend fun AwaitPointerEventScope.trackUntilUp(
                         downId: PointerId,
                         onMove: (Offset) -> Unit = {},
@@ -626,6 +673,7 @@ internal fun HomeGrid(
                                 return@awaitEachGesture
                             }
                             if (!awaitLongPress(down.id, start)) return@awaitEachGesture
+                            if (layoutLockedNow && !awaitUnlock(down.id, start, down.uptimeMillis)) return@awaitEachGesture
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             arrange.holding = true
                             val moved =
@@ -682,15 +730,15 @@ internal fun HomeGrid(
                         val hit = placed.lastOrNull { (i, c) -> g.rect(i, c).has(at) }
                         if (hit?.first?.isFace == true) {
                             if (!awaitLongPress(down.id, start)) return@awaitEachGesture
-                            val held = SystemClock.uptimeMillis()
-                            withTimeoutOrNull(CLAIM_MS) { while (true) awaitPointerEvent(PointerEventPass.Initial) }
-                            if (claims.at < held - viewConfiguration.longPressTimeoutMillis) {
+                            if (!claimed()) {
+                                if (layoutLockedNow && !awaitUnlock(down.id, start, down.uptimeMillis)) return@awaitEachGesture
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 onLongPressEmpty()
                             }
                             return@awaitEachGesture
                         }
                         if (!awaitLongPress(down.id, start)) return@awaitEachGesture
+                        if (layoutLockedNow && (claimed() || !awaitUnlock(down.id, start, down.uptimeMillis))) return@awaitEachGesture
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         if (hit == null) {
                             onLongPressEmpty()
@@ -709,7 +757,7 @@ internal fun HomeGrid(
                     }
                 },
         ) {
-            CompositionLocalProvider(LocalLongPressClaim provides claims) {
+            CompositionLocalProvider(LocalLongPressClaim provides claims, LocalLayoutLocked provides layoutLocked) {
                 // Composing the page beyond, a face's shaders drawn with it, as a swipe started held up its first frames.
                 val homeCovered = LocalHomeCovered.current
                 HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 2, key = { slots.getOrNull(it)?.first() ?: -it }, userScrollEnabled = !locked) { slot ->
@@ -746,6 +794,8 @@ internal fun HomeGrid(
                     onNamed = { arrange.naming = false },
                 )
             }
+
+            unlockHint?.let { UnlockHint(it) }
 
             arrange.carry?.let { carry ->
                 val r = grid.rect(carry.item, carry.cell)
@@ -790,7 +840,52 @@ private fun DropPreview(
     )
 }
 
+@Composable
+private fun UnlockHint(at: Offset) {
+    val shown = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { shown.animateTo(1f, tween(150)) }
+    val density = LocalDensity.current
+    val size = 32.dp
+    val lift = with(density) { 64.dp.toPx() }
+    val half = with(density) { size.toPx() / 2 }
+    val ring = Palette.background
+    val lock = Palette.accent
+    Canvas(
+        Modifier
+            .offset { IntOffset((at.x - half).roundToInt(), (at.y - lift - half).roundToInt()) }
+            .size(size)
+            .zIndex(6f)
+            .graphicsLayer {
+                alpha = shown.value
+                scaleX = 0.8f + 0.2f * shown.value
+                scaleY = 0.8f + 0.2f * shown.value
+            },
+    ) {
+        val w = this.size.width
+        drawCircle(ring.copy(alpha = 0.85f))
+        val stroke = w * 0.07f
+        val bodyW = w * 0.42f
+        val bodyH = w * 0.32f
+        val left = (w - bodyW) / 2
+        val top = w * 0.48f
+        drawArc(
+            lock,
+            startAngle = 180f,
+            sweepAngle = 180f,
+            useCenter = false,
+            topLeft = Offset(left + bodyW * 0.18f, top - bodyW * 0.42f),
+            size = Size(bodyW * 0.64f, bodyW * 0.84f),
+            style = Stroke(stroke),
+        )
+        drawRoundRect(lock, Offset(left, top), Size(bodyW, bodyH), CornerRadius(stroke))
+    }
+}
+
 private const val CLAIM_MS = 100L
+
+private const val UNLOCK_HINT_MS = 1500L
+
+private const val UNLOCK_MS = 3000L
 
 private const val PAGE_TURN_MS = 600L
 

@@ -283,4 +283,12 @@ class StyleTest {
         assertEquals("media.owl", panel.swipe(Style.SWIPE_DOWN, Style.SWIPE_DOWN_ZONES, SwipeZone.CENTER))
         assertEquals("none", panel.swipe(Style.SWIPE_DOWN, Style.SWIPE_DOWN_ZONES, SwipeZone.LEFT))
     }
+
+    @Test fun homesLayoutIsUnlockedUnlessSaidSo() {
+        assertFalse(StyleFile.decode(emptyMap()).style[Style.LAYOUT_LOCK])
+        assertTrue(StyleFile.encode(emptyMap(), StyleFile.decode(emptyMap()).style).keys.none { it == "home.layout-lock" })
+        val locked = StyleFile.decode(Toml.parse("[home]\nlayout-lock = true\n")).style
+        assertTrue(locked[Style.LAYOUT_LOCK])
+        assertEquals(true, StyleFile.encode(emptyMap(), locked)["home.layout-lock"])
+    }
 }
