@@ -1386,6 +1386,20 @@ class LangTest {
         assertFalse(Compiler.compile(other).triggers.single().dictation)
     }
 
+    @Test fun speechListensInTheLanguagesAsked() {
+        val src = "widget {\n meta { owl: 31 }\n source said = android.speech\n state last = \"\"\n on said.phrases { if len(value) > 0 { last = value[len(value) - 1].text } }\n Text { text: said.language ?? \"\"; onTap: speech(\"toggle\", \"zh-TW\") } }"
+        val p = Compiler.compile(src)
+        val host = TestHost(p)
+        (p.root.single() as WNode.Element).handlers["onTap"]!!.run(Env.root(host), listOf(Num(0.0), Num(0.0)))
+        assertEquals(listOf("speech toggle, zh-TW"), host.actions)
+        Compiler.compile(src.replace("\"zh-TW\"", "[\"ru-RU\", \"en-US\"]"))
+        Compiler.compile(src.replace("\"zh-TW\"", "\"ru\""))
+        assertTrue(compileError(src.replace("owl: 31", "owl: 30")).contains("needs owl 31"))
+        assertTrue(compileError(src.replace("\"zh-TW\"", "\"chinese\"")).contains("a language is a tag like"))
+        assertTrue(compileError(src.replace("speech(\"toggle\", \"zh-TW\")", "speech(\"stop\", \"zh-TW\")")).contains("takes no language"))
+        Compiler.compile(src.replace("owl: 31", "owl: 15").replace(", \"zh-TW\"", "").replace("on said.phrases { if len(value) > 0 { last = value[len(value) - 1].text } }", ""))
+    }
+
     @Test fun androidLocationAskedForOnATap() {
         val src = "widget {\n meta { owl: 18 }\n source here = android.location\n Text { text: here.available ? fixed(here.lat, 2) + \",\" + fixed(here.lon, 2) : \"where?\"; onTap: location(\"request\") } }"
         val p = Compiler.compile(src)

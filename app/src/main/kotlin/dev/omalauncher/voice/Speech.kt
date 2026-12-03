@@ -57,6 +57,21 @@ class Speech(
 
     var error by mutableStateOf<String?>(null)
 
+    var asked: List<Locale> = emptyList()
+
+    var phrases by mutableStateOf<List<Phrase>>(emptyList())
+        private set
+
+    var heardLanguage by mutableStateOf<String?>(null)
+        private set
+
+    private fun want() = asked.firstOrNull() ?: wanted()
+
+    private fun ended(phrase: String) {
+        finished = join(finished, phrase)
+        if (phrase.any(Char::isLetterOrDigit)) phrases = phrases + Phrase(phrase.trim(), heardLanguage ?: asked.firstOrNull()?.toLanguageTag())
+    }
+
     private var recognizer: SpeechRecognizer? = null
 
     private var parakeet: Parakeet? = null
@@ -109,11 +124,13 @@ class Speech(
         finished = ""
         partial = ""
         text = ""
+        phrases = emptyList()
+        heardLanguage = null
         listening = true
         retried = false
         heard()
         when {
-            ParakeetModel.used(context, wanted()) -> listenWithParakeet()
+            ParakeetModel.used(context, want()) -> listenWithParakeet()
             !onDeviceAvailable && regularService(context) == null -> speakNow()
             else -> listen()
         }
@@ -140,7 +157,7 @@ class Speech(
 
                     override fun phrase(text: String) {
                         if (!current) return
-                        finished = join(finished, text)
+                        ended(text)
                         partial = ""
                         this@Speech.text = finished
                     }
@@ -228,7 +245,7 @@ class Speech(
             languages[key] = value
         }
 
-    private val key get() = onDevice to wanted().toLanguageTag()
+    private val key get() = onDevice to want().toLanguageTag()
 
     private var pending: SpeechRecognizer? = null
 
@@ -329,6 +346,15 @@ class Speech(
             .putExtra(MUTE_BEEPS, true)
             .apply { language?.let { putExtra(RecognizerIntent.EXTRA_LANGUAGE, it) } }
             .apply {
+                if (asked.size > 1 && Build.VERSION.SDK_INT >= 34) {
+                    val tags = ArrayList(asked.map { it.toLanguageTag() })
+                    putExtra(RecognizerIntent.EXTRA_ENABLE_LANGUAGE_DETECTION, true)
+                    putStringArrayListExtra(RecognizerIntent.EXTRA_LANGUAGE_DETECTION_ALLOWED_LANGUAGES, tags)
+                    putExtra(RecognizerIntent.EXTRA_ENABLE_LANGUAGE_SWITCH, RecognizerIntent.LANGUAGE_SWITCH_BALANCED)
+                    putStringArrayListExtra(RecognizerIntent.EXTRA_LANGUAGE_SWITCH_ALLOWED_LANGUAGES, tags)
+                }
+            }
+            .apply {
                 // Words no recognizer knows, which come out as "all my launcher" or "home alarm show"; one that
                 // doesn't bias ignores it.
                 if (Build.VERSION.SDK_INT >= 33) putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, BIASING)
@@ -347,7 +373,7 @@ class Speech(
 
     @androidx.annotation.RequiresApi(33)
     private fun closestLanguage(support: RecognitionSupport): String? {
-        val locale = wanted()
+        val locale = want()
         val tag = Locale(locale.language, locale.country).toLanguageTag()
         val pools =
             if (onDevice) {
@@ -372,6 +398,7 @@ class Speech(
     }
 
     private fun mainRegion(): String {
+        asked.firstOrNull()?.takeIf { it.country.isNotEmpty() }?.let { return it.toLanguageTag() }
         val l = wanted().language
         return if (l == "en") "en-US" else "$l-${l.uppercase(Locale.ROOT)}"
     }
@@ -411,7 +438,7 @@ class Speech(
 
         override fun onResults(results: Bundle) {
             if (!current) return
-            finished = join(finished, results.best().ifEmpty { partial })
+            ended(results.best().ifEmpty { partial })
             partial = ""
             text = finished
             retried = false
@@ -432,7 +459,7 @@ class Speech(
                     }
                 // A segment can end so after partial results, the Pixel's recognizer for one: those words stay.
                 SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> {
-                    finished = join(finished, partial)
+                    ended(partial)
                     partial = ""
                     text = finished
                     if (held) next() else finish()
@@ -485,7 +512,7 @@ class Speech(
 
         override fun onSegmentResults(segmentResults: Bundle) {
             if (!current) return
-            finished = join(finished, segmentResults.best().ifEmpty { partial })
+            ended(segmentResults.best().ifEmpty { partial })
             partial = ""
             text = finished
             retried = false
@@ -493,10 +520,15 @@ class Speech(
 
         override fun onEndOfSegmentedSession() {
             if (!current) return
-            finished = join(finished, partial)
+            ended(partial)
             partial = ""
             text = finished
             if (held) next() else finish()
+        }
+
+        override fun onLanguageDetection(results: Bundle) {
+            if (!current) return
+            results.getString(SpeechRecognizer.DETECTED_LANGUAGE)?.takeIf { it.isNotBlank() }?.let { heardLanguage = it }
         }
 
         override fun onReadyForSpeech(params: Bundle?) {}
@@ -590,3 +622,8 @@ class Speech(
         private var active: Speech? = null
     }
 }
+
+data class Phrase(
+    val text: String,
+    val language: String?,
+)

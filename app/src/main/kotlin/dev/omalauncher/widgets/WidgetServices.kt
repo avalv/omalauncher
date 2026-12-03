@@ -47,6 +47,7 @@ import dev.omalauncher.widgets.runtime.SecretBox
 import kotlin.coroutines.resumeWithException
 import kotlin.coroutines.resume
 import kotlin.concurrent.thread
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicBoolean
@@ -277,7 +278,8 @@ class WidgetServices(
     override fun speech(
         owner: Any,
         word: String,
-    ) = runtime.dictation.act(owner, word)
+        languages: List<String>,
+    ) = runtime.dictation.act(owner, word, languages.map(Locale::forLanguageTag))
 
     override fun heard(owner: Any) = runtime.dictation.heard(owner)
 

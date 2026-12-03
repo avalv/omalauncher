@@ -13,7 +13,7 @@ class Compiler private constructor(
 
         const val MAX_SCREEN_NODES = 1000
 
-        const val LEVEL = 30
+        const val LEVEL = 31
         private const val MAX_ASSET_BYTES = 2 shl 20
 
         private const val MAX_PAGE = 1000
@@ -1372,6 +1372,11 @@ class Compiler private constructor(
                         fail("speech(...) needs a source to hear with: source said = android.speech, then said.text, or on said.final { ... }", call.pos)
                     }
                     val word = (args[0].const as? Str)?.v
+                    if (args.size == 2) {
+                        since(SPEECH_LANGUAGE, call.pos)
+                        if (word in SPEECH_ANYWHERE) fail("speech(\"$word\") takes no language: only start and toggle listen in one", call.pos)
+                        (args[1].const as? Str)?.v?.let { if (!Regex("[a-zA-Z]{2,3}(-[a-zA-Z]{4})?(-([a-zA-Z]{2}|[0-9]{3}))?").matches(it)) fail("speech(\"${word ?: "…"}\", \"$it\"): a language is a tag like ru-RU, en-US or zh-TW, or a list of them", call.pos) }
+                    }
                     if ((handlerName == "onPress" || handlerName == "onRelease") && word !in SPEECH_ANYWHERE) {
                         fail("speech(\"${word ?: "…"}\") may ask for the microphone over the widget before the finger lifts: start it in onTap", call.pos)
                     }
