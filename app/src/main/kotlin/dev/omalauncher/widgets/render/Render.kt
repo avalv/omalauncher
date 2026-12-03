@@ -1015,6 +1015,7 @@ private fun handlers(
                             while (true) {
                                 val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                                 if (!c.pressed || c.isOutOfBounds(size, extendedTouchPadding)) break
+                                if (c.isConsumed && (claim == null || claim.at < down.uptimeMillis)) break
                             }
                         } finally {
                             repeating?.cancel()
