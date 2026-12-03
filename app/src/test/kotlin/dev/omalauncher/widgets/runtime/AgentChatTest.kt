@@ -59,6 +59,17 @@ class AgentChatTest {
         assertEquals(LinkEvent.Done(), events.last())
     }
 
+    @Test fun aReplyIsSpokenSentenceBySentenceAsItArrives() {
+        assertEquals(listOf("Hello there."), AgentChat.sentences("Hello there. How a", done = false))
+        assertEquals(listOf("Hello there.", "How are"), AgentChat.sentences("Hello there. How are", done = true))
+        assertEquals(listOf("請問最近的藥局在哪裡？", "謝謝！"), AgentChat.sentences("請問最近的藥局在哪裡？謝謝！", done = false))
+        assertEquals(listOf("Это стоит 3.5 доллара."), AgentChat.sentences("Это стоит 3.5 доллара. Ещ", done = false))
+        assertEquals(listOf("«Да!»", "Нет"), AgentChat.sentences("«Да!» Нет", done = true))
+        assertEquals(listOf("one", "two"), AgentChat.sentences("one\ntwo", done = true))
+        assertEquals(emptyList<String>(), AgentChat.sentences("", done = true))
+        assertEquals(emptyList<String>(), AgentChat.sentences("Wait", done = false))
+    }
+
     private companion object {
         val RECORDED =
             listOf(

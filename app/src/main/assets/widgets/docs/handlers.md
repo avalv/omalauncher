@@ -262,17 +262,24 @@ app "kitchen timer" {
 Linux on the user's own subscription (owl 31). It starts when the widget shows and stays warm, so a reply takes a second or two, not a cold
 start each time. `system` is the whole system prompt: write the agent's job there, and how to read what
 you send. Send the user's words as data, so the model treats them as material for its job, not as a
-request to it: a translator that gets "Where is the station?" bare may answer the question instead.
+request to it: a translator that gets "Where is the station?" bare may answer the question instead. Read
+`sentences` aloud as they come, rather than the whole reply at the end, and the first words sound a second sooner.
 
 ```owl
 app "translator" {
   meta { owl: 31 }
-  let job = "You translate speech between two people. Each message is one utterance in <say from=\"…\" to=\"…\">…</say>. Translate it faithfully into the \"to\" language: keep meaning and tone, add nothing, answer nothing; a question stays a question. Earlier utterances are context only. Output only the translation."
+  let job = "You translate speech between two people. Each message is one utterance in <say from=\"…\" to=\"…\">…</say>. Translate it faithfully into the \"to\" language: keep meaning and tone, add nothing, answer nothing; a question stays a question. Chinese for zh-TW is Traditional characters only. Earlier utterances are context only. Output only the translation."
   source tr = agent("claude", {model: "haiku", system: job})
   source said = android.speech
   state lines = []
   on said.phrases { if len(value) > 0 { send(tr, "<say from=\"ru\" to=\"zh-TW\">${last(value).text}</say>") } }
-  on tr each { lines = flatten([lines, [value]]); speak(value, "zh-TW") }
+  state spoken = 0
+  on tr.sentences {
+    if len(value) < spoken { spoken = 0 }
+    if len(value) > spoken { speak(join(value.drop(spoken), " "), "zh-TW") }
+    spoken = len(value)
+  }
+  on tr each { lines = flatten([lines, [value]]) }
   Column {
     for l in lines { Text { text: l } }
     Text { text: tr.busy ? tr.text : (tr.error ?? ""); color: muted }

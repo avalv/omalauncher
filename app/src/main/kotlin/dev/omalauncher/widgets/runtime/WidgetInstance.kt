@@ -1024,7 +1024,21 @@ class WidgetInstance(
         var firstMs: Long? = null
         var ms: Long? = null
         fun num(v: Long?) = v?.let { Num(it.toDouble()) } ?: Null
-        fun show() = write(slot, Obj(mapOf("ready" to bool(ready), "busy" to bool(busy), "text" to Str(reply.toString()), "error" to (error?.let(::Str) ?: Null), "firstMs" to num(firstMs), "ms" to num(ms))))
+        fun show() =
+            write(
+                slot,
+                Obj(
+                    mapOf(
+                        "ready" to bool(ready),
+                        "busy" to bool(busy),
+                        "text" to Str(reply.toString()),
+                        "sentences" to Lst(AgentChat.sentences(reply.toString(), !busy).map(::Str)),
+                        "error" to (error?.let(::Str) ?: Null),
+                        "firstMs" to num(firstMs),
+                        "ms" to num(ms),
+                    ),
+                ),
+            )
         val input = Channel<String>(Channel.UNLIMITED)
         val pending = Channel<String>(Channel.UNLIMITED)
         val answered = Channel<Unit>(Channel.CONFLATED)

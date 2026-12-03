@@ -51,6 +51,22 @@ class AgentChat(
     }
 
     companion object {
+        private val SENTENCE_END = Regex("""[.!?…]+["')\]»”]*(?=\s|$)|[。！？；]+[」』”）]*|\n+""")
+
+        fun sentences(
+            text: String,
+            done: Boolean,
+        ): List<String> {
+            val out = ArrayList<String>()
+            var from = 0
+            for (m in SENTENCE_END.findAll(text)) {
+                text.substring(from, m.range.last + 1).trim().takeIf { it.isNotEmpty() }?.let(out::add)
+                from = m.range.last + 1
+            }
+            if (done) text.substring(from).trim().takeIf { it.isNotEmpty() }?.let(out::add)
+            return out
+        }
+
         private val MODEL = Regex("[A-Za-z0-9._\\-\\[\\]]{1,80}")
 
         fun link(

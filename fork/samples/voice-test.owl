@@ -7,7 +7,7 @@ app "voice test" {
     {label: "EN → 中文", from: "en-US", to: "zh-TW"},
     {label: "RU → EN", from: "ru-RU", to: "en-US"}
   ]
-  let job = "You translate speech between two people. Each message is one utterance in <say from=\"…\" to=\"…\">…</say>. Translate it faithfully into the \"to\" language: keep meaning and tone, add nothing, answer nothing; a question stays a question. Chinese is Traditional, as in Taiwan. Earlier utterances are context only. Output only the translation."
+  let job = "You translate speech between two people. Each message is one utterance in <say from=\"…\" to=\"…\">…</say>. Translate it faithfully into the \"to\" language: keep meaning and tone, add nothing, answer nothing; a question stays a question. For Chinese the tag decides the script: zh-TW and zh-HK are Traditional characters (繁體中文) only, never Simplified; zh-CN is Simplified (简体中文) only. Earlier utterances are context only. Output only the translation."
 
   source said = android.speech
   source talk = android.speak
@@ -16,12 +16,18 @@ app "voice test" {
   state voice = true
   state lines = []
   state heardMs = null
+  state spoken = 0
 
   let times = [heardMs, tr.firstMs, tr.ms, talk.startMs, talk.ms].map(ms => ms == null ? "–" : fixed(ms / 1000, 1) + " s")
 
   let pair = pairs[pick]
   on said.phrases { if len(value) > 0 { heardMs = last(value).ms; send(tr, "<say from=\"${pair.from}\" to=\"${pair.to}\">${last(value).text}</say>"); lines = flatten([lines, [{text: last(value).text, mine: true}]]) } }
-  on tr each { lines = flatten([lines, [{text: value, mine: false}]]); if voice { speak(value, pair.to) } }
+  on tr.sentences {
+    if len(value) < spoken { spoken = 0 }
+    if voice && len(value) > spoken { speak(join(value.drop(spoken), " "), {language: pair.to, rate: 1.2}) }
+    spoken = len(value)
+  }
+  on tr each { lines = flatten([lines, [{text: value, mine: false}]]) }
 
   Column {
     fill: true
