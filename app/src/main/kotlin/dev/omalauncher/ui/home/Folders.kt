@@ -200,7 +200,7 @@ internal class FolderGeometry(
             1f,
             (bounds.width - 2 * pad) / (cols * (tileW + gap)),
             (bounds.height - 2 * pad - head) / (rows * (tileH + gap)),
-        )
+        ).coerceAtLeast(0.01f)
     private val w = (tileW + gap) * scale
     private val h = (tileH + gap) * scale
 
@@ -224,7 +224,8 @@ internal class FolderGeometry(
     fun app(i: Int): IntRect {
         val left = panel.left + pad + (i % cols) * w
         val top = panel.top + pad + head + (i / cols) * h
-        return IntRect((left + gap / 2f).roundToInt(), (top + gap / 2f).roundToInt(), (left + w - gap / 2f).roundToInt(), (top + h - gap / 2f).roundToInt())
+        val inner = gap * scale / 2f
+        return IntRect((left + inner).roundToInt(), (top + inner).roundToInt(), (left + w - inner).roundToInt(), (top + h - inner).roundToInt())
     }
 }
 
@@ -280,7 +281,7 @@ internal fun FolderPanel(
             ) {
                 val style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Item, textAlign = TextAlign.Center)
                 if (naming) {
-                    var text by remember(folder.key) { mutableStateOf(folder.name.orEmpty().let { TextFieldValue(it, TextRange(it.length)) }) }
+                    var text by remember(folder.key) { mutableStateOf(HomeFile.shownName(folder.name).orEmpty().let { TextFieldValue(it, TextRange(it.length)) }) }
                     val focus = remember { FocusRequester() }
                     var focused by remember { mutableStateOf(false) }
                     val focusManager = LocalFocusManager.current
