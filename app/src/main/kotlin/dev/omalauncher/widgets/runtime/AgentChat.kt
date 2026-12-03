@@ -37,7 +37,7 @@ class AgentChat(
             }
             launch(Dispatchers.IO) {
                 try {
-                    process.inputStream.bufferedReader().useLines { lines -> lines.forEach { trySend(it) } }
+                    process.inputStream.bufferedReader().useLines { lines -> lines.forEach { send(it) } }
                 } catch (e: IOException) {
                 }
                 close()
@@ -58,7 +58,7 @@ class AgentChat(
             require(model == null || MODEL.matches(model)) { "\"$model\" isn't a model name like haiku, sonnet or opus" }
             return "exec claude -p --input-format stream-json --output-format stream-json --verbose --include-partial-messages " +
                 "--tools '' --setting-sources '' --strict-mcp-config --disable-slash-commands --no-session-persistence" +
-                (model?.let { " --model $it" } ?: "") +
+                (model?.let { " --model ${shellQuote(it)}" } ?: "") +
                 (system?.takeIf { it.isNotBlank() }?.let { " --system-prompt ${shellQuote(it)}" } ?: "")
         }
     }

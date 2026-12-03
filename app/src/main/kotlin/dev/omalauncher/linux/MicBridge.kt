@@ -26,7 +26,34 @@ class MicBridge(
 
     private var open: AutoCloseable? = null
 
-    private var stream: FileDescriptor? = null
+    private var stream: Pipe? = null
+
+    private class Pipe(
+        private val fd: FileDescriptor,
+    ) {
+        private var closed = false
+
+        @Synchronized
+        fun write(
+            bytes: ByteArray,
+            n: Int,
+        ): Boolean {
+            if (closed) return true
+            try {
+                Os.write(fd, bytes, 0, n)
+            } catch (e: ErrnoException) {
+                if (e.errno != OsConstants.EAGAIN) return false
+            }
+            return true
+        }
+
+        @Synchronized
+        fun close() {
+            if (closed) return
+            closed = true
+            runCatching { Os.close(fd) }
+        }
+    }
 
     @Volatile private var wanted = false
 
@@ -74,6 +101,7 @@ class MicBridge(
 
     @MainThread
     private fun listen(on: Boolean) {
+        if (on && !wanted) return
         if (on == (open != null)) return
         if (!on) {
             open?.close()
@@ -84,7 +112,7 @@ class MicBridge(
         }
         val out =
             try {
-                Os.open(fifo.path, OsConstants.O_WRONLY or OsConstants.O_NONBLOCK, 0)
+                Pipe(Os.open(fifo.path, OsConstants.O_WRONLY or OsConstants.O_NONBLOCK, 0))
             } catch (e: ErrnoException) {
                 Log.w(TAG, "no microphone pipe yet", e)
                 return
@@ -99,31 +127,26 @@ class MicBridge(
                     open = null
                     stream = null
                 }
-                runCatching { Os.close(out) }
+                out.close()
             }
         open =
             AutoCloseable {
                 heard.close()
-                runCatching { Os.close(out) }
+                out.close()
             }
     }
 
     @WorkerThread
     private fun write(
-        out: FileDescriptor,
+        out: Pipe,
         frame: FloatArray,
         bytes: ByteArray,
     ) {
-        val n = toPcm16(frame, bytes)
-        try {
-            Os.write(out, bytes, 0, n)
-        } catch (e: ErrnoException) {
-            if (e.errno == OsConstants.EAGAIN) return
-            main.post {
-                if (stream !== out) return@post
-                Log.w(TAG, "microphone pipe closed", e)
-                listen(false)
-            }
+        if (out.write(bytes, toPcm16(frame, bytes))) return
+        main.post {
+            if (stream !== out) return@post
+            Log.w(TAG, "microphone pipe closed")
+            listen(false)
         }
     }
 

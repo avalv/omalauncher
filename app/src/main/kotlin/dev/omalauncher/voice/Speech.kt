@@ -67,6 +67,11 @@ class Speech(
 
     private fun want() = asked.firstOrNull() ?: wanted()
 
+    private fun useRegular(language: String) {
+        offDevice += language
+        onDevice = false
+    }
+
     private fun ended(phrase: String) {
         finished = join(finished, phrase)
         if (phrase.any(Char::isLetterOrDigit)) phrases = phrases + Phrase(phrase.trim(), heardLanguage ?: asked.firstOrNull()?.toLanguageTag())
@@ -118,7 +123,7 @@ class Speech(
             return
         }
         held = hold
-        onDevice = onDeviceAvailable && !pickedOther(context)
+        onDevice = onDeviceAvailable && !pickedOther(context) && ANY !in offDevice && want().toLanguageTag() !in offDevice
         this.quietStop = quietStop
         this.waitStop = waitStop
         this.onDone = onDone
@@ -286,7 +291,7 @@ class Speech(
                         // phone): it would listen in its own and hear German as English words. The regular one next.
                         if (closest == null && onDevice && knowsAny(support) && regularService(context) != null) {
                             Log.i(TAG, "no on-device model for ${mainRegion()}, using the regular recognizer")
-                            onDevice = false
+                            useRegular(want().toLanguageTag())
                             return listen()
                         }
                         // Nothing known either way: asked for by name, it says if it can't (see Listener.onError).
@@ -327,7 +332,7 @@ class Speech(
         } catch (e: SecurityException) {
             Log.w(TAG, "the speech recognizer refused", e)
             if (onDevice && regularService(context) != null) {
-                onDevice = false
+                useRegular(ANY)
                 return listen()
             }
             if (text.isBlank()) error = context.getString(R.string.prompt_speech_refused)
@@ -493,7 +498,7 @@ class Speech(
                         }
                         onDevice && regularService(context) != null -> {
                             Log.i(TAG, "no on-device model for $main, using the regular recognizer")
-                            onDevice = false
+                            useRegular(want().toLanguageTag())
                             listen()
                         }
                         unavailable -> fail(code, R.string.prompt_speech_not_downloaded)
@@ -628,6 +633,10 @@ class Speech(
         private val languages = HashMap<Pair<Boolean, String>, String?>()
 
         private val online = HashSet<Pair<Boolean, String>>()
+
+        private val offDevice = HashSet<String>()
+
+        private const val ANY = "*"
 
         /** The phone has one microphone, and a second recognizer would get nothing. */
         private var active: Speech? = null
