@@ -10,12 +10,16 @@ import android.provider.Settings
 import android.text.InputType
 import android.view.KeyEvent
 import android.view.View
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityManager
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputContentInfo
 import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.TextAttribute
+import android.widget.EditText
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -279,6 +283,24 @@ class KeyboardSink(
 
     private var cjk = false
 
+    private var lastTyped: CharSequence = ""
+        set(value) {
+            if (field.toString() == value.toString()) return
+            field = value
+            if (context.getSystemService(AccessibilityManager::class.java)?.isEnabled == true) {
+                sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED)
+            }
+        }
+
+    override fun getAccessibilityClassName(): CharSequence = EditText::class.java.name
+
+    override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
+        super.onInitializeAccessibilityNodeInfo(info)
+        info.isEditable = softKeyboard
+        info.text = lastTyped
+        info.setTextSelection(lastTyped.length, lastTyped.length)
+    }
+
     private val subtypeObserver =
         object : ContentObserver(Handler(Looper.getMainLooper())) {
             override fun onChange(selfChange: Boolean) {
@@ -337,6 +359,7 @@ class KeyboardSink(
 
             override fun finishComposingText(): Boolean {
                 bridge.type(composing)
+                if (composing.isNotEmpty()) lastTyped = composing
                 composing = ""
                 return true
             }
@@ -347,6 +370,7 @@ class KeyboardSink(
             ): Boolean {
                 composing = ""
                 bridge.type(text)
+                lastTyped = text
                 return true
             }
 
@@ -355,6 +379,7 @@ class KeyboardSink(
                 afterLength: Int,
             ): Boolean {
                 repeat(beforeLength.coerceAtLeast(1)) { bridge.tap(Keys.KEY_BACKSPACE) }
+                lastTyped = ""
                 return true
             }
 
@@ -373,6 +398,7 @@ class KeyboardSink(
                 composing = ""
                 repeat(end - start) { bridge.tap(Keys.KEY_BACKSPACE) }
                 bridge.type(text)
+                lastTyped = text
                 return true
             }
 
@@ -394,9 +420,13 @@ class KeyboardSink(
             override fun sendKeyEvent(event: KeyEvent): Boolean {
                 // Text with no key code, which some IMEs send as one event.
                 if (event.action == KeyEvent.ACTION_MULTIPLE && event.keyCode == KeyEvent.KEYCODE_UNKNOWN) {
-                    event.characters?.let(bridge::type)
+                    event.characters?.let {
+                        bridge.type(it)
+                        lastTyped = it
+                    }
                 } else {
                     bridge.handle(event)
+                    if (event.action == KeyEvent.ACTION_DOWN) lastTyped = ""
                 }
                 return true
             }
