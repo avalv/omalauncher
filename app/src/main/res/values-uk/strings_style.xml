@@ -20,6 +20,8 @@
     <string name="style_home_apps">додатки на головному</string>
     <string name="style_boxed">у рамці</string>
     <string name="style_icon_only">лише значок</string>
+    <string name="style_behavior">поведінка</string>
+    <string name="style_rotation">поворот екрана</string>
     <string name="style_recent_apps">нещодавні додатки</string>
     <string name="style_shown">показувати</string>
     <string name="style_hidden">не показувати</string>

@@ -20,6 +20,8 @@
     <string name="style_home_apps">主屏应用</string>
     <string name="style_boxed">带框</string>
     <string name="style_icon_only">仅图标</string>
+    <string name="style_behavior">行为</string>
+    <string name="style_rotation">旋转</string>
     <string name="style_recent_apps">最近应用</string>
     <string name="style_shown">显示</string>
     <string name="style_hidden">隐藏</string>

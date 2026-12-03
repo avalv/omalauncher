@@ -20,6 +20,8 @@
     <string name="style_home_apps">アプリ表示</string>
     <string name="style_boxed">枠付き</string>
     <string name="style_icon_only">アイコンのみ</string>
+    <string name="style_behavior">動作</string>
+    <string name="style_rotation">回転</string>
     <string name="style_recent_apps">最近のアプリ</string>
     <string name="style_shown">表示</string>
     <string name="style_hidden">非表示</string>

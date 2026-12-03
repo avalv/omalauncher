@@ -193,4 +193,11 @@ class StyleTest {
     @Test fun aMigrationPerVersion() {
         assertEquals(StyleFile.VERSION - 1, StyleFile.MIGRATIONS.size)
     }
+
+    @Test fun homeTurnsWithThePhoneUnlessSaidSo() {
+        assertTrue(StyleFile.decode(emptyMap()).style[Style.ROTATION])
+        val upright = StyleFile.decode(Toml.parse("[home]\nrotation = false\n")).style
+        assertFalse(upright[Style.ROTATION])
+        assertEquals(false, StyleFile.encode(emptyMap(), upright)["home.rotation"])
+    }
 }

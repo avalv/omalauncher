@@ -20,6 +20,8 @@
     <string name="style_home_apps">start-apps</string>
     <string name="style_boxed">gerahmt</string>
     <string name="style_icon_only">nur symbol</string>
+    <string name="style_behavior">verhalten</string>
+    <string name="style_rotation">drehen</string>
     <string name="style_recent_apps">letzte apps</string>
     <string name="style_shown">sichtbar</string>
     <string name="style_hidden">ausgeblendet</string>
