@@ -155,20 +155,10 @@ app "voice test" {
           gap: 6
           align: top
           if speakers {
-            Box {
+            Column {
+              width: 52
               if e.speaker != null {
-                Text { text: get(names, e.speaker, e.speaker); fontSize: 11; bold: true; maxLines: 1; align: center; padding: [6, 3]; radius: 11; color: background; background: voiceColor; onTap: naming = e.speaker }
-                Popup {
-                  visible: naming == e.speaker
-                  onDismiss: naming = null
-                  Column {
-                    gap: 6
-                    padding: [14, 10]
-                    width: 240
-                    Text { text: "Name voice ${e.speaker}"; bold: true }
-                    Input { text: get(names, e.speaker, ""); placeholder: e.speaker; onSubmit: { names = set(names, e.speaker, trim(value) != "" ? trim(value) : e.speaker); naming = null } }
-                  }
-                }
+                Text { text: get(names, e.speaker, e.speaker); fontSize: 11; bold: true; maxLines: 1; align: center; padding: [4, 3]; radius: 11; color: background; background: voiceColor; onTap: naming = e.speaker }
               }
             }
           }
@@ -235,6 +225,25 @@ app "voice test" {
             }
           }
         }
+      }
+    }
+  }
+
+  component Namer() {
+    if naming != null {
+      Column {
+        gap: 6
+        padding: [12, 10]
+        radius: 14
+        background: alpha(accent, 0.12)
+        border: 1
+        borderColor: alpha(accent, 0.4)
+        Row {
+          align: center
+          Text { text: "Name voice ${naming}"; bold: true; weight: 1 }
+          Text { text: "✕"; padding: [8, 2]; color: muted; onTap: naming = null }
+        }
+        Input { text: get(names, naming, ""); placeholder: naming; onSubmit: { names = set(names, naming, trim(value) != "" ? trim(value) : naming); naming = null } }
       }
     }
   }
@@ -443,6 +452,7 @@ app "voice test" {
         Talk { reader: -1 }
       }
       Editor { }
+      Namer { }
       Problem { }
       Typing { }
       Debug { }
