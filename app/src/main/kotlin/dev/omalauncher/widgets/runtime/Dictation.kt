@@ -12,6 +12,7 @@ import dev.omalauncher.R
 import dev.omalauncher.voice.Speech
 import dev.omalauncher.widgets.lang.Lst
 import dev.omalauncher.widgets.lang.Null
+import dev.omalauncher.widgets.lang.Num
 import dev.omalauncher.widgets.lang.Obj
 import dev.omalauncher.widgets.lang.Str
 import dev.omalauncher.widgets.lang.Value
@@ -23,8 +24,9 @@ import dev.omalauncher.system.hasPermission
 @MainThread
 class Dictation(
     private val context: Context,
+    deaf: (since: Long) -> Boolean = { false },
 ) {
-    private val speech = Speech(context)
+    private val speech = Speech(context).also { it.deaf = deaf }
 
     private var owner by mutableStateOf<Any?>(null)
 
@@ -57,7 +59,7 @@ class Dictation(
                 "final" to Str(if (mine) final else ""),
                 "error" to (speech.error?.takeIf { mine }?.let(::Str) ?: Null),
                 "language" to ((if (mine) speech.heardLanguage ?: speech.asked.firstOrNull()?.toLanguageTag() else null)?.let(::Str) ?: Null),
-                "phrases" to Lst(if (mine) speech.phrases.map { Obj(mapOf("text" to Str(it.text), "language" to (it.language?.let(::Str) ?: Null))) } else emptyList()),
+                "phrases" to Lst(if (mine) speech.phrases.map { Obj(mapOf("text" to Str(it.text), "language" to (it.language?.let(::Str) ?: Null), "ms" to (it.ms?.let { ms -> Num(ms.toDouble()) } ?: Null))) } else emptyList()),
             ),
         )
     }

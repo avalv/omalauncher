@@ -9,6 +9,7 @@ import androidx.compose.runtime.snapshotFlow
 import dev.omalauncher.voice.Speaker
 import dev.omalauncher.widgets.lang.Lst
 import dev.omalauncher.widgets.lang.Null
+import dev.omalauncher.widgets.lang.Num
 import dev.omalauncher.widgets.lang.Obj
 import dev.omalauncher.widgets.lang.Str
 import dev.omalauncher.widgets.lang.Value
@@ -43,6 +44,8 @@ class WidgetSpeaker(
         speaker.speak(text)
     }
 
+    fun spokeSince(since: Long) = speaker.speaking || speaker.quietAt + ECHO_MS >= since
+
     fun stop(owner: Any) {
         if (this.owner !== owner) return
         speaker.stop()
@@ -57,7 +60,13 @@ class WidgetSpeaker(
                 "speaking" to bool(mine && speaker.speaking),
                 "languages" to Lst(if (speaker.ready) speaker.languages().map(::Str) else emptyList()),
                 "error" to (speaker.problem?.takeIf { mine }?.let(::Str) ?: Null),
+                "startMs" to (speaker.startedInMs?.takeIf { mine }?.let { Num(it.toDouble()) } ?: Null),
+                "ms" to (speaker.spokeMs?.takeIf { mine }?.let { Num(it.toDouble()) } ?: Null),
             ),
         )
+    }
+
+    private companion object {
+        const val ECHO_MS = 700L
     }
 }

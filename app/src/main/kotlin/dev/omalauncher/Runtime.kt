@@ -129,9 +129,9 @@ class Runtime(
     val pacman = Pacman(context, proot)
     val widgets = WidgetEngine(context, proot, this)
 
-    val dictation = Dictation(context)
-
     val widgetSpeaker = WidgetSpeaker(context)
+
+    val dictation = Dictation(context, widgetSpeaker::spokeSince)
 
     val location = PhoneLocation(context)
 

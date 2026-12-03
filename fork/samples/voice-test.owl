@@ -15,9 +15,12 @@ app "voice test" {
   state pick = 0
   state voice = true
   state lines = []
+  state heardMs = null
+
+  let times = [heardMs, tr.firstMs, tr.ms, talk.startMs, talk.ms].map(ms => ms == null ? "–" : fixed(ms / 1000, 1) + " s")
 
   let pair = pairs[pick]
-  on said.phrases { if len(value) > 0 { send(tr, "<say from=\"${pair.from}\" to=\"${pair.to}\">${last(value).text}</say>"); lines = flatten([lines, [{text: last(value).text, mine: true}]]) } }
+  on said.phrases { if len(value) > 0 { heardMs = last(value).ms; send(tr, "<say from=\"${pair.from}\" to=\"${pair.to}\">${last(value).text}</say>"); lines = flatten([lines, [{text: last(value).text, mine: true}]]) } }
   on tr each { lines = flatten([lines, [{text: value, mine: false}]]); if voice { speak(value, pair.to) } }
 
   Column {
@@ -52,6 +55,12 @@ app "voice test" {
     Text {
       text: said.error ?? tr.error ?? talk.error ?? (said.listening ? "listening ${pair.from}: ${said.text}" : tr.busy ? "translating… ${tr.text}" : talk.speaking ? "speaking…" : tr.ready ? "ready" : "starting Claude…")
       fontSize: 11
+      color: muted
+      maxLines: 2
+    }
+    Text {
+      text: "🎤 heard after ${times[0]} · 🤖 first ${times[1]}, all ${times[2]} · 🔊 starts ${times[3]}, lasts ${times[4]}"
+      fontSize: 10
       color: muted
       maxLines: 2
     }

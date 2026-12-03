@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
+import android.os.SystemClock
 import android.os.Looper
 import android.provider.Settings
 import android.speech.RecognitionListener
@@ -46,7 +47,11 @@ class Speech(
         private set(value) {
             val changed = value != textState.value
             textState.value = value
-            if (changed) heard()
+            if (changed) {
+                lastWordAt = SystemClock.elapsedRealtime()
+                if (phraseFrom == 0L && value.trim() != finished.trim()) phraseFrom = lastWordAt
+                heard()
+            }
         }
 
     var preparing by mutableStateOf(false)
@@ -72,9 +77,22 @@ class Speech(
         onDevice = false
     }
 
+    var deaf: (since: Long) -> Boolean = { false }
+
+    private var lastWordAt = 0L
+
+    private var phraseFrom = 0L
+
     private fun ended(phrase: String) {
+        val from = phraseFrom
+        phraseFrom = 0L
+        if (from > 0 && deaf(from)) {
+            Log.i(TAG, "dropped a phrase heard while the phone was speaking")
+            return
+        }
         finished = join(finished, phrase)
-        if (phrase.any(Char::isLetterOrDigit)) phrases = phrases + Phrase(phrase.trim(), heardLanguage ?: asked.firstOrNull()?.toLanguageTag())
+        val ms = (SystemClock.elapsedRealtime() - lastWordAt).takeIf { lastWordAt > 0 }
+        if (phrase.any(Char::isLetterOrDigit)) phrases = phrases + Phrase(phrase.trim(), heardLanguage ?: asked.firstOrNull()?.toLanguageTag(), ms)
     }
 
     private var recognizer: SpeechRecognizer? = null
@@ -132,6 +150,7 @@ class Speech(
         text = ""
         phrases = emptyList()
         heardLanguage = null
+        phraseFrom = 0L
         listening = true
         retried = false
         heard()
@@ -646,4 +665,5 @@ class Speech(
 data class Phrase(
     val text: String,
     val language: String?,
+    val ms: Long? = null,
 )

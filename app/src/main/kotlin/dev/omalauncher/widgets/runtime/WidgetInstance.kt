@@ -1020,7 +1020,11 @@ class WidgetInstance(
         var busy = false
         var error: String? = null
         var noise: String? = null
-        fun show() = write(slot, Obj(mapOf("ready" to bool(ready), "busy" to bool(busy), "text" to Str(reply.toString()), "error" to (error?.let(::Str) ?: Null))))
+        var sentAt = 0L
+        var firstMs: Long? = null
+        var ms: Long? = null
+        fun num(v: Long?) = v?.let { Num(it.toDouble()) } ?: Null
+        fun show() = write(slot, Obj(mapOf("ready" to bool(ready), "busy" to bool(busy), "text" to Str(reply.toString()), "error" to (error?.let(::Str) ?: Null), "firstMs" to num(firstMs), "ms" to num(ms))))
         val input = Channel<String>(Channel.UNLIMITED)
         val pending = Channel<String>(Channel.UNLIMITED)
         val answered = Channel<Unit>(Channel.CONFLATED)
@@ -1050,6 +1054,9 @@ class WidgetInstance(
                         recent.addLast(now)
                         busy = true
                         reply.setLength(0)
+                        sentAt = android.os.SystemClock.elapsedRealtime()
+                        firstMs = null
+                        ms = null
                         show()
                         link.prompt(prompt)
                         answered.receive()
@@ -1061,6 +1068,7 @@ class WidgetInstance(
                     for (ev in link.read(line)) {
                         when (ev) {
                             is LinkEvent.Text -> {
+                                if (firstMs == null) firstMs = android.os.SystemClock.elapsedRealtime() - sentAt
                                 reply.append(ev.text)
                                 error = null
                                 show()
@@ -1081,6 +1089,7 @@ class WidgetInstance(
                             }
                             is LinkEvent.Ask -> link.answer(ev.id, allow = false, always = false, instead = null)
                             is LinkEvent.Done -> {
+                                ms = android.os.SystemClock.elapsedRealtime() - sentAt
                                 busy = false
                                 error = ev.error
                                 show()
