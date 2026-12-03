@@ -5,6 +5,7 @@ import dev.omalauncher.R
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.upgrade.Managed
 import dev.omalauncher.upgrade.Policy
+import dev.omalauncher.upgrade.writeAtomically
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.lang.sha256Hex
 import java.io.File
