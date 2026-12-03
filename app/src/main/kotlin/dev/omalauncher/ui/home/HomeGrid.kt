@@ -376,6 +376,7 @@ internal fun HomeGrid(
             shown: List<Int>,
             g: Grid,
             density: Density,
+            anchor: IntRect? = folderAnchor(open, shown, g),
         ): FolderGeometry {
             val width = g.width * g.per
             return FolderGeometry(
@@ -388,7 +389,7 @@ internal fun HomeGrid(
                 open.apps.size,
                 density,
                 LauncherStyle.folderColumns,
-                folderAnchor(open, shown, g),
+                anchor,
                 open.titled(arrange.naming),
                 LauncherStyle.folderBareIcons,
                 LauncherStyle.folderLabels,
@@ -684,7 +685,10 @@ internal fun HomeGrid(
                         Row(Modifier.fillMaxSize().focusProperties { onEnter = { if (slot != pager.currentPage) cancelFocusChange() } }.focusGroup()) {
                             for (page in shown) {
                                 Box(Modifier.width(with(density) { g.width.toDp() }).fillMaxHeight()) {
-                                    TiledPage(page, itemsOn(page), layout, g, arrange, selected, tile, actions, onNoRoom, feed, invite)
+                                    val folderColumns = remember(shown, g, density) { { f: Folder -> folderGeometry(f, shown, g, density, anchor = null).cols } }
+                                    CompositionLocalProvider(LocalFolderColumns provides folderColumns) {
+                                        TiledPage(page, itemsOn(page), layout, g, arrange, selected, tile, actions, onNoRoom, feed, invite)
+                                    }
                                 }
                             }
                         }
