@@ -11,7 +11,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import dev.omalauncher.audio.AudioBus
-import dev.omalauncher.audio.VoiceDetector
+import dev.omalauncher.audio.BargeIn
+import dev.omalauncher.hearing.LocalModel
 import dev.omalauncher.voice.Speaker
 import dev.omalauncher.widgets.lang.Lst
 import dev.omalauncher.widgets.lang.Null
@@ -28,7 +29,7 @@ import kotlinx.coroutines.flow.onStart
 
 @MainThread
 class WidgetSpeaker(
-    context: Context,
+    private val context: Context,
     private val bus: AudioBus,
 ) {
     private val speaker = Speaker(context)
@@ -102,10 +103,11 @@ class WidgetSpeaker(
 
     private fun watch() {
         if (watching != null || !bus.talking) return
-        val voice = VoiceDetector()
+        val voice = BargeIn(LocalModel.ALL.firstOrNull { it.ready(context) }?.vad(context))
+        Log.i(TAG, "listening for a voice over the phone${if (voice.listensForSpeech) " with Silero" else ", by loudness alone"}")
         var loudest = -100.0
         var frames = 0
-        watching =
+        val mic =
             bus.listen({ frame ->
                 val spoke = voice.add(frame)
                 loudest = maxOf(loudest, voice.level)
@@ -115,6 +117,11 @@ class WidgetSpeaker(
                 }
                 if (spoke) main.post(::interrupt)
             }, talk = true) {}
+        watching =
+            AutoCloseable {
+                mic.close()
+                voice.close()
+            }
     }
 
     private fun stopWatching() {

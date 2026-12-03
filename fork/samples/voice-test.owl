@@ -113,8 +113,10 @@ app "voice test" {
     }
 
     Row {
+      fill: width
       align: center
-      justify: spaceBetween
+      justify: center
+      gap: 28
       Text { text: voice ? "🔊" : "🔇"; fontSize: 22; padding: 10; radius: 24; background: alpha(muted, 0.15); onTap: { voice = !voice; if !voice { stopSpeaking() } } }
       Text {
         text: said.listening ? "■" : "🎤"

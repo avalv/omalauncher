@@ -1,0 +1,73 @@
+package dev.omalauncher.audio
+
+import androidx.annotation.WorkerThread
+import com.k2fsa.sherpa.onnx.SileroVadModelConfig
+import com.k2fsa.sherpa.onnx.Vad
+import com.k2fsa.sherpa.onnx.VadModelConfig
+import kotlin.math.log10
+
+class BargeIn(
+    silero: String?,
+) : AutoCloseable {
+    private val vad = silero?.let { Vad(null, VadModelConfig(sileroVadModelConfig = SileroVadModelConfig(model = it, threshold = 0.6f, minSilenceDuration = 0.2f, minSpeechDuration = 0.25f, windowSize = AudioBus.FRAME), sampleRate = AudioBus.RATE, numThreads = 1)) }
+
+    var level = -100.0
+        private set
+
+    var floor = 0.0
+        private set
+
+    private var frames = 0
+
+    private var run = 0
+
+    private var fired = false
+
+    private var closed = false
+
+    val listensForSpeech get() = vad != null
+
+    @WorkerThread
+    @Synchronized
+    fun add(frame: FloatArray): Boolean {
+        if (closed) return false
+        var sum = 0.0
+        for (x in frame) sum += x * x
+        level = 10 * log10(maxOf(sum / maxOf(frame.size, 1), 1e-12))
+        floor = if (frames == 0 || level < floor) level else floor + RISE_DB
+        if (++frames <= LEARN_FRAMES) return false
+        val speech =
+            vad?.let {
+                it.acceptWaveform(frame)
+                val heard = it.isSpeechDetected()
+                while (!it.empty()) it.pop()
+                heard
+            } ?: true
+        val loud = level >= maxOf(maxOf(floor, LOWEST_FLOOR_DB) + MARGIN_DB, QUIETEST_DB)
+        run = if (speech && loud) run + 1 else 0
+        if (run == 0) fired = false
+        if (run < HOLD_FRAMES || fired) return false
+        fired = true
+        return true
+    }
+
+    @Synchronized
+    override fun close() {
+        closed = true
+        vad?.release()
+    }
+
+    companion object {
+        const val MARGIN_DB = 15.0
+
+        const val QUIETEST_DB = -38.0
+
+        const val LOWEST_FLOOR_DB = -65.0
+
+        const val HOLD_FRAMES = 12
+
+        const val LEARN_FRAMES = 8
+
+        const val RISE_DB = 0.05
+    }
+}
