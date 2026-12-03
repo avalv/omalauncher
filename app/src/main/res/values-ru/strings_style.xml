@@ -22,6 +22,7 @@
     <string name="style_icon_only">только значок</string>
     <string name="style_behavior">поведение</string>
     <string name="style_layout_lock">блокировка рабочего стола</string>
+    <string name="style_rotation">поворот экрана</string>
     <string name="style_recent_apps">недавние приложения</string>
     <string name="style_prompt_bar">строка ввода</string>
     <string name="style_shown">показывать</string>

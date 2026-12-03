@@ -26,6 +26,7 @@
     <string name="style_icon_only">chỉ biểu tượng</string>
     <string name="style_behavior">hành vi</string>
     <string name="style_layout_lock">khóa màn hình chính</string>
+    <string name="style_rotation">xoay</string>
     <string name="style_recent_apps">ứng dụng gần đây</string>
     <string name="style_prompt_bar">thanh nhập</string>
     <string name="style_shown">hiện</string>

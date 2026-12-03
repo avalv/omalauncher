@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Intent
 import android.content.IntentFilter
 import dev.omalauncher.system.registerNotExported
+import android.content.pm.ActivityInfo
 import android.content.Context
 import android.os.Bundle
 import androidx.compose.runtime.getValue
@@ -77,6 +78,8 @@ class MainActivity : ComponentActivity() {
             val fullScreen by remember { derivedStateOf { state.fullScreen && runtime.widgets.openScreen == null } }
             val statusBar = LauncherStyle.style[Style.STATUS_BAR_SHOWN] && !fullScreen
             LaunchedEffect(statusBar) { showStatusBar(this@MainActivity, statusBar) }
+            val rotation = LauncherStyle.style[Style.ROTATION]
+            LaunchedEffect(rotation) { requestedOrientation = if (rotation) ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED else ActivityInfo.SCREEN_ORIENTATION_NOSENSOR }
         }
         handleDebugExec(intent)
         handleSharedWidget(intent)

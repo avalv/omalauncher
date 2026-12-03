@@ -22,6 +22,7 @@
     <string name="style_icon_only">solo icono</string>
     <string name="style_behavior">comportamiento</string>
     <string name="style_layout_lock">bloquear escritorio</string>
+    <string name="style_rotation">rotación</string>
     <string name="style_recent_apps">apps recientes</string>
     <string name="style_prompt_bar">barra de prompt</string>
     <string name="style_shown">mostrar</string>

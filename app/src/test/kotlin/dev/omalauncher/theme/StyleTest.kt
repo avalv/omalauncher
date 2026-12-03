@@ -291,4 +291,11 @@ class StyleTest {
         assertTrue(locked[Style.LAYOUT_LOCK])
         assertEquals(true, StyleFile.encode(emptyMap(), locked)["home.layout-lock"])
     }
+
+    @Test fun homeTurnsWithThePhoneUnlessSaidSo() {
+        assertTrue(StyleFile.decode(emptyMap()).style[Style.ROTATION])
+        val upright = StyleFile.decode(Toml.parse("[home]\nrotation = false\n")).style
+        assertFalse(upright[Style.ROTATION])
+        assertEquals(false, StyleFile.encode(emptyMap(), upright)["home.rotation"])
+    }
 }

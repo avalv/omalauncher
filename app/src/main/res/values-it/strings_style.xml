@@ -22,6 +22,7 @@
     <string name="style_icon_only">solo icona</string>
     <string name="style_behavior">comportamento</string>
     <string name="style_layout_lock">blocca desktop</string>
+    <string name="style_rotation">rotazione</string>
     <string name="style_recent_apps">app recenti</string>
     <string name="style_prompt_bar">barra di input</string>
     <string name="style_shown">mostra</string>

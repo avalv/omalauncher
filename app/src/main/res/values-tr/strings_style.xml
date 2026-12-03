@@ -22,6 +22,7 @@
     <string name="style_icon_only">yalnızca simge</string>
     <string name="style_behavior">davranış</string>
     <string name="style_layout_lock">masaüstünü kilitle</string>
+    <string name="style_rotation">döndürme</string>
     <string name="style_recent_apps">son uygulamalar</string>
     <string name="style_prompt_bar">giriş çubuğu</string>
     <string name="style_shown">görünür</string>

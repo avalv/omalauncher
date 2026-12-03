@@ -26,6 +26,7 @@
     <string name="style_icon_only">أيقونة فقط</string>
     <string name="style_behavior">السلوك</string>
     <string name="style_layout_lock">قفل سطح المكتب</string>
+    <string name="style_rotation">التدوير</string>
     <string name="style_recent_apps">شريط التطبيقات</string>
     <string name="style_prompt_bar">شريط الإدخال</string>
     <string name="style_shown">إظهار</string>

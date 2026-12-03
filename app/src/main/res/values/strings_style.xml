@@ -26,6 +26,7 @@
     <string name="style_icon_only">icon only</string>
     <string name="style_behavior">behavior</string>
     <string name="style_layout_lock">lock desktop</string>
+    <string name="style_rotation">rotation</string>
     <string name="style_recent_apps">recent apps</string>
     <string name="style_prompt_bar">prompt bar</string>
     <string name="style_shown">shown</string>

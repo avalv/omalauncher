@@ -22,6 +22,7 @@
     <string name="style_icon_only">nur symbol</string>
     <string name="style_behavior">verhalten</string>
     <string name="style_layout_lock">desktop sperren</string>
+    <string name="style_rotation">drehen</string>
     <string name="style_recent_apps">letzte apps</string>
     <string name="style_prompt_bar">eingabeleiste</string>
     <string name="style_shown">sichtbar</string>

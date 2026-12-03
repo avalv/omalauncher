@@ -165,6 +165,7 @@ fun StyleScreen(
             store.current?.let { BackgroundSection(store, it) }
             val style = runtime.style
             Heading(R.string.style_behavior)
+            Flag(R.string.style_rotation, R.string.style_on, R.string.style_off, style, Style.ROTATION)
             Flag(R.string.style_layout_lock, R.string.style_on, R.string.style_off, style, Style.LAYOUT_LOCK)
             Heading(R.string.style_home_screen)
             Flag(R.string.style_icons, R.string.style_monochrome, R.string.style_colored, style, Style.MONOCHROME_ICONS)
