@@ -60,11 +60,9 @@ class Dictation(
         }
 
         override fun phrase(phrase: Phrase) {
-            if (deaf(phrase.startedAt)) {
-                Log.i(TAG, "dropped a phrase heard while the phone was speaking")
-            } else {
-                phrases = phrases + phrase
-            }
+            val echo = deaf(phrase.startedAt)
+            Log.i(TAG, "phrase ${if (echo) "dropped as the phone's own echo" else "kept"}: $engine, ${phrase.language ?: "?"}, ${phrase.text.length} chars, ${phrase.ms}ms after its last word")
+            if (!echo) phrases = phrases + phrase
             text = said()
         }
 

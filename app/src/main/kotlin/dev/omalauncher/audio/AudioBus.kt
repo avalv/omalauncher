@@ -39,6 +39,10 @@ class AudioBus(
 
     val talking: Boolean get() = entries.any { it.talk }
 
+    @Volatile
+    var echoCancelled = false
+        private set
+
     val available: Boolean get() = context.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)
 
     @MainThread
@@ -121,6 +125,7 @@ class AudioBus(
                 check(record.state == AudioRecord.STATE_INITIALIZED) { "the microphone can't be opened" }
                 record.startRecording()
                 check(record.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "the microphone is busy" }
+                echoCancelled = echo?.enabled == true
                 Log.i(TAG, if (talk) "open for talking, echo canceller ${if (echo?.enabled == true) "on" else "missing"}" else "open")
                 while (running) {
                     val frame = FloatArray(FRAME)
