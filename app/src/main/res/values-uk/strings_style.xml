@@ -137,6 +137,7 @@
     <string name="pages_doesnt_compile">не компілюється</string>
     <string name="pages_face">весь екран</string>
     <string name="pages_home">головна</string>
+    <string name="pages_make_home">зробити головною</string>
     <string name="pages_edit">змінити</string>
     <string name="pages_share">поділитися</string>
 

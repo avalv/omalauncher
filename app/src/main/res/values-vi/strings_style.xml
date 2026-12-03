@@ -159,6 +159,7 @@
     <string name="pages_doesnt_compile">không biên dịch được</string>
     <string name="pages_face">toàn màn hình</string>
     <string name="pages_home">màn hình chính</string>
+    <string name="pages_make_home">đặt làm màn hình chính</string>
     <string name="pages_edit">chỉnh sửa</string>
     <string name="pages_share">chia sẻ</string>
 

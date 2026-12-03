@@ -133,6 +133,7 @@
     <string name="pages_doesnt_compile">derlenmiyor</string>
     <string name="pages_face">tam ekran</string>
     <string name="pages_home">ana ekran</string>
+    <string name="pages_make_home">ana ekran yap</string>
     <string name="pages_edit">düzenle</string>
     <string name="pages_share">paylaş</string>
 

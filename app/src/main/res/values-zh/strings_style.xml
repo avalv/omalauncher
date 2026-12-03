@@ -131,6 +131,7 @@
     <string name="pages_doesnt_compile">无法编译</string>
     <string name="pages_face">全屏</string>
     <string name="pages_home">主屏幕</string>
+    <string name="pages_make_home">设为主屏幕</string>
     <string name="pages_edit">编辑</string>
     <string name="pages_share">分享</string>
 
