@@ -86,8 +86,8 @@ app "voice test" {
             border: 1
             borderColor: alpha((side == 0 ? accent : green), 0.5)
             onTap: picking = side == 0 ? "one" : "two"
-            Text { text: side == 0 ? a.name : b.name; fontSize: 16; bold: true; maxLines: 1 }
-            Text { text: "🔊 ${fixed(rates[side], 2)}×"; font: mono; fontSize: 10; color: muted }
+            Text { text: side == 0 ? a.name : b.name; fontSize: 16; bold: true; maxLines: 1; align: center }
+            Text { text: "🔊 ${fixed(rates[side], 2)}×"; font: mono; fontSize: 10; color: muted; align: center }
           }
           Popup {
             visible: picking == (side == 0 ? "one" : "two")
@@ -181,6 +181,7 @@ app "voice test" {
       }
       Text { text: voice ? "🔊" : "🔇"; fontSize: 20; padding: 12; radius: 24; background: alpha(muted, 0.12); opacity: voice ? 1 : 0.5; onTap: { voice = !voice; if !voice { stopSpeaking() } } }
       Box {
+        width: 48
         Text { text: "⚙"; fontSize: 20; padding: 12; radius: 24; background: alpha(muted, 0.12); onTap: picking = "settings" }
         Popup {
           visible: picking == "settings"
