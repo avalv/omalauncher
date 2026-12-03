@@ -67,6 +67,8 @@ private class LocalListening(
 
     override fun stop() {
         stopping = true
+        mic?.close()
+        mic = null
     }
 
     override fun cancel() {

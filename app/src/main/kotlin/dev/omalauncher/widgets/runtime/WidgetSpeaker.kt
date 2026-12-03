@@ -129,7 +129,7 @@ class WidgetSpeaker(
         speaker.stop()
     }
 
-    fun spokeSince(since: Long) = speaker.speaking || (!interrupted && quietAt + ECHO_MS >= since)
+    fun spokeSince(since: Long) = !interrupted && since >= askedAt && (speaker.speaking || since <= quietAt + ECHO_MS)
 
     fun stop(owner: Any) {
         if (this.owner !== owner) return

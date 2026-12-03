@@ -1,82 +1,147 @@
 app "voice test" {
-  meta { owl: 31; description: "Try speech, speak and agent: say something in one language, hear it translated" }
+  meta { owl: 31; description: "A live translator between two languages: it hears either one and says each phrase in the other" }
 
-  let pairs = [
-    {label: "RU → 中文", from: "ru-RU", to: "zh-TW"},
-    {label: "中文 → RU", from: "zh-TW", to: "ru-RU"},
-    {label: "EN → 中文", from: "en-US", to: "zh-TW"},
-    {label: "RU → EN", from: "ru-RU", to: "en-US"}
+  let langs = [
+    {tag: "ru-RU", name: "Русский"},
+    {tag: "en-US", name: "English"},
+    {tag: "zh-TW", name: "中文 繁體"},
+    {tag: "zh-CN", name: "中文 简体"},
+    {tag: "ja-JP", name: "日本語"},
+    {tag: "ko-KR", name: "한국어"},
+    {tag: "uk-UA", name: "Українська"},
+    {tag: "de-DE", name: "Deutsch"},
+    {tag: "es-ES", name: "Español"},
+    {tag: "fr-FR", name: "Français"}
   ]
-  let job = "You translate speech between two people. Each message is one utterance in <say from=\"…\" to=\"…\">…</say>. Translate it faithfully into the \"to\" language: keep meaning and tone, add nothing, answer nothing; a question stays a question. For Chinese the tag decides the script: zh-TW and zh-HK are Traditional characters (繁體中文) only, never Simplified; zh-CN is Simplified (简体中文) only. Earlier utterances are context only. Reply with the bare translated text: no tags, no quotes, no notes."
+  let job = "You translate speech between two people. Each message is one utterance in <say from=\"…\" to=\"…\">…</say>. Translate it faithfully into the \"to\" language: keep meaning and tone, add nothing, answer nothing; a question stays a question. If the utterance is already in the \"to\" language, repeat it as it is. For Chinese the tag decides the script: zh-TW and zh-HK are Traditional characters (繁體中文) only, never Simplified; zh-CN is Simplified (简体中文) only. Earlier utterances are context only. Reply with the bare translated text: no tags, no quotes, no notes."
 
   source said = android.speech
   source talk = android.speak
   source tr = agent("claude", {model: "haiku", system: job})
-  state pick = 0
+  state one = 0
+  state two = 2
+  state picking = ""
   state voice = true
-  state lines = []
+  state engine = "auto"
+  state heard = []
+  state done = []
+  state toLang = "zh-TW"
   state heardMs = null
   state spoken = 0
-  state engine = "auto"
 
-  let times = [heardMs, tr.firstMs, tr.ms, talk.startMs, talk.ms].map(ms => ms == null ? "–" : fixed(ms / 1000, 1) + " s")
+  let a = langs[one]
+  let b = langs[two]
+  let times = [heardMs, tr.firstMs, tr.ms, talk.startMs, talk.ms].map(ms => ms == null ? "–" : fixed(ms / 1000, 1))
 
-  let pair = pairs[pick]
-  on said.phrases { if len(value) > 0 { heardMs = last(value).ms; send(tr, "<say from=\"${pair.from}\" to=\"${pair.to}\">${last(value).text}</say>"); lines = flatten([lines, [{text: last(value).text, mine: true}]]) } }
+  on said.phrases {
+    if len(value) > 0 {
+      let p = last(value)
+      let fromB = split(p.language ?? "", "-")[0] == split(b.tag, "-")[0]
+      let from = fromB ? b.tag : a.tag
+      let to = fromB ? a.tag : b.tag
+      heardMs = p.ms
+      toLang = to
+      heard = flatten([heard, [{text: p.text, mine: !fromB}]])
+      send(tr, "<say from=\"${from}\" to=\"${to}\">${p.text}</say>")
+    }
+  }
   on tr.sentences {
     if len(value) < spoken { spoken = 0 }
-    if voice && len(value) > spoken { speak(join(value.drop(spoken), " "), {language: pair.to, rate: 1.2}) }
+    if voice && len(value) > spoken { speak(join(value.drop(spoken), " "), {language: toLang, rate: 1.15}) }
     spoken = len(value)
   }
-  on tr each { lines = flatten([lines, [{text: value, mine: false}]]) }
+  on tr each { done = flatten([done, [value]]) }
 
   Column {
     fill: true
-    gap: 6
+    gap: 10
+    padding: [12, 8]
+
     Row {
-      gap: 6
-      for p in range(len(pairs)) {
-        Text {
-          text: pairs[p].label
-          fontSize: 11
-          padding: [5, 8]
-          radius: 8
-          background: pick == p ? accent : alpha(muted, 0.2)
-          color: pick == p ? background : foreground
-          onTap: { if said.listening { speech("stop") }; pick = p }
+      align: center
+      gap: 8
+      Box {
+        weight: 1
+        Text { text: a.name; fill: width; align: center; fontSize: 17; bold: true; padding: [10, 12]; radius: 12; background: alpha(accent, 0.16); onTap: picking = "one" }
+        Popup {
+          visible: picking == "one"
+          onDismiss: picking = ""
+          Column { gap: 2; for l, i in langs { Text { text: l.name; padding: [8, 14]; color: i == one ? accent : foreground; onTap: { if said.listening { speech("stop") }; one = i; picking = "" } } } }
+        }
+      }
+      Text { text: "⇄"; fontSize: 22; padding: [6, 8]; onTap: { if said.listening { speech("stop") }; let t = one; one = two; two = t } }
+      Box {
+        weight: 1
+        Text { text: b.name; fill: width; align: center; fontSize: 17; bold: true; padding: [10, 12]; radius: 12; background: alpha(green, 0.16); onTap: picking = "two" }
+        Popup {
+          visible: picking == "two"
+          onDismiss: picking = ""
+          Column { gap: 2; for l, i in langs { Text { text: l.name; padding: [8, 14]; color: i == two ? accent : foreground; onTap: { if said.listening { speech("stop") }; two = i; picking = "" } } } }
         }
       }
     }
-    Row {
-      gap: 6
-      Text {
-        text: said.listening ? "⏹ stop" : "🎤 speak"
-        padding: [6, 12]
-        radius: 8
-        background: said.listening ? red : alpha(muted, 0.2)
-        onTap: speech("toggle", {language: pair.from, engine: engine})
-      }
-      Text { text: engine == "auto" ? "🧠 auto" : "☎ phone"; padding: [6, 12]; radius: 8; background: alpha(muted, 0.2); onTap: { if said.listening { speech("stop") }; engine = engine == "auto" ? "system" : "auto" } }
-      Text { text: voice ? "🔊 voice on" : "🔇 voice off"; padding: [6, 12]; radius: 8; background: alpha(muted, 0.2); onTap: { voice = !voice; if !voice { stopSpeaking() } } }
-      Text { text: "↺ new"; padding: [6, 12]; radius: 8; background: alpha(muted, 0.2); onTap: { send(tr, null); lines = [] } }
-    }
-    Text {
-      text: said.error ?? tr.error ?? talk.error ?? (said.listening ? "listening ${pair.from} (${said.engine}): ${said.text}" : tr.busy ? "translating… ${tr.text}" : talk.speaking ? "speaking…" : tr.ready ? "ready" : "starting Claude…")
-      fontSize: 11
-      color: muted
-      maxLines: 2
-    }
-    Text {
-      text: "🎤 heard after ${times[0]} · 🤖 first ${times[1]}, all ${times[2]} · 🔊 starts ${times[3]}, lasts ${times[4]}"
-      fontSize: 10
-      color: muted
-      maxLines: 2
-    }
+
     Column {
       weight: 1
-      gap: 4
-      for l in lines.reverse().take(8) {
-        Text { text: l.text; color: l.mine ? muted : foreground; fontSize: l.mine ? 12 : 15; maxLines: 3 }
+      gap: 8
+      scroll: true
+      if len(heard) == 0 {
+        Text { text: "Tap the microphone and speak ${a.name} or ${b.name}: each phrase comes out in the other one."; color: muted; align: center; padding: [16, 40] }
+      }
+      for i in range(len(heard)) {
+        let h = heard[i]
+        Row {
+          justify: h.mine ? "start" : "end"
+          Column {
+            gap: 2
+            padding: [12, 8]
+            radius: 14
+            background: h.mine ? alpha(accent, 0.14) : alpha(green, 0.14)
+            Text { text: h.text; color: muted; fontSize: 13 }
+            Text { text: i < len(done) ? done[i] : (tr.busy ? tr.text + " …" : "…"); fontSize: 18 }
+          }
+        }
+      }
+    }
+
+    Text {
+      text: said.error ?? tr.error ?? talk.error ?? (said.listening ? (said.text ? said.text : "listening…") : tr.ready ? "" : "starting Claude…")
+      color: (said.error ?? tr.error ?? talk.error) != null ? red : muted
+      fontSize: 14
+      align: center
+      maxLines: 2
+    }
+
+    Row {
+      align: center
+      justify: spaceBetween
+      Text { text: voice ? "🔊" : "🔇"; fontSize: 22; padding: 10; radius: 24; background: alpha(muted, 0.15); onTap: { voice = !voice; if !voice { stopSpeaking() } } }
+      Text {
+        text: said.listening ? "■" : "🎤"
+        fontSize: 30
+        align: center
+        size: 76
+        padding: [0, 18]
+        radius: 38
+        color: said.listening ? background : foreground
+        background: said.listening ? red : alpha(accent, 0.3)
+        animate background: tween(200ms, "ease")
+        onTap: speech("toggle", {languages: [a.tag, b.tag], engine: engine})
+      }
+      Text { text: "↺"; fontSize: 22; padding: 10; radius: 24; background: alpha(muted, 0.15); onTap: { send(tr, null); heard = []; done = []; spoken = 0 } }
+    }
+
+    Row {
+      align: center
+      gap: 6
+      Text { text: engine == "auto" ? "auto" : "phone"; font: mono; fontSize: 11; padding: [6, 3]; radius: 6; background: alpha(muted, 0.15); onTap: { if said.listening { speech("stop") }; engine = engine == "auto" ? "system" : "auto" } }
+      Text {
+        weight: 1
+        font: mono
+        fontSize: 10
+        color: muted
+        maxLines: 2
+        text: "${said.engine ?? engine} ${said.language ?? ""} · 🎤 ${times[0]} · 🤖 ${times[1]}/${times[2]} · 🔊 ${times[3]}/${times[4]} s"
       }
     }
   }
