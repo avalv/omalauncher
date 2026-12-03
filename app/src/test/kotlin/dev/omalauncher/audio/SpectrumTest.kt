@@ -64,6 +64,18 @@ class SpectrumTest {
         assertTrue(after.bands.max() > 0f && after.bands.max() < loud.bands.max())
     }
 
+    @Test fun aSteadyRoomNoiseFadesAway() {
+        val s = Spectrum()
+        val random = java.util.Random(1)
+        fun noise() = FloatArray(AudioBus.FRAME) { (random.nextGaussian() * 0.01).toFloat() }
+        s.add(noise())
+        var last = Sound.SILENT
+        repeat(40 * 31) { last = s.add(noise()) }
+        assertTrue(last.bands.max() < 0.3f)
+        val loud = s.add(tone(1000.0, 0.3f))
+        assertTrue(loud.bands.max() > 0.8f)
+    }
+
     @Test fun bandsCoverEveryPitchOnce() {
         for (bands in listOf(8, 16, 32, 64)) {
             val edges = Spectrum.edges(AudioBus.FRAME, AudioBus.RATE, bands)

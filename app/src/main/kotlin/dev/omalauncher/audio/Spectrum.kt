@@ -41,6 +41,10 @@ class Spectrum(
 
     private val shown = FloatArray(bands)
 
+    private val quiet = DoubleArray(bands) { QUIET_START_DB }
+
+    private val steady = DoubleArray(bands) { Double.NaN }
+
     private var level = 0f
 
     fun add(frame: FloatArray): Sound {
@@ -56,10 +60,13 @@ class Spectrum(
         transform()
         val gain = size / 4f
         for (b in 0 until bands) {
-            var loudest = 0f
-            for (k in edges[b] until edges[b + 1]) loudest = max(loudest, re[k] * re[k] + im[k] * im[k])
-            val db = 10 * log10(max(loudest / (gain * gain), 1e-18f).toDouble())
-            shown[b] = max(scale(db, BAND_FLOOR_DB, BAND_TOP_DB), shown[b] * FALL)
+            var power = 0f
+            for (k in edges[b] until edges[b + 1]) power += re[k] * re[k] + im[k] * im[k]
+            power /= edges[b + 1] - edges[b]
+            val db = 10 * log10(max(power / (gain * gain), 1e-18f).toDouble())
+            steady[b] = if (steady[b].isNaN()) db else steady[b] + (db - steady[b]) * STEADY_PULL
+            quiet[b] = minOf(steady[b], quiet[b] + QUIET_RISE_DB)
+            shown[b] = max(scale(db, quiet[b] + ABOVE_QUIET_DB, quiet[b] + ABOVE_QUIET_DB + BAND_RANGE_DB), shown[b] * FALL)
         }
         return Sound(level, shown.copyOf())
     }
@@ -109,9 +116,15 @@ class Spectrum(
 
         private const val LEVEL_FLOOR_DB = -60.0
 
-        private const val BAND_FLOOR_DB = -90.0
+        private const val QUIET_START_DB = -80.0
 
-        private const val BAND_TOP_DB = -20.0
+        private const val QUIET_RISE_DB = 0.05
+
+        private const val STEADY_PULL = 0.1
+
+        private const val ABOVE_QUIET_DB = 10.0
+
+        private const val BAND_RANGE_DB = 40.0
 
         private fun scale(
             db: Double,
