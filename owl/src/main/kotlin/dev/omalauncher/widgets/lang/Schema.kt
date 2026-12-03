@@ -140,7 +140,7 @@ internal val SINCE =
         listOf("android.calls", "calls").associateWith { 29 } +
         mapOf("paste" to 29) +
         listOf("android.sms", "sms").associateWith { 29 } +
-        mapOf(WIDGET_TILE to 30)
+        mapOf(WIDGET_TILE to 30, TILE_LONG_PRESS to 30)
 
 internal const val RTL_LEVEL = 27
 
@@ -199,6 +199,8 @@ internal const val HOME_LOCK = "lock"
 internal const val FACE_EDGE = "a face's edge"
 
 internal const val WIDGET_TILE = "a widget's tile"
+
+internal const val TILE_LONG_PRESS = "onLongPress on a tile, which works while home's layout is locked"
 
 internal const val FONT_FILE = "a font of its own"
 

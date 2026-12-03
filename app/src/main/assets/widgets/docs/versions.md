@@ -48,4 +48,4 @@ higher than the file needs only shuts out older launchers: a store widget at the
 - **27**: a file whose `strings` has a set for a right-to-left language (`ar`, `fa`, `he`, `ur` and the others docs/declarations.md lists) is laid out right to left on a phone in that language; see Right to left in docs/declarations.md
 - **28**: 4000 drawing calls per frame and 64 images on show at once, where launchers before it stop at 2000 and 32 (see Limits in README.md); no new names
 - **29**: Input's `font`, `android.calls` and `calls`; `x = paste()`, the clipboard's text; `android.sms` and `sms`
-- **30**: a widget's `tile: false`, a widget without the launcher's tile around it
+- **30**: a widget's `tile: false`, a widget without the launcher's tile around it; `onLongPress` on a tile's nodes, which fires while the user has locked home's layout (`home.layout-lock`); before it, long-press on a tile was only home's
