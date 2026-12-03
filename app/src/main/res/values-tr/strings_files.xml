@@ -93,6 +93,5 @@
     <string name="prompt_speech_language">konuşma tanıma bu dilde kullanılamıyor</string>
     <string name="prompt_speech_not_downloaded">bu dil için konuşma tanıma bu telefona indirilmemiş</string>
     <string name="prompt_speech_mic_permission">mikrofon izni gerekli</string>
-    <string name="audio_mic_unavailable">mikrofon kullanılamıyor: %1$s</string>
     <string name="prompt_speech_network">konuşma tanıma için ağ bağlantısı gerekli</string>
 </resources>

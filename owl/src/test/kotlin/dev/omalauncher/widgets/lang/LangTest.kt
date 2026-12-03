@@ -1386,25 +1386,6 @@ class LangTest {
         assertFalse(Compiler.compile(other).triggers.single().dictation)
     }
 
-    @Test fun audioListensForASource() {
-        val src = "widget {\n meta { owl: 31 }\n source mic = android.audio\n Row { for b in mic.bands { Box { width: 4; height: 2 + b * 40 } } }\n Text { text: mic.level; onTap: audio(\"toggle\") } }"
-        val p = Compiler.compile(src)
-        assertEquals("android.audio", (p.globals.single() as Global.Source).kind)
-        assertEquals("listen through the microphone after a tap, and see how loud it is", p.commands.first())
-        val host = TestHost(p)
-        (p.root[1] as WNode.Element).handlers["onTap"]!!.run(Env.root(host), listOf(Num(0.0), Num(0.0)))
-        assertEquals(listOf("audio toggle"), host.actions)
-        assertTrue(compileError(src.replace("owl: 31", "owl: 30")).contains("needs owl 31"))
-        assertTrue(compileError(src.replace("\"toggle\"", "\"record\"")).contains("audio takes start, stop, toggle"))
-        assertTrue(compileError(src.replace("text: mic.level", "text: audio(\"start\")")).contains("gives nothing back"))
-        assertTrue(compileError("widget {\n meta { owl: 31 }\n Text { text: 1; onTap: audio(\"start\") } }").contains("source mic = android.audio"))
-        for (h in listOf("onPress", "onRelease")) assertTrue(compileError(src.replace("onTap", h)).contains("start it in onTap"))
-        Compiler.compile(src.replace("onTap: audio(\"toggle\")", "onTap: audio(\"start\"); onRelease: audio(\"stop\")"))
-        val timed = src.replace(" Row {", " every 5s { audio(\"start\") }\n Row {")
-        assertTrue(compileError(timed).contains("not in a trigger"))
-        Compiler.compile(timed.replace("audio(\"start\")", "audio(\"stop\")"))
-    }
-
     @Test fun androidLocationAskedForOnATap() {
         val src = "widget {\n meta { owl: 18 }\n source here = android.location\n Text { text: here.available ? fixed(here.lat, 2) + \",\" + fixed(here.lon, 2) : \"where?\"; onTap: location(\"request\") } }"
         val p = Compiler.compile(src)
