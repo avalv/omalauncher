@@ -530,7 +530,7 @@ widget "translator" {
   }
 
   screen {
-    title: "translator"
+    title: ""
     Column {
       fill: true
       gap: 6
