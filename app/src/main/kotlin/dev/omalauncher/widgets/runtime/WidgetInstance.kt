@@ -171,6 +171,11 @@ interface Services {
 
     fun translateUpdates(owner: Any): Flow<Value>? = null
 
+    fun downloadLanguage(
+        language: String,
+        touched: Boolean,
+    ) {}
+
     fun translate(
         owner: Any,
         text: String,
@@ -586,6 +591,11 @@ class WidgetInstance(
             return
         }
         if (name == "stopSpeaking") return services.stopSpeaking(this)
+        if (name == "translation") {
+            val language = args.getOrNull(1).textOrNull() ?: return report("translation(\"download\", language) needs a language like zh-TW")
+            if (!isLanguageTag(language)) return report("translation(\"download\", \"$language\"): a language is a tag like ru-RU or zh-TW")
+            return services.downloadLanguage(language, touched = !inTrigger)
+        }
         if (name == "translate") {
             val text = args.firstOrNull().textOrNull()?.takeIf { it.isNotBlank() } ?: return
             val options = (args.getOrNull(1) as? Obj)?.fields.orEmpty()

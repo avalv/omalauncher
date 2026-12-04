@@ -30,9 +30,8 @@ fun TranslationScreen(onDismiss: () -> Unit) {
             val about = if (Translation.available) R.string.translation_about else R.string.translation_unavailable
             BasicText(stringResource(about), Modifier.padding(vertical = 8.dp), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
             if (Translation.available) {
-                val english = Locale.ENGLISH.getDisplayLanguage(shown)
                 val packs = remember(shown) { Translation.packs.sortedWith(compareBy(Collator.getInstance(shown)) { name(it.language, shown) }) }
-                for (pack in packs) ModelRow("${name(pack.language, shown)} ⇄ $english", pack.files, null, R.string.translation_pack)
+                for (pack in packs) ModelRow(name(pack.language, shown), pack.files, null, R.string.translation_pack)
             }
         }
     }

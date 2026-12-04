@@ -1,6 +1,7 @@
 package dev.omalauncher.widgets.runtime
 
 import android.content.Context
+import android.net.ConnectivityManager
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -66,6 +67,8 @@ class WidgetTranslator(
             mapOf(
                 "available" to bool(Translation.available),
                 "languages" to Lst(if (Translation.available) Translation.languages(context).map(::Str) else emptyList()),
+                "packs" to Lst(if (Translation.available) Translation.packs.map(::pack) else emptyList()),
+                "metered" to bool(metered()),
                 "busy" to bool(s.waiting > 0),
                 "last" to s.last,
                 "error" to (s.error?.let(::Str) ?: Null),
@@ -104,6 +107,34 @@ class WidgetTranslator(
                     }
             }
         }
+    }
+
+    private fun pack(p: dev.omalauncher.translation.Pack): Value {
+        val f = p.files
+        return Obj(
+            mapOf(
+                "language" to Str(p.language),
+                "ready" to bool(p.ready(context)),
+                "downloading" to bool(f.downloading),
+                "progress" to Num(if (f.size > 0) f.done.toDouble() / f.size else 0.0),
+                "size" to Num(f.size.toDouble()),
+                "error" to (f.error?.let(::Str) ?: Null),
+            ),
+        )
+    }
+
+    private fun metered() = context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered != false
+
+    fun download(
+        language: String,
+        touched: Boolean,
+    ) {
+        val code = Translation.code(language)
+        val pack = Translation.packs.firstOrNull { it.language == code } ?: return
+        if (pack.ready(context) || pack.files.downloading) return
+        if (!touched && (metered() || pack.files.error != null)) return
+        Log.i(TAG, "downloading the $code pack${if (touched) "" else " on its own, on Wi-Fi"}")
+        pack.files.download(context)
     }
 
     private fun name(tag: String) = Locale.forLanguageTag(tag).getDisplayName(context.resources.configuration.locales[0])

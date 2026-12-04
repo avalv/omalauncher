@@ -306,6 +306,11 @@ class WidgetServices(
 
     override fun translateUpdates(owner: Any) = runtime.widgetTranslator.updates(owner)
 
+    override fun downloadLanguage(
+        language: String,
+        touched: Boolean,
+    ) = runtime.widgetTranslator.download(language, touched)
+
     override fun translate(
         owner: Any,
         text: String,

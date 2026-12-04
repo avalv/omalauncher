@@ -1436,6 +1436,8 @@ class LangTest {
         assertTrue(compileError(src.replace("to: \"zh-TW\"", "to: \"chinese\"")).contains("a language is a tag like"))
         assertTrue(compileError(src.replace("id: 1", "speed: 1")).contains("the options are"))
         assertTrue(compileError(src.replace("tl.last.text", "translate(\"a\", {from: \"en\", to: \"ru\"})")).contains("gives nothing back"))
+        Compiler.compile(src.replace("translate(\"привет\", {from: \"ru-RU\", to: \"zh-TW\", id: 1})", "translation(\"download\", \"zh-TW\")"))
+        assertTrue(compileError(src.replace("translate(\"привет\", {from: \"ru-RU\", to: \"zh-TW\", id: 1})", "translation(\"fetch\", \"zh-TW\")")).contains("translation takes download"))
     }
 
     @Test fun anAgentAnswersWhatsSent() {
