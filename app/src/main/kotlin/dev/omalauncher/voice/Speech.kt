@@ -57,26 +57,6 @@ class Speech(
 
     var error by mutableStateOf<String?>(null)
 
-    var asked: List<Locale> = emptyList()
-
-    var phrases by mutableStateOf<List<Phrase>>(emptyList())
-        private set
-
-    var heardLanguage by mutableStateOf<String?>(null)
-        private set
-
-    private fun want() = asked.firstOrNull() ?: wanted()
-
-    private fun useRegular(language: String) {
-        offDevice += language
-        onDevice = false
-    }
-
-    private fun ended(phrase: String) {
-        finished = join(finished, phrase)
-        if (phrase.any(Char::isLetterOrDigit)) phrases = phrases + Phrase(phrase.trim(), heardLanguage ?: asked.firstOrNull()?.toLanguageTag())
-    }
-
     private var recognizer: SpeechRecognizer? = null
 
     private var parakeet: Parakeet? = null
@@ -123,20 +103,17 @@ class Speech(
             return
         }
         held = hold
-        onDevice = onDeviceAvailable && !pickedOther(context) && ANY !in offDevice && want().toLanguageTag() !in offDevice
         this.quietStop = quietStop
         this.waitStop = waitStop
         this.onDone = onDone
         finished = ""
         partial = ""
         text = ""
-        phrases = emptyList()
-        heardLanguage = null
         listening = true
         retried = false
         heard()
         when {
-            ParakeetModel.used(context, want()) -> listenWithParakeet()
+            ParakeetModel.used(context, wanted()) -> listenWithParakeet()
             !onDeviceAvailable && regularService(context) == null -> speakNow()
             else -> listen()
         }
@@ -163,7 +140,7 @@ class Speech(
 
                     override fun phrase(text: String) {
                         if (!current) return
-                        ended(text)
+                        finished = join(finished, text)
                         partial = ""
                         this@Speech.text = finished
                     }
@@ -251,7 +228,7 @@ class Speech(
             languages[key] = value
         }
 
-    private val key get() = onDevice to want().toLanguageTag()
+    private val key get() = onDevice to wanted().toLanguageTag()
 
     private var pending: SpeechRecognizer? = null
 
@@ -285,13 +262,12 @@ class Speech(
                     override fun onSupportResult(support: RecognitionSupport) {
                         if (pending !== r) return
                         pending = null
-                        Log.i(TAG, "knows on the phone ${support.installedOnDeviceLanguages}, to download ${support.supportedOnDeviceLanguages.size}, online ${support.onlineLanguages.size}")
                         val closest = closestLanguage(support)
                         // It knows languages, but not this one (German on a Pixel that has only English on the
                         // phone): it would listen in its own and hear German as English words. The regular one next.
                         if (closest == null && onDevice && knowsAny(support) && regularService(context) != null) {
                             Log.i(TAG, "no on-device model for ${mainRegion()}, using the regular recognizer")
-                            useRegular(want().toLanguageTag())
+                            onDevice = false
                             return listen()
                         }
                         // Nothing known either way: asked for by name, it says if it can't (see Listener.onError).
@@ -332,7 +308,7 @@ class Speech(
         } catch (e: SecurityException) {
             Log.w(TAG, "the speech recognizer refused", e)
             if (onDevice && regularService(context) != null) {
-                useRegular(ANY)
+                onDevice = false
                 return listen()
             }
             if (text.isBlank()) error = context.getString(R.string.prompt_speech_refused)
@@ -353,15 +329,6 @@ class Speech(
             .putExtra(MUTE_BEEPS, true)
             .apply { language?.let { putExtra(RecognizerIntent.EXTRA_LANGUAGE, it) } }
             .apply {
-                if (asked.size > 1 && Build.VERSION.SDK_INT >= 34) {
-                    val tags = ArrayList(asked.map { it.toLanguageTag() })
-                    putExtra(RecognizerIntent.EXTRA_ENABLE_LANGUAGE_DETECTION, true)
-                    putStringArrayListExtra(RecognizerIntent.EXTRA_LANGUAGE_DETECTION_ALLOWED_LANGUAGES, tags)
-                    putExtra(RecognizerIntent.EXTRA_ENABLE_LANGUAGE_SWITCH, RecognizerIntent.LANGUAGE_SWITCH_BALANCED)
-                    putStringArrayListExtra(RecognizerIntent.EXTRA_LANGUAGE_SWITCH_ALLOWED_LANGUAGES, tags)
-                }
-            }
-            .apply {
                 // Words no recognizer knows, which come out as "all my launcher" or "home alarm show"; one that
                 // doesn't bias ignores it.
                 if (Build.VERSION.SDK_INT >= 33) putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, BIASING)
@@ -380,7 +347,7 @@ class Speech(
 
     @androidx.annotation.RequiresApi(33)
     private fun closestLanguage(support: RecognitionSupport): String? {
-        val locale = want()
+        val locale = wanted()
         val tag = Locale(locale.language, locale.country).toLanguageTag()
         val pools =
             if (onDevice) {
@@ -388,8 +355,7 @@ class Speech(
             } else {
                 listOf(support.onlineLanguages, support.installedOnDeviceLanguages, support.supportedOnDeviceLanguages)
             }
-        val googles = GOOGLE_NAMES[asked.firstOrNull()?.toLanguageTag() ?: tag]
-        pools.flatten().firstOrNull { it.equals(tag, ignoreCase = true) || it.equals(googles, ignoreCase = true) }?.let { return it }
+        pools.flatten().firstOrNull { it.equals(tag, ignoreCase = true) }?.let { return it }
         val home = "${locale.language}-${locale.language}"
         for (pool in pools) {
             val same = pool.filter { it.substringBefore('-').equals(locale.language, ignoreCase = true) }
@@ -406,7 +372,6 @@ class Speech(
     }
 
     private fun mainRegion(): String {
-        asked.firstOrNull()?.takeIf { it.country.isNotEmpty() }?.let { return it.toLanguageTag() }
         val l = wanted().language
         return if (l == "en") "en-US" else "$l-${l.uppercase(Locale.ROOT)}"
     }
@@ -446,7 +411,7 @@ class Speech(
 
         override fun onResults(results: Bundle) {
             if (!current) return
-            ended(results.best().ifEmpty { partial })
+            finished = join(finished, results.best().ifEmpty { partial })
             partial = ""
             text = finished
             retried = false
@@ -467,7 +432,7 @@ class Speech(
                     }
                 // A segment can end so after partial results, the Pixel's recognizer for one: those words stay.
                 SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> {
-                    ended(partial)
+                    finished = join(finished, partial)
                     partial = ""
                     text = finished
                     if (held) next() else finish()
@@ -478,17 +443,11 @@ class Speech(
                 // on-device one to fetch its model: that's a system dialog over the screen, mid-sentence, for 60 MB.
                 SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> {
                     val main = mainRegion()
-                    val googles = GOOGLE_NAMES[main]
                     val unavailable = code == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE
                     when {
-                        language != main && language != googles -> {
+                        language != main -> {
                             Log.i(TAG, "${language ?: "the default language"} isn't known, recognizing $main")
                             language = main
-                            next()
-                        }
-                        googles != null && language != googles -> {
-                            Log.i(TAG, "$main isn't known, recognizing $googles")
-                            language = googles
                             next()
                         }
                         unavailable && !onDevice && key !in online -> {
@@ -498,7 +457,7 @@ class Speech(
                         }
                         onDevice && regularService(context) != null -> {
                             Log.i(TAG, "no on-device model for $main, using the regular recognizer")
-                            useRegular(want().toLanguageTag())
+                            onDevice = false
                             listen()
                         }
                         unavailable -> fail(code, R.string.prompt_speech_not_downloaded)
@@ -526,7 +485,7 @@ class Speech(
 
         override fun onSegmentResults(segmentResults: Bundle) {
             if (!current) return
-            ended(segmentResults.best().ifEmpty { partial })
+            finished = join(finished, segmentResults.best().ifEmpty { partial })
             partial = ""
             text = finished
             retried = false
@@ -534,15 +493,10 @@ class Speech(
 
         override fun onEndOfSegmentedSession() {
             if (!current) return
-            ended(partial)
+            finished = join(finished, partial)
             partial = ""
             text = finished
             if (held) next() else finish()
-        }
-
-        override fun onLanguageDetection(results: Bundle) {
-            if (!current) return
-            results.getString(SpeechRecognizer.DETECTED_LANGUAGE)?.takeIf { it.isNotBlank() }?.let { heardLanguage = it }
         }
 
         override fun onReadyForSpeech(params: Bundle?) {}
@@ -621,8 +575,6 @@ class Speech(
         /** Google's recognizers take at most 5 minutes, and ignore more, segments and all. */
         private const val SESSION_MS = 5 * 60 * 1000
 
-        private val GOOGLE_NAMES = mapOf("zh-TW" to "cmn-Hant-TW", "zh-CN" to "cmn-Hans-CN", "zh-HK" to "yue-Hant-HK")
-
         private val BIASING = arrayListOf("omalauncher", "Omarchy", "owl")
 
         /** Google's own extra, in both its recognizers, for no start and end beeps. */
@@ -634,16 +586,7 @@ class Speech(
 
         private val online = HashSet<Pair<Boolean, String>>()
 
-        private val offDevice = HashSet<String>()
-
-        private const val ANY = "*"
-
         /** The phone has one microphone, and a second recognizer would get nothing. */
         private var active: Speech? = null
     }
 }
-
-data class Phrase(
-    val text: String,
-    val language: String?,
-)

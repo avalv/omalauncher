@@ -1397,6 +1397,13 @@ class LangTest {
         assertTrue(compileError(src.replace("owl: 31", "owl: 30")).contains("needs owl 31"))
         assertTrue(compileError(src.replace("\"zh-TW\"", "\"chinese\"")).contains("a language is a tag like"))
         assertTrue(compileError(src.replace("speech(\"toggle\", \"zh-TW\")", "speech(\"stop\", \"zh-TW\")")).contains("takes no language"))
+        Compiler.compile(src.replace("speech(\"toggle\", \"zh-TW\")", "speech(\"download\", [\"ru-RU\", \"zh-TW\"])"))
+        Compiler.compile(src.replace("\"zh-TW\"", "{languages: [\"ru-RU\", \"zh-TW\"], engine: \"parakeet\"}"))
+        assertTrue(compileError(src.replace("\"zh-TW\"", "{engine: \"whisper\"}")).contains("the engines are"))
+        Compiler.compile(src.replace("\"zh-TW\"", "{languages: [\"ru-RU\", \"en-US\"], pause: 900, speakers: true}"))
+        assertTrue(compileError(src.replace("\"zh-TW\"", "{pause: 10}")).contains("pause is from 200 to 3000 ms"))
+        assertTrue(compileError(src.replace("\"zh-TW\"", "{lang: \"ru\"}")).contains("the options are"))
+        assertTrue(compileError(src.replace("\"zh-TW\"", "{language: \"russian\"}")).contains("a language is a tag like"))
         Compiler.compile(src.replace("owl: 31", "owl: 15").replace(", \"zh-TW\"", "").replace("on said.phrases { if len(value) > 0 { last = value[len(value) - 1].text } }", ""))
     }
 
@@ -1416,6 +1423,22 @@ class LangTest {
         assertTrue(compileError(src.replace("\"zh-TW\"", "\"chinese\"")).contains("a language is a tag like"))
         assertTrue(compileError(src.replace("\"zh-TW\"", "{language: \"chinese\"}")).contains("a language is a tag like"))
         assertTrue(compileError(src.replace("text: talk.speaking", "text: speak(\"a\") ")).contains("is an action"))
+    }
+
+    @Test fun translateAsksTheOfflineModels() {
+        val src = "widget {\n meta { owl: 31 }\n source tl = android.translate\n Text { text: tl.last == null ? \"…\" : tl.last.text; onTap: translate(\"привет\", {from: \"ru-RU\", to: \"zh-TW\", id: 1}) } }"
+        val p = Compiler.compile(src)
+        assertEquals("android.translate", (p.globals.single() as Global.Source).kind)
+        val host = TestHost(p)
+        (p.root.single() as WNode.Element).handlers["onTap"]!!.run(Env.root(host), listOf(Num(0.0), Num(0.0)))
+        assertEquals(1, host.actions.size)
+        assertTrue(host.actions.single(), host.actions.single().startsWith("translate привет"))
+        assertTrue(compileError(src.replace("owl: 31", "owl: 30")).contains("needs owl 31"))
+        assertTrue(compileError(src.replace("to: \"zh-TW\"", "to: \"chinese\"")).contains("a language is a tag like"))
+        assertTrue(compileError(src.replace("id: 1", "speed: 1")).contains("the options are"))
+        assertTrue(compileError(src.replace("tl.last.text", "translate(\"a\", {from: \"en\", to: \"ru\"})")).contains("gives nothing back"))
+        Compiler.compile(src.replace("translate(\"привет\", {from: \"ru-RU\", to: \"zh-TW\", id: 1})", "translation(\"download\", \"zh-TW\")"))
+        assertTrue(compileError(src.replace("translate(\"привет\", {from: \"ru-RU\", to: \"zh-TW\", id: 1})", "translation(\"fetch\", \"zh-TW\")")).contains("translation takes download"))
     }
 
     @Test fun anAgentAnswersWhatsSent() {

@@ -142,7 +142,7 @@ internal val SINCE =
         listOf("android.sms", "sms").associateWith { 29 } +
         mapOf(WIDGET_TILE to 30, TILE_LONG_PRESS to 30) +
         mapOf(SPEECH_LANGUAGE to 31) +
-        listOf("android.speak", "speak", "stopSpeaking", "agent").associateWith { 31 }
+        listOf("android.speak", "speak", "stopSpeaking", "agent", "android.translate", "translate", "translation").associateWith { 31 }
 
 internal const val RTL_LEVEL = 27
 
@@ -258,9 +258,17 @@ internal val HANDLER_KINDS =
 internal val TRIGGER_PARAMS = mapOf("on" to listOf("value", "old"))
 
 /** The compiler and WidgetInstance both check that only these work from anywhere, not only from onTap. */
-val SPEECH_ANYWHERE = setOf("stop", "cancel")
+val SPEECH_ANYWHERE = setOf("stop", "cancel", "prepare")
 
 internal const val SPEECH_LANGUAGE = "speech(…, language)"
+
+val SPEECH_ENGINES = setOf("auto", "parakeet", "sensevoice", "dolphin", "omnilingual")
+
+val SPEECH_OPTIONS = setOf("language", "languages", "engine", "pause", "speakers")
+
+val SPEECH_PAUSE_MS = 200..3000
+
+val TRANSLATE_OPTIONS = setOf("from", "to", "id")
 
 private val LANGUAGE_TAG = Regex("[a-zA-Z]{2,3}(-[a-zA-Z]{4})?(-([a-zA-Z]{2}|[0-9]{3}))?")
 
@@ -275,7 +283,7 @@ val AGENTS = setOf("claude", "codex")
 /** Asked for only from a tap, never a press or a trigger: the compiler and WidgetInstance both check. */
 val ASKS = setOf("location", "calendar", "airpods", "volume", "calls", "sms")
 
-internal val ANDROID = setOf("battery", "device", "media", "notifications", "volume", "system", "network", "power", "sim", "alarm", "modes", "apps", "agents", "recent", "drawer", "modifiers", "speech", "location", "airpods", "calendar", "motion", "strip", "calls", "sms", "speak")
+internal val ANDROID = setOf("battery", "device", "media", "notifications", "volume", "system", "network", "power", "sim", "alarm", "modes", "apps", "agents", "recent", "drawer", "modifiers", "speech", "location", "airpods", "calendar", "motion", "strip", "calls", "sms", "speak", "translate")
 
 internal class Words(
     val words: Set<String>,
@@ -347,8 +355,9 @@ internal val ACTION_WORDS =
         "settings" to SETTINGS_PAGES.let { Words(it, "settings takes ${it.joinToString()}") },
         "appAction" to setOf("pin", "info", "uninstall", "remove", "edit", "voice", "share").let { Words(it, "appAction takes ${it.joinToString()} and an app's key") },
         "workApps" to setOf("pause", "resume", "toggle").let { Words(it, "workApps takes ${it.joinToString()}") },
-        "speech" to setOf("start", "stop", "toggle", "cancel").let { Words(it, "speech takes ${it.joinToString()}; what's heard is in source x = android.speech") },
+        "speech" to setOf("start", "stop", "toggle", "cancel", "prepare", "download").let { Words(it, "speech takes ${it.joinToString()}; what's heard is in source x = android.speech") },
         "latch" to KeyNames.latches.toSet().let { Words(it, "latch takes ${it.joinToString()}, and optionally once, locked or off") },
+        "translation" to setOf("download").let { Words(it, "translation takes download and a language: translation(\"download\", \"zh-TW\"); its progress is in source x = android.translate, x.packs") },
         "location" to setOf("request").let { Words(it, "location takes request; where the phone is is in source x = android.location") },
         "calendar" to
             Words(

@@ -76,6 +76,7 @@ import dev.omalauncher.widgets.app
 import dev.omalauncher.widgets.lang.Program
 import dev.omalauncher.widgets.runtime.Dictation
 import dev.omalauncher.widgets.runtime.WidgetSpeaker
+import dev.omalauncher.widgets.runtime.WidgetTranslator
 import dev.omalauncher.widgets.runtime.PhoneLocation
 import dev.omalauncher.widgets.runtime.PhoneCalendar
 import dev.omalauncher.widgets.runtime.NotificationDots
@@ -129,9 +130,11 @@ class Runtime(
     val pacman = Pacman(context, proot)
     val widgets = WidgetEngine(context, proot, this)
 
-    val dictation = Dictation(context)
+    val widgetSpeaker = WidgetSpeaker(context, mic)
 
-    val widgetSpeaker = WidgetSpeaker(context)
+    val dictation = Dictation(context, mic, widgetSpeaker::spokeSince)
+
+    val widgetTranslator = WidgetTranslator(context)
 
     val location = PhoneLocation(context)
 

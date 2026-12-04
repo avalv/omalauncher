@@ -281,9 +281,45 @@ class WidgetServices(
         owner: Any,
         word: String,
         languages: List<String>,
-    ) = runtime.dictation.act(owner, word, languages.map(Locale::forLanguageTag))
+        engine: String,
+        pauseMs: Int?,
+        speakers: Boolean,
+    ) = runtime.dictation.act(owner, word, languages.map(Locale::forLanguageTag), engine, pauseMs, speakers)
 
     override fun heard(owner: Any) = runtime.dictation.heard(owner)
+
+    override fun listened(owner: Any) = runtime.dictation.listened(owner)
+
+    override fun listening(owner: Any) = runtime.dictation.listening(owner)
+
+    override fun warm(
+        owner: Any,
+        key: String,
+        hold: Boolean,
+    ) {
+        runtime.dictation.warm(owner, key, hold)
+        runtime.widgetTranslator.warm(owner, key, hold)
+    }
+
+    override fun cool(owner: Any) {
+        runtime.dictation.cool(owner)
+        runtime.widgetTranslator.cool(owner)
+    }
+
+    override fun translateUpdates(owner: Any) = runtime.widgetTranslator.updates(owner)
+
+    override fun downloadLanguage(
+        language: String,
+        touched: Boolean,
+    ) = runtime.widgetTranslator.download(language, touched)
+
+    override fun translate(
+        owner: Any,
+        text: String,
+        from: String,
+        to: String,
+        id: Value,
+    ) = runtime.widgetTranslator.translate(owner, text, from, to, id)
 
     override fun speakerUpdates(owner: Any) = runtime.widgetSpeaker.updates(owner)
 
@@ -293,7 +329,8 @@ class WidgetServices(
         language: String?,
         rate: Float?,
         voice: String?,
-    ) = runtime.widgetSpeaker.speak(owner, text, language, rate, voice)
+        throughPhone: Boolean,
+    ) = runtime.widgetSpeaker.speak(owner, text, language, rate, voice, throughPhone)
 
     override fun stopSpeaking(owner: Any) = runtime.widgetSpeaker.stop(owner)
 
@@ -303,8 +340,9 @@ class WidgetServices(
         agent: String,
         model: String?,
         system: String?,
+        effort: String?,
         input: ReceiveChannel<String>,
-    ) = agentChat.open(agent, model, system, input)
+    ) = agentChat.open(agent, model, system, effort, input)
 
     private fun profileKind(user: UserHandle): String? =
         if (user == Process.myUserHandle()) null else profileKind(context.getSystemService(UserManager::class.java).getSerialNumberForUser(user))

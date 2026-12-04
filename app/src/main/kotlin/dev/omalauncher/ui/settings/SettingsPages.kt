@@ -49,6 +49,9 @@ enum class SettingsPage {
     Permissions,
 
     Computers,
+
+    Hearing,
+    Translation,
 }
 
 fun SnapshotStateList<SettingsPage>.push(page: SettingsPage) {
@@ -115,6 +118,8 @@ private fun SettingsPage(
                 onGestures = { stack.push(SettingsPage.Gestures) },
                 onPermissions = { stack.push(SettingsPage.Permissions) },
                 onComputers = { stack.push(SettingsPage.Computers) },
+                onHearing = { stack.push(SettingsPage.Hearing) },
+                onTranslation = { stack.push(SettingsPage.Translation) },
             )
         SettingsPage.Style -> StyleScreen(runtime, onDismiss = close, onBrowse = { stack.push(SettingsPage.Themes) }, onAgent = ::agent)
         SettingsPage.Pages -> {
@@ -164,5 +169,7 @@ private fun SettingsPage(
         SettingsPage.Gestures -> GesturesScreen(runtime, onDismiss = close, onAgent = ::agent)
         SettingsPage.Permissions -> PermissionsScreen(runtime, onDismiss = close)
         SettingsPage.Computers -> LinkedComputersScreen(runtime, onDismiss = close, onLinux = { stack.push(SettingsPage.Linux) })
+        SettingsPage.Hearing -> HearingScreen(onDismiss = close)
+        SettingsPage.Translation -> TranslationScreen(onDismiss = close)
     }
 }

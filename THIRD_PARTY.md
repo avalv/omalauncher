@@ -58,6 +58,11 @@ talloc (LGPL-3.0) and libandroid-shmem (BSD-3-Clause) from source; they are not 
 repository. The app lists every component it ships, with its license, under
 settings › licenses (`ui/settings/LicensesScreen.kt`, texts in `app/src/main/assets/licenses/`).
 
+`scripts/fetch-slimt.sh` builds pinned versions of slimt (GPL-2.0-or-later, DavidVentura's
+fork, with ruy, cpuinfo and sentencepiece, Apache-2.0 and BSD) and zstd (BSD-3-Clause) for
+offline translation. With them in, the APK as a whole is under the GPL. The translation
+models are Mozilla's Firefox Translations models (MPL-2.0), downloaded on the phone.
+
 ## Google Play In-App Updates
 
 The `play` build, the one on Google Play, includes Google's

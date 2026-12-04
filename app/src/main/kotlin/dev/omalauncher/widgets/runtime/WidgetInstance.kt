@@ -55,6 +55,10 @@ import dev.omalauncher.widgets.lang.FALSE
 import dev.omalauncher.widgets.lang.Program
 import dev.omalauncher.widgets.lang.ASKS
 import dev.omalauncher.widgets.lang.SPEECH_ANYWHERE
+import dev.omalauncher.widgets.lang.SPEECH_ENGINES
+import dev.omalauncher.widgets.lang.SPEECH_OPTIONS
+import dev.omalauncher.widgets.lang.TRANSLATE_OPTIONS
+import dev.omalauncher.widgets.lang.SPEECH_PAUSE_MS
 import dev.omalauncher.widgets.lang.Sprite
 import dev.omalauncher.widgets.lang.Str
 import dev.omalauncher.widgets.lang.text
@@ -148,9 +152,39 @@ interface Services {
         owner: Any,
         word: String,
         languages: List<String> = emptyList(),
+        engine: String = "auto",
+        pauseMs: Int? = null,
+        speakers: Boolean = false,
     ) {}
 
     fun heard(owner: Any): String? = null
+
+    fun listened(owner: Any): LongRange? = null
+
+    fun listening(owner: Any): Boolean = false
+
+    fun warm(
+        owner: Any,
+        key: String,
+        hold: Boolean,
+    ) {}
+
+    fun cool(owner: Any) {}
+
+    fun translateUpdates(owner: Any): Flow<Value>? = null
+
+    fun downloadLanguage(
+        language: String,
+        touched: Boolean,
+    ) {}
+
+    fun translate(
+        owner: Any,
+        text: String,
+        from: String,
+        to: String,
+        id: Value,
+    ) {}
 
     fun speakerUpdates(owner: Any): Flow<Value>? = null
 
@@ -160,6 +194,7 @@ interface Services {
         language: String?,
         rate: Float?,
         voice: String?,
+        throughPhone: Boolean,
     ) {}
 
     fun stopSpeaking(owner: Any) {}
@@ -168,6 +203,7 @@ interface Services {
         agent: String,
         model: String?,
         system: String?,
+        effort: String?,
         input: ReceiveChannel<String>,
     ): Flow<String> = emptyFlow()
 
@@ -529,6 +565,21 @@ class WidgetInstance(
         }
     }
 
+    @Volatile private var lastTurnAt = 0L
+
+    private val hears = program.globals.any { it is Global.Source && (it.kind == "android.speech" || it.kind == "android.translate") }
+
+    fun touched() {
+        if (hears && !foreground()) services.warm(this, program.name, hold = false)
+    }
+
+    val listening get() = services.listening(this)
+
+    private fun hearing(): Boolean {
+        val span = services.listened(this) ?: return false
+        return span.last == Long.MAX_VALUE || (lastTurnAt > 0 && lastTurnAt in span)
+    }
+
     override fun act(
         name: String,
         args: List<Value>,
@@ -546,15 +597,33 @@ class WidgetInstance(
             return
         }
         if (name == "stopSpeaking") return services.stopSpeaking(this)
+        if (name == "translation") {
+            val language = args.getOrNull(1).textOrNull() ?: return report("translation(\"download\", language) needs a language like zh-TW")
+            if (!isLanguageTag(language)) return report("translation(\"download\", \"$language\"): a language is a tag like ru-RU or zh-TW")
+            return services.downloadLanguage(language, touched = !inTrigger)
+        }
+        if (name == "translate") {
+            android.util.Log.i("widgets", "${program.name}: translate(…) asked")
+            val text = args.firstOrNull().textOrNull()?.takeIf { it.isNotBlank() } ?: return
+            val options = (args.getOrNull(1) as? Obj)?.fields.orEmpty()
+            options.keys.firstOrNull { it !in TRANSLATE_OPTIONS }?.let { return report("translate(…, {$it: …}): the options are ${TRANSLATE_OPTIONS.joinToString()}") }
+            val from = options["from"].textOrNull() ?: return report("translate(text, {from, to}) needs from, a language like ru-RU")
+            val to = options["to"].textOrNull() ?: return report("translate(text, {from, to}) needs to, a language like zh-TW")
+            listOf(from, to).firstOrNull { !isLanguageTag(it) }?.let { return report("translate(…): \"$it\" isn't a language like ru-RU or zh-TW") }
+            lastTurnAt = android.os.SystemClock.elapsedRealtime()
+            return services.translate(this, text, from, to, options["id"] ?: Null)
+        }
         if (name == "speak") {
-            if (inTrigger && !foreground()) return report("speak(...) in a trigger speaks only while the app or screen is open")
+            if (inTrigger && !foreground() && !hearing()) return report("speak(...) in a trigger speaks only while the app or screen is open, or while this widget's microphone is on")
             val text = args.firstOrNull().textOrNull()?.takeIf { it.isNotBlank() } ?: return
             val how = args.getOrNull(1)
             val options = (how as? Obj)?.fields.orEmpty()
             val language = if (how is Obj) options["language"].textOrNull() else how.textOrNull()
             if (language != null && !isLanguageTag(language)) return report("speak(…, \"$language\"): a language is a tag like ru-RU or zh-TW")
             val rate = (options["rate"] as? Num)?.v?.toFloat()?.coerceIn(MIN_RATE, MAX_RATE)
-            return services.speak(this, text, language, rate, options["voice"].textOrNull())
+            val through = options["through"].textOrNull()
+            if (through != null && through != "phone") return report("speak(…, {through: \"$through\"}): through is \"phone\", the phone's own speaker even with headphones on")
+            return services.speak(this, text, language, rate, options["voice"].textOrNull(), through == "phone")
         }
         if (name == "web") {
             if (browsers.isEmpty()) return report("web(...) needs a Browser tile in this widget")
@@ -580,14 +649,22 @@ class WidgetInstance(
         if (name in ASKS && key == "request" && inTrigger) return report("$name(\"request\") works in onTap, not in a trigger")
         if (name == "speech" && inTrigger && key !in SPEECH_ANYWHERE) return report("speech(\"$key\") works in onTap, not in a trigger")
         if (name == "speech") {
+            val how = args.getOrNull(1)
+            val options = (how as? Obj)?.fields.orEmpty()
+            options.keys.firstOrNull { it !in SPEECH_OPTIONS }?.let { return report("speech(\"$key\", {$it: …}): the options are ${SPEECH_OPTIONS.joinToString()}") }
+            val asked = if (how is Obj) options["languages"] ?: options["language"] else how
             val languages =
-                when (val l = args.getOrNull(1)) {
+                when (asked) {
                     null, Null -> emptyList()
-                    is Lst -> l.items.map { it.toString() }
-                    else -> listOf(l.toString())
+                    is Lst -> asked.items.map { it.toString() }
+                    else -> listOf(asked.toString())
                 }
             languages.firstOrNull { !isLanguageTag(it) }?.let { return report("speech(\"$key\", …): \"$it\" isn't a language like ru-RU or zh-TW") }
-            return key?.let { services.speech(this, it, languages) } ?: Unit
+            val engine = options["engine"]?.toString() ?: "auto"
+            if (engine !in SPEECH_ENGINES) return report("speech(…, {engine: \"$engine\"}): the engines are ${SPEECH_ENGINES.joinToString()}")
+            val pause = options["pause"]?.let { (it as? Num)?.v?.toInt() ?: return report("speech(…, {pause: …}): pause is milliseconds, a number") }
+            if (pause != null && pause !in SPEECH_PAUSE_MS) return report("speech(…, {pause: $pause}): pause is from ${SPEECH_PAUSE_MS.first} to ${SPEECH_PAUSE_MS.last} ms")
+            return key?.let { services.speech(this, it, languages, engine, pause, options["speakers"]?.truthy == true) } ?: Unit
         }
         if (name == "pressKey" && key != null && KeyNames.combo(key) == null) return report("pressKey(\"$key\") names no key; ${KeyNames.help}")
         if (name == "latch" && key != null && key !in KeyNames.latches) return report("latch(\"$key\"): latch takes ${KeyNames.latches.joinToString()}")
@@ -754,6 +831,9 @@ class WidgetInstance(
                 var shown = foreground()
                 snapshotFlow { foreground() }.collect { now ->
                     if (shown && !now) services.sound(this@WidgetInstance, null, null)
+                    if (hears) {
+                        if (now) services.warm(this@WidgetInstance, program.name, hold = true) else services.cool(this@WidgetInstance)
+                    }
                     shown = now
                 }
             }
@@ -793,6 +873,7 @@ class WidgetInstance(
                             when {
                                 g.kind == "android.speech" -> services.speechUpdates(this@WidgetInstance)
                                 g.kind == "android.speak" -> services.speakerUpdates(this@WidgetInstance)
+                                g.kind == "android.translate" -> services.translateUpdates(this@WidgetInstance)
                                 g.kind.startsWith("android.") -> services.androidUpdates(g.kind.removePrefix("android."))
                                 else -> null
                             }
@@ -996,7 +1077,7 @@ class WidgetInstance(
                     var wait = WS_RETRY_MS
                     while (true) {
                         val began = System.currentTimeMillis()
-                        talk(slot, each, agent.toString(), fields["model"].textOrNull(), fields["system"].textOrNull())
+                        talk(slot, each, agent.toString(), fields["model"].textOrNull(), fields["system"].textOrNull(), fields["effort"].textOrNull())
                         if (System.currentTimeMillis() - began > WS_STEADY_MS) wait = WS_RETRY_MS
                         delay(wait)
                         wait = (wait * 2).coerceAtMost(WS_MAX_RETRY_MS)
@@ -1014,29 +1095,52 @@ class WidgetInstance(
         agent: String,
         model: String?,
         system: String?,
+        effort: String?,
     ) {
         val reply = StringBuilder()
         var ready = false
         var busy = false
         var error: String? = null
         var noise: String? = null
-        fun show() = write(slot, Obj(mapOf("ready" to bool(ready), "busy" to bool(busy), "text" to Str(reply.toString()), "error" to (error?.let(::Str) ?: Null))))
+        var sentAt = 0L
+        var firstMs: Long? = null
+        var ms: Long? = null
+        fun num(v: Long?) = v?.let { Num(it.toDouble()) } ?: Null
+        fun show() =
+            write(
+                slot,
+                Obj(
+                    mapOf(
+                        "ready" to bool(ready),
+                        "busy" to bool(busy),
+                        "text" to Str(reply.toString()),
+                        "sentences" to Lst(AgentChat.sentences(reply.toString(), !busy).map(::Str)),
+                        "error" to (error?.let(::Str) ?: Null),
+                        "firstMs" to num(firstMs),
+                        "ms" to num(ms),
+                    ),
+                ),
+            )
         val input = Channel<String>(Channel.UNLIMITED)
         val pending = Channel<String>(Channel.UNLIMITED)
         val answered = Channel<Unit>(Channel.CONFLATED)
+        senders[slot] = { pending.trySend(it).isSuccess }
         val link = AgentChat.link(agent, model, system) { input.trySend(it) }
         val lines =
             try {
-                services.converse(agent, model, system, input)
+                services.converse(agent, model, system, effort, input)
             } catch (e: IllegalArgumentException) {
                 error = e.message
                 show()
-                return awaitCancellation()
+                try {
+                    awaitCancellation()
+                } finally {
+                    senders.remove(slot)
+                }
             }
         coroutineScope {
             ready = LinkEvent.Ready in link.open(null)
             show()
-            senders[slot] = { pending.trySend(it).isSuccess }
             val turns =
                 launch {
                     val recent = ArrayDeque<Long>()
@@ -1048,8 +1152,12 @@ class WidgetInstance(
                             continue
                         }
                         recent.addLast(now)
+                        lastTurnAt = android.os.SystemClock.elapsedRealtime()
                         busy = true
                         reply.setLength(0)
+                        sentAt = android.os.SystemClock.elapsedRealtime()
+                        firstMs = null
+                        ms = null
                         show()
                         link.prompt(prompt)
                         answered.receive()
@@ -1061,6 +1169,7 @@ class WidgetInstance(
                     for (ev in link.read(line)) {
                         when (ev) {
                             is LinkEvent.Text -> {
+                                if (firstMs == null) firstMs = android.os.SystemClock.elapsedRealtime() - sentAt
                                 reply.append(ev.text)
                                 error = null
                                 show()
@@ -1074,6 +1183,7 @@ class WidgetInstance(
                                 show()
                             }
                             is LinkEvent.Failed -> {
+                                android.util.Log.i("widgets", "${program.name}: $agent failed: ${ev.message}")
                                 busy = false
                                 error = ev.message.ifEmpty { "$agent failed" }
                                 show()
@@ -1081,9 +1191,12 @@ class WidgetInstance(
                             }
                             is LinkEvent.Ask -> link.answer(ev.id, allow = false, always = false, instead = null)
                             is LinkEvent.Done -> {
+                                android.util.Log.i("widgets", "${program.name}: $agent answered in ${android.os.SystemClock.elapsedRealtime() - sentAt}ms${ev.error?.let { ", failing: $it" } ?: ""}")
+                                ms = android.os.SystemClock.elapsedRealtime() - sentAt
                                 busy = false
                                 error = ev.error
                                 show()
+                                dev.omalauncher.linux.DebugLog.words("widgets") { "${program.name} ← $agent: $reply" }
                                 if (ev.error == null) for ((i, t) in each) fire(i, t, listOf(Str(reply.toString()), Null))
                                 answered.trySend(Unit)
                             }
@@ -1110,6 +1223,8 @@ class WidgetInstance(
     ) {
         if ((program.globals[slot] as? Global.Source)?.kind == "agent") {
             if (message == Null) return resets[slot]?.invoke() ?: Unit
+            android.util.Log.i("widgets", "${program.name}: sends ${message.toString().length} chars to ${program.globals[slot].name}${if (senders[slot] == null) ", which isn't ready" else ""}")
+            dev.omalauncher.linux.DebugLog.words("widgets") { "${program.name} → ${program.globals[slot].name}: $message" }
             val send = senders[slot] ?: return report("send: ${program.globals[slot].name} isn't ready")
             if (!send(message.toString())) report("send: ${program.globals[slot].name} has stopped")
             return

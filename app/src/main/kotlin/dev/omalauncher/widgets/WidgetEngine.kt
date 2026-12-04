@@ -879,6 +879,7 @@ class WidgetEngine(
     private fun isLive(spec: WidgetSpec): Boolean {
         if (!missing[spec.file.name].isNullOrEmpty()) return false
         if (spec.file.name in previewing) return true
+        if (instances[spec.file.name]?.listening == true) return true
         if ((shownApps[spec.file.name] ?: 0) > 0) return true
         if (spec.kind == OwlKind.Keybar) return keybarShown > 0
         if (!visible) return false

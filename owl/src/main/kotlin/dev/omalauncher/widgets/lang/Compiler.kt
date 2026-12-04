@@ -1385,8 +1385,14 @@ class Compiler private constructor(
                     val word = (args[0].const as? Str)?.v
                     if (args.size == 2) {
                         since(SPEECH_LANGUAGE, call.pos)
-                        if (word in SPEECH_ANYWHERE) fail("speech(\"$word\") takes no language: only start and toggle listen in one", call.pos)
+                        if (word == "stop" || word == "cancel") fail("speech(\"$word\") takes no language: start, toggle, prepare and download do", call.pos)
                         (args[1].const as? Str)?.v?.let { if (!isLanguageTag(it)) fail("speech(\"${word ?: "…"}\", \"$it\"): a language is a tag like ru-RU, en-US or zh-TW, or a list of them", call.pos) }
+                        (args[1].const as? Obj)?.fields?.let { o ->
+                            o.keys.firstOrNull { it !in SPEECH_OPTIONS }?.let { fail("speech(\"${word ?: "…"}\", {$it: …}): the options are ${SPEECH_OPTIONS.joinToString()}", call.pos) }
+                            (o["pause"] as? Num)?.v?.let { if (it.toInt() !in SPEECH_PAUSE_MS) fail("speech(…, {pause: ${it.toInt()}}): pause is from ${SPEECH_PAUSE_MS.first} to ${SPEECH_PAUSE_MS.last} ms", call.pos) }
+                            (o["engine"] as? Str)?.v?.let { if (it !in SPEECH_ENGINES) fail("speech(…, {engine: \"$it\"}): the engines are ${SPEECH_ENGINES.joinToString()}", call.pos) }
+                            ((o["language"] as? Str)?.let(::listOf) ?: (o["languages"] as? Lst)?.items.orEmpty()).mapNotNull { (it as? Str)?.v }.firstOrNull { !isLanguageTag(it) }?.let { fail("speech(…, {language: \"$it\"}): a language is a tag like ru-RU, en-US or zh-TW", call.pos) }
+                        }
                     }
                     if ((handlerName == "onPress" || handlerName == "onRelease") && word !in SPEECH_ANYWHERE) {
                         fail("speech(\"${word ?: "…"}\") may ask for the microphone over the widget before the finger lifts: start it in onTap", call.pos)
@@ -1398,6 +1404,14 @@ class Compiler private constructor(
                     val how = args.getOrNull(1)?.const
                     val language = (how as? Str)?.v ?: ((how as? Obj)?.fields?.get("language") as? Str)?.v
                     if (language != null && !isLanguageTag(language)) fail("speak(…, \"$language\"): a language is a tag like ru-RU, en-US or zh-TW", call.pos)
+                }
+                if (call.name == "translate") {
+                    val how = args.getOrNull(1)?.const as? Obj
+                    how?.fields?.keys?.firstOrNull { it !in TRANSLATE_OPTIONS }?.let { fail("translate(…, {$it: …}): the options are ${TRANSLATE_OPTIONS.joinToString()}", call.pos) }
+                    for (k in listOf("from", "to")) {
+                        val tag = (how?.fields?.get(k) as? Str)?.v ?: continue
+                        if (!isLanguageTag(tag)) fail("translate(…, {$k: \"$tag\"}): a language is a tag like ru-RU, en-US or zh-TW", call.pos)
+                    }
                 }
                 if (call.name == "airpods") commands += AIRPODS_COMMAND
                 if (call.name == "calls" && (args[0].const as? Str)?.v.let { it == "call" || it == null }) {
@@ -1856,6 +1870,7 @@ class Compiler private constructor(
         if (e.args.isNotEmpty() && isTexts(e.args[0], s) && (e.name in texts!! || e.name !in Builtins.all)) return textCall(e, s)
         if (e.name == "paste") fail("paste() puts the clipboard's text into a state, in onTap or onLongPress: pasted = paste()", e.pos)
         if (e.name == "speech") fail("speech(...) is an action and gives nothing back: tap with onTap: speech(\"toggle\"), and read what's heard from source said = android.speech", e.pos)
+        if (e.name == "translate") fail("translate(...) is an action and gives nothing back: translate(text, {from: \"ru-RU\", to: \"zh-TW\"}), and read the translation from source t = android.translate, t.last", e.pos)
         if (e.name in Builtins.actions) fail("${e.name}(...) is an action; use it in a handler like onTap", e.pos)
         if (e.name in setOf("history", "prev")) fail("${e.name}(...) keeps samples over time, so it only works as: let x = ${e.name}(...)", e.pos)
         if (e.name in setOf("cmd", "stream", "http", "file", "agent")) fail("${e.name}(...) is a source: source x = ${e.name}(\"...\")", e.pos)

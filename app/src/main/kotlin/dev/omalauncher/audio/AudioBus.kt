@@ -7,11 +7,14 @@ import android.content.pm.PackageManager
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import android.media.audiofx.AcousticEchoCanceler
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.MainThread
 import androidx.annotation.WorkerThread
+import dev.omalauncher.hearing.Tuning
 import java.util.concurrent.CopyOnWriteArrayList
 
 class AudioBus(
@@ -25,6 +28,8 @@ class AudioBus(
     private class Entry(
         val listener: Listener,
         val failed: (String) -> Unit,
+        val talk: Boolean,
+        val speech: Boolean,
     )
 
     private val main = Handler(Looper.getMainLooper())
@@ -35,26 +40,43 @@ class AudioBus(
 
     private var last: Thread? = null
 
+    val hearingSpeech: Boolean get() = entries.any { it.speech }
+
+    @Volatile
+    var echoCancelled = false
+        private set
+
     val available: Boolean get() = context.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)
 
     @MainThread
     fun listen(
         listener: Listener,
+        talk: Boolean = false,
+        speech: Boolean = false,
         failed: (String) -> Unit,
     ): AutoCloseable {
-        val entry = Entry(listener, failed)
+        val entry = Entry(listener, failed, talk, speech)
         entries += entry
-        if (reader == null) reader = Reader(last).also { last = it }.also { it.start() }
+        reopen()
         keep()
         return AutoCloseable { if (Looper.myLooper() == Looper.getMainLooper()) leave(entry) else main.post { leave(entry) } }
     }
 
     @MainThread
     private fun leave(entry: Entry) {
-        if (!entries.remove(entry) || entries.isNotEmpty()) return
-        reader?.running = false
-        reader = null
+        if (!entries.remove(entry)) return
+        reopen()
         keep()
+    }
+
+    @MainThread
+    private fun reopen() {
+        val talk = entries.any { it.talk }
+        val current = reader
+        if (entries.isNotEmpty() && current?.talk == talk) return
+        current?.running = false
+        val asked = SystemClock.elapsedRealtime()
+        reader = if (entries.isEmpty()) null else Reader(last, talk, asked).also { last = it }.also { it.start() }
     }
 
     private var kept = false
@@ -84,6 +106,8 @@ class AudioBus(
 
     private inner class Reader(
         private val previous: Thread?,
+        val talk: Boolean,
+        private val asked: Long,
     ) : Thread("audio-bus") {
         @Volatile var running = true
 
@@ -100,20 +124,27 @@ class AudioBus(
         private fun capture() {
             check(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { "no microphone permission" }
             val size = maxOf(AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT), RATE * 4)
-            val record = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT, size)
+            val source = if (talk) MediaRecorder.AudioSource.VOICE_COMMUNICATION else MediaRecorder.AudioSource.VOICE_RECOGNITION
+            val record = AudioRecord(source, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT, size)
+            val echo = if (talk && AcousticEchoCanceler.isAvailable()) AcousticEchoCanceler.create(record.audioSessionId)?.also { it.enabled = true } else null
             try {
                 check(record.state == AudioRecord.STATE_INITIALIZED) { "the microphone can't be opened" }
                 record.startRecording()
                 check(record.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "the microphone is busy" }
-                Log.i(TAG, "open")
+                echoCancelled = echo?.enabled == true
+                val took = SystemClock.elapsedRealtime() - asked
+                Log.i(TAG, (if (talk) "open for talking, echo canceller ${if (echo?.enabled == true) "on" else "missing"}" else "open for listening") + " in ${took}ms")
                 while (running) {
                     val frame = FloatArray(FRAME)
                     val n = record.read(frame, 0, FRAME, AudioRecord.READ_BLOCKING)
                     check(n > 0) { "the microphone stopped ($n)" }
+                    val gain = Tuning.MIC_GAIN.value
+                    if (gain != 1f) for (i in 0 until n) frame[i] = (frame[i] * gain).coerceIn(-1f, 1f)
                     val heard = if (n == FRAME) frame else frame.copyOf(n)
                     for (e in entries) e.listener.heard(heard)
                 }
             } finally {
+                echo?.release()
                 record.release()
                 Log.i(TAG, "closed")
             }

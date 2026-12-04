@@ -8,10 +8,13 @@ import android.os.Binder
 import android.os.Bundle
 import android.util.Log
 import dev.omalauncher.App
+import dev.omalauncher.hearing.Tuning
+import dev.omalauncher.translation.Translation
+import java.io.File
 import kotlinx.coroutines.runBlocking
 
 class AdbBridge : ContentProvider() {
-    private val runtime by lazy { (context!!.applicationContext as App).runtime }
+    private val runtime by lazy { runBlocking(kotlinx.coroutines.Dispatchers.Main) { (context!!.applicationContext as App).runtime } }
 
     private val shell by lazy { GuestShell(runtime.proot) }
 
@@ -22,7 +25,10 @@ class AdbBridge : ContentProvider() {
     ): Bundle {
         val caller = Binder.getCallingUid()
         if (caller != ADB_SHELL_UID) throw SecurityException("only adb may call this, not uid $caller")
-        if (method != "exec") throw IllegalArgumentException("unknown method $method; use exec with the command as the argument")
+        if (method == "tune") return tune(arg)
+        if (method == "translation") return translation(arg)
+        if (method == "log") return log(arg)
+        if (method != "exec") throw IllegalArgumentException("unknown method $method; use exec with the command as the argument, tune, translation or log")
         val command = requireNotNull(arg) { "exec needs the command as its argument" }
         val timeout = (extras?.getString("timeout")?.toIntOrNull() ?: DEFAULT_TIMEOUT_S).coerceIn(1, MAX_TIMEOUT_S)
         Log.i(TAG, "exec from adb, up to ${timeout}s")
@@ -34,7 +40,69 @@ class AdbBridge : ContentProvider() {
         }
     }
 
-    override fun onCreate() = true
+    private fun translation(arg: String?): Bundle {
+        val context = context!!.applicationContext
+        val out =
+            when {
+                arg.isNullOrBlank() -> Translation.packs.joinToString("\n") { "${it.language}: ${if (it.ready(context)) "downloaded" else if (it.files.downloading) "downloading ${it.files.done}/${it.files.size}" else "not downloaded"}${it.files.error?.let { e -> ", $e" } ?: ""}" }
+                arg.startsWith("download ") -> {
+                    val code = arg.removePrefix("download ").trim()
+                    val pack = Translation.packs.firstOrNull { it.language == code } ?: throw IllegalArgumentException("no pack $code")
+                    android.os.Handler(android.os.Looper.getMainLooper()).post { pack.files.download(context) }
+                    "downloading $code"
+                }
+                arg.startsWith("delete ") -> {
+                    val code = arg.removePrefix("delete ").trim()
+                    val pack = Translation.packs.firstOrNull { it.language == code } ?: throw IllegalArgumentException("no pack $code")
+                    android.os.Handler(android.os.Looper.getMainLooper()).post { pack.files.delete(context) }
+                    "deleting $code"
+                }
+                else -> {
+                    val (pair, text) = arg.split(" ", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+                    val (from, to) = pair.split(">").let { it[0] to it[1] }
+                    val r = Translation.translate(context, text, Translation.code(from), Translation.code(to))
+                    "${r.ms}ms: ${r.text}"
+                }
+            }
+        return Bundle().apply {
+            putInt("code", 0)
+            putString("out", out)
+        }
+    }
+
+    private fun log(arg: String?): Bundle {
+        val out =
+            when {
+                arg == "clear" -> DebugLog.clear(context!!.applicationContext)
+                else -> DebugLog.tail(arg?.trim()?.toIntOrNull() ?: DEFAULT_LOG_LINES)
+            }
+        return Bundle().apply {
+            putInt("code", 0)
+            putString("out", out)
+        }
+    }
+
+    private fun tune(arg: String?): Bundle {
+        val out =
+            when {
+                arg.isNullOrBlank() -> Tuning.describe()
+                arg == "reset" -> Tuning.reset().let { Tuning.describe() }
+                "=" in arg -> Tuning.set(arg.substringBefore('=').trim(), arg.substringAfter('=').trim())
+                else -> Tuning.set(arg.trim(), null)
+            }
+        Log.i(TAG, "tune ${arg ?: ""}")
+        DebugLog.sync(context!!.applicationContext)
+        return Bundle().apply {
+            putInt("code", 0)
+            putString("out", out)
+        }
+    }
+
+    override fun onCreate(): Boolean {
+        Tuning.load(File(context!!.filesDir, "hearing-tuning.properties"))
+        DebugLog.sync(context!!.applicationContext)
+        return true
+    }
 
     override fun query(
         uri: Uri,
@@ -70,6 +138,8 @@ class AdbBridge : ContentProvider() {
         private const val DEFAULT_TIMEOUT_S = 60
 
         private const val MAX_TIMEOUT_S = 600
+
+        private const val DEFAULT_LOG_LINES = 400
 
         private const val TAG = "AdbBridge"
     }

@@ -184,6 +184,8 @@ internal fun OwlAppWindow(
     ScreenTop(instance, statusBar)
 }
 
+private const val FRAMELESS_SCREEN_LEVEL = 31
+
 internal val LocalOffscreen = staticCompositionLocalOf { false }
 
 @Composable
@@ -240,6 +242,7 @@ internal fun WidgetScreenPanel(
     onDismiss: () -> Unit,
 ) {
     val title = instance.program.screenTitle?.let { instance.eval(it, instance.root, "title").text() } ?: spec.name
+    if (title.isEmpty() && instance.program.level >= FRAMELESS_SCREEN_LEVEL) return OwlAppWindow(spec, instance)
     OverlayPanel(title, onDismiss) {
         WidgetScreen(instance, Modifier.weight(1f).fillMaxWidth())
     }
