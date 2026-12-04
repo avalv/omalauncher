@@ -327,7 +327,8 @@ class WidgetServices(
         language: String?,
         rate: Float?,
         voice: String?,
-    ) = runtime.widgetSpeaker.speak(owner, text, language, rate, voice)
+        throughPhone: Boolean,
+    ) = runtime.widgetSpeaker.speak(owner, text, language, rate, voice, throughPhone)
 
     override fun stopSpeaking(owner: Any) = runtime.widgetSpeaker.stop(owner)
 

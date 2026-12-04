@@ -25,12 +25,13 @@ class SpeakOnHomeTest {
                 language: String?,
                 rate: Float?,
                 voice: String?,
+                throughPhone: Boolean,
             ) {
-                spoken += text
+                spoken += if (throughPhone) "$text on the phone" else text
             }
         }
 
-    private fun widget() = WidgetInstance(Compiler.compile("widget \"t\" {\n meta { owl: 31 }\n every frame { speak(\"hi\") }\n Text { text: 1 } }"), services, { errors += it })
+    private fun widget(how: String = "") = WidgetInstance(Compiler.compile("widget \"t\" {\n meta { owl: 31 }\n every frame { speak(\"hi\"$how) }\n Text { text: 1 } }"), services, { errors += it })
 
     @Test fun aTileOnHomeSpeaksOnItsOwnOnlyWhileItsMicIsOn() {
         val w = widget()
@@ -46,4 +47,13 @@ class SpeakOnHomeTest {
         w.frame(0.016)
         assertEquals(listOf("hi"), spoken)
     }
+
+    @Test fun throughThePhoneAsksForThePhonesOwnSpeaker() {
+        listened = 0L..Long.MAX_VALUE
+        widget(", {language: \"ru-RU\", through: \"phone\"}").frame(0.016)
+        assertEquals(listOf("hi on the phone"), spoken)
+        widget(", {through: \"ears\"}").frame(0.016)
+        assertTrue(errors.toString(), errors.single().contains("through is \"phone\""))
+    }
 }
+

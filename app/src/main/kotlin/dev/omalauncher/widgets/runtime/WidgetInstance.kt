@@ -192,6 +192,7 @@ interface Services {
         language: String?,
         rate: Float?,
         voice: String?,
+        throughPhone: Boolean,
     ) {}
 
     fun stopSpeaking(owner: Any) {}
@@ -615,7 +616,9 @@ class WidgetInstance(
             val language = if (how is Obj) options["language"].textOrNull() else how.textOrNull()
             if (language != null && !isLanguageTag(language)) return report("speak(…, \"$language\"): a language is a tag like ru-RU or zh-TW")
             val rate = (options["rate"] as? Num)?.v?.toFloat()?.coerceIn(MIN_RATE, MAX_RATE)
-            return services.speak(this, text, language, rate, options["voice"].textOrNull())
+            val through = options["through"].textOrNull()
+            if (through != null && through != "phone") return report("speak(…, {through: \"$through\"}): through is \"phone\", the phone's own speaker even with headphones on")
+            return services.speak(this, text, language, rate, options["voice"].textOrNull(), through == "phone")
         }
         if (name == "web") {
             if (browsers.isEmpty()) return report("web(...) needs a Browser tile in this widget")

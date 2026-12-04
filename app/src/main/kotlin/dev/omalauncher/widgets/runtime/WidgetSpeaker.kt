@@ -35,6 +35,10 @@ class WidgetSpeaker(
 ) {
     private val speaker = Speaker(context)
 
+    private val phone = PhoneVoice(context)
+
+    private val speaking get() = speaker.speaking || phone.speaking
+
     private val main = Handler(Looper.getMainLooper())
 
     private var askedAt = 0L
@@ -52,7 +56,7 @@ class WidgetSpeaker(
     private var spokeMs by mutableStateOf<Long?>(null)
 
     init {
-        MainScope().launch { snapshotFlow { speaker.speaking to speaker.words }.collect { (speaking, words) -> follow(speaking, words) } }
+        MainScope().launch { snapshotFlow { speaking to speaker.words + phone.words }.collect { (speaking, words) -> follow(speaking, words) } }
     }
 
     private fun follow(
@@ -90,22 +94,27 @@ class WidgetSpeaker(
         language: String?,
         rate: Float?,
         voice: String?,
+        throughPhone: Boolean,
     ) {
         val settle = stoppedAt + Tuning.SPEAK_SETTLE_MS.value.toLong() - SystemClock.elapsedRealtime()
         if (settle > 0) {
-            main.postDelayed({ speak(owner, text, language, rate, voice) }, settle)
+            main.postDelayed({ speak(owner, text, language, rate, voice, throughPhone) }, settle)
             return
         }
         if (this.owner !== owner) stopNow()
         this.owner = owner
-        speaker.use(language, voice, rate ?: 1f)
-        if (!speaker.speaking) {
+        if (!speaking) {
             askedAt = SystemClock.elapsedRealtime()
-            wordsAtAsk = speaker.words
+            wordsAtAsk = speaker.words + phone.words
         }
         interrupted = false
-        speaker.speak(text)
-        if (speaker.speaking) watch()
+        if (throughPhone && phone.headphones) {
+            phone.speak(text, language, rate ?: 1f)
+        } else {
+            speaker.use(language, voice, rate ?: 1f)
+            speaker.speak(text)
+        }
+        if (speaking) watch()
     }
 
     @Volatile private var echoCancelled = false
@@ -143,7 +152,7 @@ class WidgetSpeaker(
         }
 
     private fun interrupt() {
-        if (!speaker.speaking) return
+        if (!speaking) return
         Log.i(TAG, "the user spoke over the phone: it stops")
         interrupted = true
         stopNow()
@@ -152,11 +161,12 @@ class WidgetSpeaker(
     private var stoppedAt = 0L
 
     private fun stopNow() {
-        if (speaker.speaking) stoppedAt = SystemClock.elapsedRealtime()
+        if (speaking) stoppedAt = SystemClock.elapsedRealtime()
         speaker.stop()
+        phone.stop()
     }
 
-    fun spokeSince(since: Long) = !(echoCancelled && Tuning.MIC_MODE.int == Tuning.MIC_CALL) && !interrupted && since >= askedAt && (speaker.speaking || since <= quietAt + Tuning.ECHO_MS.value.toLong())
+    fun spokeSince(since: Long) = !(echoCancelled && Tuning.MIC_MODE.int == Tuning.MIC_CALL) && !interrupted && since >= askedAt && (speaking || since <= quietAt + Tuning.ECHO_MS.value.toLong())
 
     fun stop(owner: Any) {
         if (this.owner !== owner) return
@@ -169,7 +179,8 @@ class WidgetSpeaker(
         return Obj(
             mapOf(
                 "available" to bool(speaker.problem == null || speaker.ready),
-                "speaking" to bool(mine && speaker.speaking),
+                "speaking" to bool(mine && speaking),
+                "headphones" to bool(phone.headphones),
                 "languages" to Lst(if (speaker.ready) speaker.languages().map(::Str) else emptyList()),
                 "error" to (speaker.problem?.takeIf { mine }?.let(::Str) ?: Null),
                 "startMs" to (startedInMs?.takeIf { mine }?.let { Num(it.toDouble()) } ?: Null),
