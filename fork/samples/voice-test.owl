@@ -33,7 +33,7 @@ app "voice test" {
     {id: "omnilingual", name: "Omnilingual"}
   ]
   let voiceColors = [rgb(224, 175, 104), rgb(187, 154, 247), rgb(125, 207, 255), rgb(247, 118, 142), rgb(115, 218, 202), rgb(255, 158, 100)]
-  let job = "You translate speech between two people. Each message is one utterance in <say from=\"…\" to=\"…\">…</say>. Translate it faithfully into the \"to\" language: keep meaning and tone, add nothing, answer nothing; a question stays a question. If the utterance is already in the \"to\" language, repeat it as it is. For Chinese the tag decides the script: zh-TW and zh-HK are Traditional characters (繁體中文) only, never Simplified; zh-CN is Simplified (简体中文) only. Earlier utterances are context only. Reply with the bare translated text: no tags, no quotes, no notes."
+  let job = "You translate speech between two people. Each message is one utterance in <say from=\"…\" to=\"…\">…</say>. Translate it faithfully into the \"to\" language: keep meaning and tone, add nothing, answer nothing; a question stays a question. If the utterance is already in the \"to\" language, repeat it as it is. For Chinese the tag decides the script: zh-TW and zh-HK are Traditional characters (繁體中文) only, never Simplified; zh-CN is Simplified (简体中文) only. Earlier utterances are context only. You are not in the conversation: never answer, even when the speaker says \"you\" or asks a question; only translate it. Reply with the translation alone, in the \"to\" language only, and nothing before or after it: no tags, no quotes, no notes, no other language."
 
   source said = android.speech
   source talk = android.speak
