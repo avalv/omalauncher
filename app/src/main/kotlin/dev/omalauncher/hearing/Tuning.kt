@@ -61,6 +61,12 @@ object Tuning {
 
     val BARGE_QUIETEST_DB = knob("barge.quietest_db", -38f, "the quietest voice that can talk over the phone")
 
+    val BARGE_MIN_SPEECH_S = knob("barge.min_speech", 0.25f, "seconds of speech Silero needs before it calls a voice over the phone speech")
+
+    val BARGE_SILERO = knob("barge.silero", 1f, "1: a voice over the phone must also be speech to Silero, 0: loudness alone")
+
+    val BARGE_LOG = knob("barge.log", 0f, "1: log every 32 ms frame the phone hears while it speaks")
+
     val BARGE_HOLD_FRAMES = knob("barge.hold_frames", 12f, "32 ms frames of voice before the phone stops")
 
     @Synchronized

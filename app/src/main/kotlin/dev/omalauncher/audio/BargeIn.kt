@@ -4,13 +4,14 @@ import androidx.annotation.WorkerThread
 import com.k2fsa.sherpa.onnx.SileroVadModelConfig
 import com.k2fsa.sherpa.onnx.Vad
 import com.k2fsa.sherpa.onnx.VadModelConfig
+import android.util.Log
 import dev.omalauncher.hearing.Tuning
 import kotlin.math.log10
 
 class BargeIn(
     silero: String?,
 ) : AutoCloseable {
-    private val vad = silero?.let { Vad(null, VadModelConfig(sileroVadModelConfig = SileroVadModelConfig(model = it, threshold = Tuning.BARGE_THRESHOLD.value, minSilenceDuration = 0.2f, minSpeechDuration = 0.25f, windowSize = AudioBus.FRAME), sampleRate = AudioBus.RATE, numThreads = 1)) }
+    private val vad = silero?.let { Vad(null, VadModelConfig(sileroVadModelConfig = SileroVadModelConfig(model = it, threshold = Tuning.BARGE_THRESHOLD.value, minSilenceDuration = 0.2f, minSpeechDuration = Tuning.BARGE_MIN_SPEECH_S.value, windowSize = AudioBus.FRAME), sampleRate = AudioBus.RATE, numThreads = 1)) }
 
     var level = -100.0
         private set
@@ -37,15 +38,17 @@ class BargeIn(
         level = 10 * log10(maxOf(sum / maxOf(frame.size, 1), 1e-12))
         floor = if (frames == 0 || level < floor) level else floor + RISE_DB
         if (++frames <= LEARN_FRAMES) return false
-        val speech =
+        val silero =
             vad?.let {
                 it.acceptWaveform(frame)
                 val heard = it.isSpeechDetected()
                 while (!it.empty()) it.pop()
                 heard
-            } ?: true
+            }
+        val speech = silero ?: true
         val loud = level >= maxOf(maxOf(floor, LOWEST_FLOOR_DB) + Tuning.BARGE_MARGIN_DB.value, Tuning.BARGE_QUIETEST_DB.value.toDouble())
-        run = if (speech && loud) run + 1 else 0
+        run = if ((speech || Tuning.BARGE_SILERO.int == 0) && loud) run + 1 else 0
+        if (Tuning.BARGE_LOG.int == 1) Log.i(TAG, "frame %.0f dB, floor %.0f dB, silero ${silero ?: "-"}, loud $loud, run $run".format(level, floor))
         if (run == 0) fired = false
         if (run < Tuning.BARGE_HOLD_FRAMES.int || fired) return false
         fired = true
@@ -59,6 +62,8 @@ class BargeIn(
     }
 
     companion object {
+        private const val TAG = "bargein"
+
         const val LOWEST_FLOOR_DB = -65.0
 
         const val LEARN_FRAMES = 8
