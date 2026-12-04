@@ -6,18 +6,18 @@ widget "translator" {
   minSize: 3x3
 
   let langs = [
-    {tag: "ru-RU", code: "ru", name: "Русский", short: "RU"},
-    {tag: "en-US", code: "en", name: "English", short: "EN"},
-    {tag: "zh-TW", code: "zh-Hant", name: "中文 繁體", short: "繁"},
-    {tag: "zh-CN", code: "zh-Hans", name: "中文 简体", short: "简"},
-    {tag: "ja-JP", code: "ja", name: "日本語", short: "日"},
-    {tag: "ko-KR", code: "ko", name: "한국어", short: "한"},
-    {tag: "vi-VN", code: "vi", name: "Tiếng Việt", short: "VI"},
-    {tag: "th-TH", code: "th", name: "ไทย", short: "TH"},
-    {tag: "uk-UA", code: "uk", name: "Українська", short: "UK"},
-    {tag: "de-DE", code: "de", name: "Deutsch", short: "DE"},
-    {tag: "es-ES", code: "es", name: "Español", short: "ES"},
-    {tag: "fr-FR", code: "fr", name: "Français", short: "FR"}
+    {tag: "ru-RU", script: "[а-яА-ЯёЁ]", code: "ru", name: "Русский", short: "RU"},
+    {tag: "en-US", script: "[a-zA-Z]", code: "en", name: "English", short: "EN"},
+    {tag: "zh-TW", script: "[\\u4e00-\\u9fff]", code: "zh-Hant", name: "中文 繁體", short: "繁"},
+    {tag: "zh-CN", script: "[\\u4e00-\\u9fff]", code: "zh-Hans", name: "中文 简体", short: "简"},
+    {tag: "ja-JP", script: "[\\u3040-\\u30ff\\u4e00-\\u9fff]", code: "ja", name: "日本語", short: "日"},
+    {tag: "ko-KR", script: "[\\uac00-\\ud7af]", code: "ko", name: "한국어", short: "한"},
+    {tag: "vi-VN", script: "[a-zA-Z]", code: "vi", name: "Tiếng Việt", short: "VI"},
+    {tag: "th-TH", script: "[\\u0e00-\\u0e7f]", code: "th", name: "ไทย", short: "TH"},
+    {tag: "uk-UA", script: "[а-яА-ЯіїєґІЇЄҐ]", code: "uk", name: "Українська", short: "UK"},
+    {tag: "de-DE", script: "[a-zA-Z]", code: "de", name: "Deutsch", short: "DE"},
+    {tag: "es-ES", script: "[a-zA-Z]", code: "es", name: "Español", short: "ES"},
+    {tag: "fr-FR", script: "[a-zA-Z]", code: "fr", name: "Français", short: "FR"}
   ]
   let engines = [
     {id: "auto", name: "Best for each language"},
@@ -51,6 +51,7 @@ widget "translator" {
   state redo = null
   state draft = ""
   state playing = null
+  state live = null
   state names = {}
   state naming = null
   state heardMs = null
@@ -68,7 +69,9 @@ widget "translator" {
   let fetchMb = round(sum(missing, l => find(ol.packs, p => p.language == l.code).size) / 1000000)
   let fetchPct = len(fetching) == 0 ? 0 : round(100 * avg(fetching, l => find(ol.packs, p => p.language == l.code).progress))
   let times = [heardMs, tr.firstMs, tr.ms, talk.startMs, talk.ms].map(ms => ms == null ? "–" : fixed(ms / 1000, 1))
-  let mode = said.error != null ? "error" : said.listening ? "listening" : talk.speaking ? "speaking" : tr.busy || ol.busy ? "translating" : "idle"
+  let mode = said.error != null ? "error" : said.listening ? "listening" : talk.speaking ? "speaking" : tr.busy || len(queue) > 0 ? "translating" : "idle"
+  let liveOther = match(said.partial, b.script) != null && match(said.partial, a.script) == null
+  let liveMine = a.script == b.script ? split(said.language ?? "", "-")[0] != split(b.tag, "-")[0] : !liveOther
   let head = find(queue, x => x.ai)
   let aiDown = tr.error != null && !tr.busy
   let edited = editing == null ? null : find(entries, e => e.id == editing)
@@ -97,7 +100,11 @@ widget "translator" {
       if b.code != "en" { translation("download", b.tag) }
     }
   }
+  on said.partial {
+    if value == "" { live = null } else if useOffline { translate(value, {from: liveMine ? a.tag : b.tag, to: liveMine ? b.tag : a.tag, id: "live"}) }
+  }
   on said.phrases {
+    live = null
     if len(value) > 0 {
       let p = last(value)
       let mine = split(p.language ?? "", "-")[0] != split(b.tag, "-")[0]
@@ -121,7 +128,15 @@ widget "translator" {
     if value != null {
       let done = value
       let q = find(queue, x => x.id == done.id)
-      if done.error != null {
+      if done.id == "live" {
+        if done.error == null && said.partial != "" {
+          let w = split(trim(done.text), " ")
+          let p = live == null ? [] : live.words
+          let both = min(len(w), len(p))
+          let same = first(range(both).filter(i => w[i] != p[i])) ?? both
+          live = {words: w, stable: join(take(w, same), " "), rest: join(drop(w, same), " ")}
+        }
+      } else if done.error != null {
         if q != null && !q.ai {
           queue = flatten([queue.filter(x => x.id != done.id), [merge(q, {ai: true})]])
           send(tr, "<say from=\"${done.from}\" to=\"${done.to}\">${done.source}</say>")
@@ -214,7 +229,17 @@ widget "translator" {
       if said.listening && said.partial != "" {
         Row {
           justify: "center"
-          Text { text: said.partial; fontSize: big ? 17 : compact ? 13 : 14; padding: compact ? [8, 4] : [10, 6]; radius: 14; border: 1; borderColor: alpha(muted, 0.4); color: muted; opacity: 0.8 }
+          Column {
+            gap: 1
+            padding: compact ? [8, 4] : [10, 6]
+            radius: 14
+            border: 1
+            borderColor: alpha(muted, 0.4)
+            if live != null && useOffline {
+              Text { spans: [{text: live.stable, bold: true}, {text: (live.stable != "" && live.rest != "" ? " " : "") + live.rest, color: muted}]; fontSize: big ? 19 : compact ? 14 : 16; maxLines: compact ? 2 : null }
+            }
+            Text { text: said.partial; fontSize: big ? 15 : compact ? 11 : 12; color: muted; maxLines: compact ? 1 : null }
+          }
         }
       }
       for e, i in entries.reverse() key e.id {

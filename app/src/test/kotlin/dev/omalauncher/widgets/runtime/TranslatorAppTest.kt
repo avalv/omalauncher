@@ -28,10 +28,12 @@ import java.util.Collections
 class TranslatorAppTest {
     private val log = Collections.synchronizedList(ArrayList<String>())
 
-    private fun speech(phrases: List<String>) =
-        Obj(
+    private fun speech(
+        phrases: List<String>,
+        partial: String = "",
+    ) = Obj(
             mapOf(
-                "available" to bool(true), "listening" to bool(true), "text" to Str(""), "partial" to Str(""), "final" to Str(""), "error" to Null, "language" to Str("ru-RU"), "engine" to Str("parakeet"),
+                "available" to bool(true), "listening" to bool(true), "text" to Str(""), "partial" to Str(partial), "final" to Str(""), "error" to Null, "language" to Str("ru-RU"), "engine" to Str("parakeet"),
                 "phrases" to Lst(phrases.map { Obj(mapOf("text" to Str(it), "language" to Str("ru-RU"), "ms" to Num(200.0), "speaker" to Null)) }),
                 "models" to Obj(mapOf("voices" to bool(false), "parakeet" to bool(true))),
             ),
@@ -124,6 +126,34 @@ class TranslatorAppTest {
             assertEquals(1, queue.items.size)
             assertEquals(bool(true), (queue.items[0] as Obj).fields["ai"])
             assertEquals(Null, entry(w).fields["tr"])
+        }
+
+    private fun live(w: WidgetInstance) = w.read(w.program.globals.indexOfFirst { it.name == "live" })
+
+    private fun translated(
+        id: String,
+        text: String,
+    ) {
+        tl.value = Obj((tl.value as Obj).fields + ("last" to Obj(mapOf("id" to Str(id), "text" to Str(text), "source" to Str(""), "from" to Str("zh-TW"), "to" to Str("ru-RU"), "ms" to Num(9.0), "error" to Null))))
+    }
+
+    @Test fun whatIsBeingSaidIsTranslatedAsItIsSaidAndKeepsWhatTwoUpdatesAgreeOn() =
+        run(listOf("en", "ru", "zh-Hant")) { w ->
+            said.value = speech(emptyList(), "你好")
+            delay(400)
+            said.value = speech(emptyList(), "你好 我")
+            delay(400)
+            assertEquals(listOf("TRANSLATE 你好 zh-TW>ru-RU", "TRANSLATE 你好 我 zh-TW>ru-RU"), translations())
+            translated("live", "Привет как")
+            delay(300)
+            translated("live", "Привет я")
+            delay(300)
+            val now = live(w) as Obj
+            assertEquals(Str("Привет"), now.fields["stable"])
+            assertEquals(Str("я"), now.fields["rest"])
+            said.value = speech(listOf("你好 我"))
+            delay(300)
+            assertEquals(Null, live(w))
         }
 }
 
