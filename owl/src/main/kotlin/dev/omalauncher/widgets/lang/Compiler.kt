@@ -1405,6 +1405,14 @@ class Compiler private constructor(
                     val language = (how as? Str)?.v ?: ((how as? Obj)?.fields?.get("language") as? Str)?.v
                     if (language != null && !isLanguageTag(language)) fail("speak(…, \"$language\"): a language is a tag like ru-RU, en-US or zh-TW", call.pos)
                 }
+                if (call.name == "translate") {
+                    val how = args.getOrNull(1)?.const as? Obj
+                    how?.fields?.keys?.firstOrNull { it !in TRANSLATE_OPTIONS }?.let { fail("translate(…, {$it: …}): the options are ${TRANSLATE_OPTIONS.joinToString()}", call.pos) }
+                    for (k in listOf("from", "to")) {
+                        val tag = (how?.fields?.get(k) as? Str)?.v ?: continue
+                        if (!isLanguageTag(tag)) fail("translate(…, {$k: \"$tag\"}): a language is a tag like ru-RU, en-US or zh-TW", call.pos)
+                    }
+                }
                 if (call.name == "airpods") commands += AIRPODS_COMMAND
                 if (call.name == "calls" && (args[0].const as? Str)?.v.let { it == "call" || it == null }) {
                     if (handlerName == "onPress" || handlerName == "onRelease") fail("calls(\"call\", …) places a phone call over the widget before the finger lifts: put it in onTap", call.pos)
@@ -1862,6 +1870,7 @@ class Compiler private constructor(
         if (e.args.isNotEmpty() && isTexts(e.args[0], s) && (e.name in texts!! || e.name !in Builtins.all)) return textCall(e, s)
         if (e.name == "paste") fail("paste() puts the clipboard's text into a state, in onTap or onLongPress: pasted = paste()", e.pos)
         if (e.name == "speech") fail("speech(...) is an action and gives nothing back: tap with onTap: speech(\"toggle\"), and read what's heard from source said = android.speech", e.pos)
+        if (e.name == "translate") fail("translate(...) is an action and gives nothing back: translate(text, {from: \"ru-RU\", to: \"zh-TW\"}), and read the translation from source t = android.translate, t.last", e.pos)
         if (e.name in Builtins.actions) fail("${e.name}(...) is an action; use it in a handler like onTap", e.pos)
         if (e.name in setOf("history", "prev")) fail("${e.name}(...) keeps samples over time, so it only works as: let x = ${e.name}(...)", e.pos)
         if (e.name in setOf("cmd", "stream", "http", "file", "agent")) fail("${e.name}(...) is a source: source x = ${e.name}(\"...\")", e.pos)

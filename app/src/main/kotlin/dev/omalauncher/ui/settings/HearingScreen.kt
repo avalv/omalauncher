@@ -53,7 +53,7 @@ fun HearingScreen(onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun ModelRow(
+internal fun ModelRow(
     name: String,
     files: ModelFiles,
     languages: Set<String>?,

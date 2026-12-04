@@ -31,6 +31,68 @@ internal class LocalEngine(
         ask: Ask,
         heard: Heard,
     ): Listening = LocalListening(context.applicationContext, models, bus, ask, heard).also { it.start() }
+
+    fun warm(
+        context: Context,
+        speakers: Boolean,
+    ): AutoCloseable = Warm(context.applicationContext, models, speakers)
+}
+
+internal class Held {
+    private val releases = ArrayList<() -> Unit>()
+
+    private var done = false
+
+    fun add(release: () -> Unit) {
+        val now = synchronized(this) { if (done) true else false.also { releases += release } }
+        if (now) release()
+    }
+
+    fun releaseAll() {
+        val all = synchronized(this) { done = true; releases.toList().also { releases.clear() } }
+        all.forEach { it() }
+    }
+}
+
+internal class Models(
+    val recognizers: Map<LocalModel, OfflineRecognizer>,
+    val languageId: SpokenLanguageIdentification?,
+    val voices: SpeakerEmbeddingExtractor?,
+)
+
+@WorkerThread
+internal fun loadModels(
+    context: Context,
+    models: List<LocalModel>,
+    speakers: Boolean,
+    held: Held,
+): Models {
+    val recognizers = java.util.concurrent.ConcurrentHashMap<LocalModel, OfflineRecognizer>()
+    var languageId: SpokenLanguageIdentification? = null
+    var voices: SpeakerEmbeddingExtractor? = null
+    val jobs = ArrayList<() -> Unit>()
+    for (m in models) jobs += { recognizers[m] = m.acquire(context).also { held.add(m::release) } }
+    if (models.size > 1) jobs += { languageId = LanguageId.acquire(context).also { held.add(LanguageId::release) } }
+    if (speakers && Voices.ready(context)) jobs += { voices = Voices.acquire(context).also { held.add(Voices::release) } }
+    val failures = java.util.Collections.synchronizedList(ArrayList<Throwable>())
+    val threads = jobs.map { job -> Thread({ runCatching(job).onFailure { failures += it } }, "hearing-load").also { it.start() } }
+    threads.forEach { it.join() }
+    failures.firstOrNull()?.let { throw it }
+    return Models(models.associateWith { recognizers.getValue(it) }, languageId, voices)
+}
+
+private class Warm(
+    context: Context,
+    models: List<LocalModel>,
+    speakers: Boolean,
+) : AutoCloseable {
+    private val held = Held()
+
+    init {
+        Thread({ runCatching { loadModels(context, models, speakers, held) }.onFailure { Log.w("hearing", "warming up failed", it) } }, "hearing-warm").start()
+    }
+
+    override fun close() = held.releaseAll()
 }
 
 private class Frame(
@@ -84,17 +146,15 @@ private class LocalListening(
     @WorkerThread
     private fun run() {
         var error: String? = null
-        val held = ArrayList<() -> Unit>()
+        val held = Held()
         try {
-            val recognizers = models.associateWith { m -> m.acquire(context).also { held += { m.release() } } }
-            val id = if (models.size > 1) LanguageId.acquire(context).also { held += LanguageId::release } else null
-            val voices = if (ask.speakers != null && Voices.ready(context)) Voices.acquire(context).also { held += Voices::release } else null
-            listen(Router(recognizers, id, voices))
+            val loaded = loadModels(context, models, ask.speakers != null, held)
+            listen(Router(loaded.recognizers, loaded.languageId, loaded.voices))
         } catch (e: Throwable) {
             Log.w(TAG, "listening failed", e)
             error = e.message ?: e.toString()
         }
-        held.forEach { it() }
+        held.releaseAll()
         main.post {
             mic?.close()
             mic = null

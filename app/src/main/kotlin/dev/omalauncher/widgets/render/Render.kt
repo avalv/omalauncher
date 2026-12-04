@@ -898,7 +898,10 @@ private fun handlers(
     fun fire(
         a: Action,
         vararg v: Float,
-    ) = a.run(p.env, v.map { Num((it / density).toDouble()) })
+    ): Unit {
+        (p.env.host as? WidgetInstance)?.touched()
+        a.run(p.env, v.map { Num((it / density).toDouble()) })
+    }
     val tap = el.handlers["onTap"]
     val long = el.handlers["onLongPress"]?.takeIf { LocalLongPress.current }
     val haptics = LocalHapticFeedback.current

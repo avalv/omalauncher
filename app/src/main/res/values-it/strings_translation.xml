@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="translation_title">traduzione offline</string>
+    <string name="translation_subtitle">modelli di traduzione sul telefono per le app che traducono</string>
+    <string name="translation_about">Le app e i widget che traducono offline usano i pacchetti di lingua scaricati qui. Ogni pacchetto traduce da e verso l\'inglese, e due pacchetti traducono tra le loro lingue passando per l\'inglese. Il testo resta sul telefono.</string>
+    <string name="translation_pack">in entrambe le direzioni con l\'inglese · %1$s</string>
+    <string name="translation_no_model">nessuna traduzione offline %1$s → %2$s: scarica il pacchetto in Impostazioni → traduzione offline</string>
+    <string name="translation_unavailable">questa versione del launcher non ha la traduzione offline</string>
+</resources>

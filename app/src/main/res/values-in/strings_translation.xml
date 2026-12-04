@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="translation_title">terjemahan offline</string>
+    <string name="translation_subtitle">model terjemahan di ponsel untuk aplikasi yang menerjemahkan</string>
+    <string name="translation_about">Aplikasi dan widget yang menerjemahkan secara offline memakai paket bahasa yang diunduh di sini. Setiap paket menerjemahkan dari dan ke bahasa Inggris, dan dua paket menerjemahkan di antara bahasanya lewat bahasa Inggris. Teks tetap di ponsel.</string>
+    <string name="translation_pack">dua arah dengan bahasa Inggris · %1$s</string>
+    <string name="translation_no_model">tidak ada terjemahan offline %1$s → %2$s: unduh paketnya di Setelan → terjemahan offline</string>
+    <string name="translation_unavailable">versi launcher ini tidak punya terjemahan offline</string>
+</resources>

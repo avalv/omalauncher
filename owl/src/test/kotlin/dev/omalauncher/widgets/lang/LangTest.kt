@@ -1424,6 +1424,20 @@ class LangTest {
         assertTrue(compileError(src.replace("text: talk.speaking", "text: speak(\"a\") ")).contains("is an action"))
     }
 
+    @Test fun translateAsksTheOfflineModels() {
+        val src = "widget {\n meta { owl: 31 }\n source tl = android.translate\n Text { text: tl.last == null ? \"…\" : tl.last.text; onTap: translate(\"привет\", {from: \"ru-RU\", to: \"zh-TW\", id: 1}) } }"
+        val p = Compiler.compile(src)
+        assertEquals("android.translate", (p.globals.single() as Global.Source).kind)
+        val host = TestHost(p)
+        (p.root.single() as WNode.Element).handlers["onTap"]!!.run(Env.root(host), listOf(Num(0.0), Num(0.0)))
+        assertEquals(1, host.actions.size)
+        assertTrue(host.actions.single(), host.actions.single().startsWith("translate привет"))
+        assertTrue(compileError(src.replace("owl: 31", "owl: 30")).contains("needs owl 31"))
+        assertTrue(compileError(src.replace("to: \"zh-TW\"", "to: \"chinese\"")).contains("a language is a tag like"))
+        assertTrue(compileError(src.replace("id: 1", "speed: 1")).contains("the options are"))
+        assertTrue(compileError(src.replace("tl.last.text", "translate(\"a\", {from: \"en\", to: \"ru\"})")).contains("gives nothing back"))
+    }
+
     @Test fun anAgentAnswersWhatsSent() {
         val src = "widget {\n meta { owl: 31 }\n source tr = agent(\"claude\", {model: \"haiku\", system: \"translate\"})\n state got = \"\"\n on tr each { got = value }\n Text { text: tr.busy ? tr.text : got; onTap: send(tr, \"hi\"); onLongPress: send(tr, null) } }"
         val p = Compiler.compile(src)

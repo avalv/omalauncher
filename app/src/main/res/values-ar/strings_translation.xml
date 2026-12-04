@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="translation_title">ترجمة دون اتصال</string>
+    <string name="translation_subtitle">نماذج ترجمة على الهاتف للتطبيقات التي تترجم</string>
+    <string name="translation_about">التطبيقات والأدوات التي تترجم دون اتصال تستخدم حزم اللغات المنزّلة هنا. كل حزمة تترجم من الإنجليزية وإليها، وحزمتان تترجمان بين لغتيهما عبر الإنجليزية. يبقى النص على الهاتف.</string>
+    <string name="translation_pack">في الاتجاهين مع الإنجليزية · %1$s</string>
+    <string name="translation_no_model">لا توجد ترجمة دون اتصال %1$s ← %2$s: نزّل حزمتها من الإعدادات ← ترجمة دون اتصال</string>
+    <string name="translation_unavailable">هذا الإصدار من المشغّل لا يتضمن ترجمة دون اتصال</string>
+</resources>

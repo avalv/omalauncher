@@ -135,6 +135,17 @@ tasks.matching { it.name.matches(Regex("pre\\w*(Debug|Release)Build")) }.configu
 }
 
 tasks.matching { it.name.matches(Regex("pre\\w*(Debug|Release)Build")) }.configureEach {
+    val engine = file("src/main/cpp/slimt")
+    val script = rootProject.file("scripts/fetch-slimt.sh")
+    inputs.file(script)
+    doFirst {
+        val built = File(engine, ".source").takeIf { it.isFile }?.readText()?.trim() ?: return@doFirst
+        val now = MessageDigest.getInstance("SHA-256").digest(script.readBytes()).joinToString("") { "%02x".format(it) }
+        check(built == now) { "$engine was built by an older scripts/fetch-slimt.sh; run it again" }
+    }
+}
+
+tasks.matching { it.name.matches(Regex("pre\\w*(Debug|Release)Build")) }.configureEach {
     val script = rootProject.file("scripts/fetch-sherpa.sh")
     val aar = sherpaAar
     val source = File(aar.path + ".source")

@@ -68,6 +68,13 @@ object Ears {
         return LocalModel.cover(ready, asked, LanguageId.ready(context))?.let(::LocalEngine)
     }
 
+    fun warm(
+        context: Context,
+        ask: Ask,
+    ): AutoCloseable? = (pick(context, ask) as? LocalEngine)?.warm(context, ask.speakers != null)
+
+    fun trim() = Loaded.trim()
+
     fun available(context: Context) = LocalModel.ALL.any { it.ready(context) }
 
     fun downloaded(context: Context): Map<String, Boolean> =

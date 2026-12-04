@@ -1,7 +1,9 @@
 package dev.omalauncher.widgets.runtime
 
 import android.Manifest
+import android.content.ComponentCallbacks2
 import android.content.Context
+import android.content.res.Configuration
 import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.MainThread
@@ -38,6 +40,58 @@ class Dictation(
     private var session by mutableStateOf<Session?>(null)
 
     var askMic: ((granted: (Boolean) -> Unit) -> Unit)? = null
+
+    init {
+        context.registerComponentCallbacks(
+            object : ComponentCallbacks2 {
+                override fun onTrimMemory(level: Int) {
+                    @Suppress("DEPRECATION")
+                    if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) Ears.trim()
+                }
+
+                override fun onConfigurationChanged(newConfig: Configuration) {}
+
+                @Deprecated("Deprecated in Java")
+                override fun onLowMemory() = Ears.trim()
+            },
+        )
+    }
+
+    private val keys = HashMap<Any, String>()
+
+    private val holds = HashMap<Any, AutoCloseable>()
+
+    private val saved by lazy { context.getSharedPreferences(WARM_PREFS, Context.MODE_PRIVATE) }
+
+    private fun lastAsk(key: String): Ask? {
+        val parts = saved.getString(key, null)?.split("|") ?: return null
+        if (parts.size != 3) return null
+        return Ask(parts[0].split(",").filter { it.isNotEmpty() }.map(Locale::forLanguageTag), parts[1], speakers = if (parts[2] == "1") SpeakerBook() else null)
+    }
+
+    private fun remember(
+        owner: Any,
+        ask: Ask,
+    ) {
+        val key = keys[owner] ?: return
+        saved.edit().putString(key, "${ask.languages.joinToString(",") { it.toLanguageTag() }}|${ask.engine}|${if (ask.speakers != null) 1 else 0}").apply()
+    }
+
+    fun warm(
+        owner: Any,
+        key: String,
+        hold: Boolean,
+    ) {
+        keys[owner] = key
+        if (hold && holds.containsKey(owner)) return
+        val ask = lastAsk(key) ?: return
+        val warmth = Ears.warm(context, ask) ?: return
+        if (hold) holds[owner] = warmth else warmth.close()
+    }
+
+    fun cool(owner: Any) {
+        holds.remove(owner)?.close()
+    }
 
     private inner class Session(
         val owner: Any,
@@ -112,6 +166,8 @@ class Dictation(
         }.onCompletion {
             if (book?.first === owner) book = null
             if (session?.owner === owner) close()
+            cool(owner)
+            keys.remove(owner)
         }
 
     fun value(
@@ -147,8 +203,8 @@ class Dictation(
         val mine = session?.takeIf { it.owner === owner && it.listening }
         val ask = { Ask(languages, engine, pauseMs ?: Ask.DEFAULT_PAUSE_MS, if (speakers) book(owner) else null) }
         when (word) {
-            "start" -> start(owner, ask())
-            "toggle" -> if (mine != null) mine.listener?.stop() else start(owner, ask())
+            "start" -> start(owner, ask().also { remember(owner, it) })
+            "toggle" -> if (mine != null) mine.listener?.stop() else start(owner, ask().also { remember(owner, it) })
             "stop" -> mine?.listener?.stop()
             "cancel" -> if (mine != null) close()
         }
@@ -201,5 +257,7 @@ class Dictation(
 
     private companion object {
         const val TAG = "speech"
+
+        const val WARM_PREFS = "speech_warm"
     }
 }

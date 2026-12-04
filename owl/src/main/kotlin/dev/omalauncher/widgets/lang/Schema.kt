@@ -142,7 +142,7 @@ internal val SINCE =
         listOf("android.sms", "sms").associateWith { 29 } +
         mapOf(WIDGET_TILE to 30, TILE_LONG_PRESS to 30) +
         mapOf(SPEECH_LANGUAGE to 31) +
-        listOf("android.speak", "speak", "stopSpeaking", "agent").associateWith { 31 }
+        listOf("android.speak", "speak", "stopSpeaking", "agent", "android.translate", "translate").associateWith { 31 }
 
 internal const val RTL_LEVEL = 27
 
@@ -268,6 +268,8 @@ val SPEECH_OPTIONS = setOf("language", "languages", "engine", "pause", "speakers
 
 val SPEECH_PAUSE_MS = 200..3000
 
+val TRANSLATE_OPTIONS = setOf("from", "to", "id")
+
 private val LANGUAGE_TAG = Regex("[a-zA-Z]{2,3}(-[a-zA-Z]{4})?(-([a-zA-Z]{2}|[0-9]{3}))?")
 
 fun isLanguageTag(tag: String) = LANGUAGE_TAG.matches(tag)
@@ -281,7 +283,7 @@ val AGENTS = setOf("claude", "codex")
 /** Asked for only from a tap, never a press or a trigger: the compiler and WidgetInstance both check. */
 val ASKS = setOf("location", "calendar", "airpods", "volume", "calls", "sms")
 
-internal val ANDROID = setOf("battery", "device", "media", "notifications", "volume", "system", "network", "power", "sim", "alarm", "modes", "apps", "agents", "recent", "drawer", "modifiers", "speech", "location", "airpods", "calendar", "motion", "strip", "calls", "sms", "speak")
+internal val ANDROID = setOf("battery", "device", "media", "notifications", "volume", "system", "network", "power", "sim", "alarm", "modes", "apps", "agents", "recent", "drawer", "modifiers", "speech", "location", "airpods", "calendar", "motion", "strip", "calls", "sms", "speak", "translate")
 
 internal class Words(
     val words: Set<String>,

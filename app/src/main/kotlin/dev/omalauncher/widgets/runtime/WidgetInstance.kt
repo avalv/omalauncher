@@ -57,6 +57,7 @@ import dev.omalauncher.widgets.lang.ASKS
 import dev.omalauncher.widgets.lang.SPEECH_ANYWHERE
 import dev.omalauncher.widgets.lang.SPEECH_ENGINES
 import dev.omalauncher.widgets.lang.SPEECH_OPTIONS
+import dev.omalauncher.widgets.lang.TRANSLATE_OPTIONS
 import dev.omalauncher.widgets.lang.SPEECH_PAUSE_MS
 import dev.omalauncher.widgets.lang.Sprite
 import dev.omalauncher.widgets.lang.Str
@@ -159,6 +160,24 @@ interface Services {
     fun heard(owner: Any): String? = null
 
     fun listened(owner: Any): LongRange? = null
+
+    fun warm(
+        owner: Any,
+        key: String,
+        hold: Boolean,
+    ) {}
+
+    fun cool(owner: Any) {}
+
+    fun translateUpdates(owner: Any): Flow<Value>? = null
+
+    fun translate(
+        owner: Any,
+        text: String,
+        from: String,
+        to: String,
+        id: Value,
+    ) {}
 
     fun speakerUpdates(owner: Any): Flow<Value>? = null
 
@@ -539,6 +558,12 @@ class WidgetInstance(
 
     @Volatile private var lastTurnAt = 0L
 
+    private val hears = program.globals.any { it is Global.Source && (it.kind == "android.speech" || it.kind == "android.translate") }
+
+    fun touched() {
+        if (hears && !foreground()) services.warm(this, program.name, hold = false)
+    }
+
     private fun hearing(): Boolean {
         val span = services.listened(this) ?: return false
         return span.last == Long.MAX_VALUE || (lastTurnAt > 0 && lastTurnAt in span)
@@ -561,6 +586,16 @@ class WidgetInstance(
             return
         }
         if (name == "stopSpeaking") return services.stopSpeaking(this)
+        if (name == "translate") {
+            val text = args.firstOrNull().textOrNull()?.takeIf { it.isNotBlank() } ?: return
+            val options = (args.getOrNull(1) as? Obj)?.fields.orEmpty()
+            options.keys.firstOrNull { it !in TRANSLATE_OPTIONS }?.let { return report("translate(…, {$it: …}): the options are ${TRANSLATE_OPTIONS.joinToString()}") }
+            val from = options["from"].textOrNull() ?: return report("translate(text, {from, to}) needs from, a language like ru-RU")
+            val to = options["to"].textOrNull() ?: return report("translate(text, {from, to}) needs to, a language like zh-TW")
+            listOf(from, to).firstOrNull { !isLanguageTag(it) }?.let { return report("translate(…): \"$it\" isn't a language like ru-RU or zh-TW") }
+            lastTurnAt = android.os.SystemClock.elapsedRealtime()
+            return services.translate(this, text, from, to, options["id"] ?: Null)
+        }
         if (name == "speak") {
             if (inTrigger && !foreground() && !hearing()) return report("speak(...) in a trigger speaks only while the app or screen is open, or while this widget's microphone is on")
             val text = args.firstOrNull().textOrNull()?.takeIf { it.isNotBlank() } ?: return
@@ -777,6 +812,9 @@ class WidgetInstance(
                 var shown = foreground()
                 snapshotFlow { foreground() }.collect { now ->
                     if (shown && !now) services.sound(this@WidgetInstance, null, null)
+                    if (hears) {
+                        if (now) services.warm(this@WidgetInstance, program.name, hold = true) else services.cool(this@WidgetInstance)
+                    }
                     shown = now
                 }
             }
@@ -816,6 +854,7 @@ class WidgetInstance(
                             when {
                                 g.kind == "android.speech" -> services.speechUpdates(this@WidgetInstance)
                                 g.kind == "android.speak" -> services.speakerUpdates(this@WidgetInstance)
+                                g.kind == "android.translate" -> services.translateUpdates(this@WidgetInstance)
                                 g.kind.startsWith("android.") -> services.androidUpdates(g.kind.removePrefix("android."))
                                 else -> null
                             }

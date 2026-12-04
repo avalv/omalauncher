@@ -290,6 +290,30 @@ class WidgetServices(
 
     override fun listened(owner: Any) = runtime.dictation.listened(owner)
 
+    override fun warm(
+        owner: Any,
+        key: String,
+        hold: Boolean,
+    ) {
+        runtime.dictation.warm(owner, key, hold)
+        runtime.widgetTranslator.warm(owner, key, hold)
+    }
+
+    override fun cool(owner: Any) {
+        runtime.dictation.cool(owner)
+        runtime.widgetTranslator.cool(owner)
+    }
+
+    override fun translateUpdates(owner: Any) = runtime.widgetTranslator.updates(owner)
+
+    override fun translate(
+        owner: Any,
+        text: String,
+        from: String,
+        to: String,
+        id: Value,
+    ) = runtime.widgetTranslator.translate(owner, text, from, to, id)
+
     override fun speakerUpdates(owner: Any) = runtime.widgetSpeaker.updates(owner)
 
     override fun speak(

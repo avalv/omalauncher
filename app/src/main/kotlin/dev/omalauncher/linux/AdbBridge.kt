@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.util.Log
 import dev.omalauncher.App
 import dev.omalauncher.hearing.Tuning
+import dev.omalauncher.translation.Translation
 import java.io.File
 import kotlinx.coroutines.runBlocking
 
@@ -25,6 +26,7 @@ class AdbBridge : ContentProvider() {
         val caller = Binder.getCallingUid()
         if (caller != ADB_SHELL_UID) throw SecurityException("only adb may call this, not uid $caller")
         if (method == "tune") return tune(arg)
+        if (method == "translation") return translation(arg)
         if (method != "exec") throw IllegalArgumentException("unknown method $method; use exec with the command as the argument, or tune")
         val command = requireNotNull(arg) { "exec needs the command as its argument" }
         val timeout = (extras?.getString("timeout")?.toIntOrNull() ?: DEFAULT_TIMEOUT_S).coerceIn(1, MAX_TIMEOUT_S)
@@ -34,6 +36,30 @@ class AdbBridge : ContentProvider() {
             putInt("code", result.code)
             putString("out", result.out)
             putString("err", result.err)
+        }
+    }
+
+    private fun translation(arg: String?): Bundle {
+        val context = context!!.applicationContext
+        val out =
+            when {
+                arg.isNullOrBlank() -> Translation.packs.joinToString("\n") { "${it.language}: ${if (it.ready(context)) "downloaded" else if (it.files.downloading) "downloading ${it.files.done}/${it.files.size}" else "not downloaded"}${it.files.error?.let { e -> ", $e" } ?: ""}" }
+                arg.startsWith("download ") -> {
+                    val code = arg.removePrefix("download ").trim()
+                    val pack = Translation.packs.firstOrNull { it.language == code } ?: throw IllegalArgumentException("no pack $code")
+                    android.os.Handler(android.os.Looper.getMainLooper()).post { pack.files.download(context) }
+                    "downloading $code"
+                }
+                else -> {
+                    val (pair, text) = arg.split(" ", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+                    val (from, to) = pair.split(">").let { it[0] to it[1] }
+                    val r = Translation.translate(context, text, Translation.code(from), Translation.code(to))
+                    "${r.ms}ms: ${r.text}"
+                }
+            }
+        return Bundle().apply {
+            putInt("code", 0)
+            putString("out", out)
         }
     }
 

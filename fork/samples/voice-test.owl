@@ -12,18 +12,18 @@ app "voice test" {
   </svg>"""
 
   let langs = [
-    {tag: "ru-RU", name: "Русский", short: "RU"},
-    {tag: "en-US", name: "English", short: "EN"},
-    {tag: "zh-TW", name: "中文 繁體", short: "繁"},
-    {tag: "zh-CN", name: "中文 简体", short: "简"},
-    {tag: "ja-JP", name: "日本語", short: "日"},
-    {tag: "ko-KR", name: "한국어", short: "한"},
-    {tag: "vi-VN", name: "Tiếng Việt", short: "VI"},
-    {tag: "th-TH", name: "ไทย", short: "TH"},
-    {tag: "uk-UA", name: "Українська", short: "UK"},
-    {tag: "de-DE", name: "Deutsch", short: "DE"},
-    {tag: "es-ES", name: "Español", short: "ES"},
-    {tag: "fr-FR", name: "Français", short: "FR"}
+    {tag: "ru-RU", code: "ru", name: "Русский", short: "RU"},
+    {tag: "en-US", code: "en", name: "English", short: "EN"},
+    {tag: "zh-TW", code: "zh-Hant", name: "中文 繁體", short: "繁"},
+    {tag: "zh-CN", code: "zh-Hans", name: "中文 简体", short: "简"},
+    {tag: "ja-JP", code: "ja", name: "日本語", short: "日"},
+    {tag: "ko-KR", code: "ko", name: "한국어", short: "한"},
+    {tag: "vi-VN", code: "vi", name: "Tiếng Việt", short: "VI"},
+    {tag: "th-TH", code: "th", name: "ไทย", short: "TH"},
+    {tag: "uk-UA", code: "uk", name: "Українська", short: "UK"},
+    {tag: "de-DE", code: "de", name: "Deutsch", short: "DE"},
+    {tag: "es-ES", code: "es", name: "Español", short: "ES"},
+    {tag: "fr-FR", code: "fr", name: "Français", short: "FR"}
   ]
   let engines = [
     {id: "auto", name: "Best for each language"},
@@ -38,6 +38,10 @@ app "voice test" {
   source said = android.speech
   source talk = android.speak
   source tr = agent("claude", {model: "haiku", system: job})
+  source ol = android.translate
+  state offline = false persist
+  state ask = null
+  state asks = 0
   state one = 0 persist
   state two = 2 persist
   state rates = [1.3, 1.15] persist
@@ -62,8 +66,10 @@ app "voice test" {
 
   let a = langs[one]
   let b = langs[two]
+  let canOffline = len(ol.languages) > 0 && indexOf(ol.languages, a.code) >= 0 && indexOf(ol.languages, b.code) >= 0
+  let useOffline = offline && canOffline
   let times = [heardMs, tr.firstMs, tr.ms, talk.startMs, talk.ms].map(ms => ms == null ? "–" : fixed(ms / 1000, 1))
-  let mode = said.error != null ? "error" : said.listening ? "listening" : talk.speaking ? "speaking" : tr.busy ? "translating" : "idle"
+  let mode = said.error != null ? "error" : said.listening ? "listening" : talk.speaking ? "speaking" : tr.busy || ol.busy ? "translating" : "idle"
   let head = len(queue) > 0 ? first(queue) : null
   let edited = editing == null ? null : find(entries, e => e.id == editing)
   let listenWith = {languages: [a.tag, b.tag], engine: engine, pause: pause, speakers: speakers && said.models.voices}
@@ -85,7 +91,22 @@ app "voice test" {
         nextId = nextId + 1
       }
       queue = flatten([queue, [{id: id, to: to, rate: mine ? rates[1] : rates[0]}]])
-      send(tr, "<say from=\"${from}\" to=\"${to}\">${p.text}</say>")
+      asks = asks + 1
+      ask = {id: id, from: from, to: to, text: p.text, n: asks}
+    }
+  }
+  on ask {
+    if value != null {
+      if useOffline { translate(value.text, {from: value.from, to: value.to, id: value.id}) } else { send(tr, "<say from=\"${value.from}\" to=\"${value.to}\">${value.text}</say>") }
+    }
+  }
+  on ol.last {
+    if value != null {
+      let done = value
+      let q = find(queue, x => x.id == done.id)
+      entries = entries.map(e => e.id == done.id ? merge(e, {tr: done.text, first: done.ms, all: done.ms}) : e)
+      queue = queue.filter(x => x.id != done.id)
+      if voice && q != null { speak(done.text, {language: q.to, rate: q.rate}); playing = done.id }
     }
   }
   on tr.sentences {
@@ -148,7 +169,7 @@ app "voice test" {
       }
       for e, i in entries.reverse() key e.id {
         let older = i + 1 < len(entries) ? entries[len(entries) - i - 2] : null
-        let translated = e.tr ?? (head != null && head.id == e.id && tr.busy ? tr.text + " …" : "…")
+        let translated = e.tr ?? (!useOffline && head != null && head.id == e.id && tr.busy ? tr.text + " …" : "…")
         let theirs = reader == 0 ? !e.mine : e.mine
         let top = reader < 0 || theirs ? translated : e.text
         let under = reader < 0 || theirs ? e.text : translated
@@ -209,7 +230,8 @@ app "voice test" {
             let to = edited.mine ? b.tag : a.tag
             entries = entries.map(e => e.id == edited.id ? merge(e, {text: value, tr: null}) : e)
             queue = flatten([queue, [{id: edited.id, to: to, rate: edited.mine ? rates[1] : rates[0]}]])
-            send(tr, "<say from=\"${edited.mine ? a.tag : b.tag}\" to=\"${to}\">${value}</say>")
+            asks = asks + 1
+            ask = {id: edited.id, from: edited.mine ? a.tag : b.tag, to: to, text: value, n: asks}
             editing = null
           }
         }
@@ -225,7 +247,8 @@ app "voice test" {
               let to = edited.mine ? b.tag : a.tag
               entries = entries.map(e => e.id == edited.id ? merge(e, {text: draft, tr: null}) : e)
               queue = flatten([queue, [{id: edited.id, to: to, rate: edited.mine ? rates[1] : rates[0]}]])
-              send(tr, "<say from=\"${edited.mine ? a.tag : b.tag}\" to=\"${to}\">${draft}</say>")
+              asks = asks + 1
+              ask = {id: edited.id, from: edited.mine ? a.tag : b.tag, to: to, text: draft, n: asks}
               editing = null
             }
           }
@@ -262,7 +285,8 @@ app "voice test" {
         if trim(value) != "" {
           entries = flatten([entries, [{id: nextId, text: trim(value), mine: true, ms: null, speaker: null, tr: null, first: null, all: null}]])
           queue = flatten([queue, [{id: nextId, to: b.tag, rate: rates[1]}]])
-          send(tr, "<say from=\"${a.tag}\" to=\"${b.tag}\">${trim(value)}</say>")
+          asks = asks + 1
+          ask = {id: nextId, from: a.tag, to: b.tag, text: trim(value), n: asks}
           nextId = nextId + 1
         }
       }
@@ -323,6 +347,15 @@ app "voice test" {
           onTap: { if said.models.voices { let on = !speakers; speakers = on; if said.listening { speech("start", {languages: [a.tag, b.tag], engine: engine, pause: pause, speakers: on}) } } }
         }
         Text { text: "⏱ timings"; fontSize: 12; padding: [10, 6]; radius: 10; background: timings ? alpha(accent, 0.3) : alpha(muted, 0.14); onTap: timings = !timings }
+      }
+      Text { text: "Translation"; fontSize: 11; color: muted }
+      Row {
+        gap: 6
+        Text { text: "✨ AI"; fontSize: 12; padding: [10, 6]; radius: 10; background: !useOffline ? alpha(accent, 0.3) : alpha(muted, 0.14); onTap: offline = false }
+        Text { text: "📴 offline"; fontSize: 12; padding: [10, 6]; radius: 10; opacity: canOffline ? 1 : 0.4; background: useOffline ? alpha(accent, 0.3) : alpha(muted, 0.14); onTap: { if canOffline { offline = true } } }
+      }
+      if !canOffline {
+        Text { text: "offline needs both languages' packs in Settings → offline translation"; fontSize: 10; color: muted }
       }
       Text { text: "Recognition"; fontSize: 11; color: muted }
       Flow {
@@ -392,8 +425,8 @@ app "voice test" {
   }
 
   component Problem() {
-    if said.error != null || tr.error != null || talk.error != null {
-      Text { text: said.error ?? tr.error ?? talk.error; color: red; fontSize: 13; align: center; maxLines: 3 }
+    if said.error != null || (useOffline ? ol.error : tr.error) != null || talk.error != null {
+      Text { text: said.error ?? (useOffline ? ol.error : tr.error) ?? talk.error; color: red; fontSize: 13; align: center; maxLines: 3 }
     }
   }
 
