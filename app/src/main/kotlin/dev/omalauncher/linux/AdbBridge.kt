@@ -14,7 +14,7 @@ import java.io.File
 import kotlinx.coroutines.runBlocking
 
 class AdbBridge : ContentProvider() {
-    private val runtime by lazy { (context!!.applicationContext as App).runtime }
+    private val runtime by lazy { runBlocking(kotlinx.coroutines.Dispatchers.Main) { (context!!.applicationContext as App).runtime } }
 
     private val shell by lazy { GuestShell(runtime.proot) }
 

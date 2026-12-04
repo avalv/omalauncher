@@ -19,6 +19,11 @@ widget "translator" {
     {tag: "es-ES", script: "[a-zA-Z]", code: "es", name: "Español", short: "ES"},
     {tag: "fr-FR", script: "[a-zA-Z]", code: "fr", name: "Français", short: "FR"}
   ]
+  let models = [
+    {id: "opus", name: "Opus", about: "fastest and most accurate here: fixes misheard words, keeps slang"},
+    {id: "sonnet", name: "Sonnet", about: "about half of Opus's share of your subscription, slower to answer"},
+    {id: "haiku", name: "Haiku", about: "uses the least of your subscription; sometimes misses misheard words"}
+  ]
   let engines = [
     {id: "auto", name: "Best for each language"},
     {id: "parakeet", name: "Parakeet"},
@@ -31,9 +36,10 @@ widget "translator" {
 
   source said = android.speech
   source talk = android.speak
-  source tr = agent("claude", {model: "opus", effort: "low", system: job})
+  source tr = agent("claude", {model: aiModel, effort: "low", system: job})
   source ol = android.translate
   state aiOnly = false persist
+  state aiModel = "opus" persist
   state one = 0 persist
   state two = 2 persist
   state rates = [1.3, 1.15] persist
@@ -422,11 +428,33 @@ widget "translator" {
     }
   }
 
+  component Section(title) {
+    Text { text: title; fontSize: 12; bold: true; color: accent; padding: [0, 6, 0, 0] }
+  }
+
   component Settings() {
     Column {
       gap: 8
       padding: [14, 12]
-      width: 320
+      width: 330
+      height: 520
+      scroll: true
+      Section { title: "Translation" }
+      Row {
+        gap: 6
+        Text { text: "✨ auto"; fontSize: 12; padding: [10, 6]; radius: 10; background: !aiOnly ? alpha(accent, 0.3) : alpha(muted, 0.14); onTap: aiOnly = false }
+        Text { text: "AI only"; fontSize: 12; padding: [10, 6]; radius: 10; background: aiOnly ? alpha(accent, 0.3) : alpha(muted, 0.14); onTap: aiOnly = true }
+      }
+      Text { text: !aiOnly ? (useOffline ? "on the phone now: instant, no internet" : "AI until both languages are on the phone") : "always AI, over the internet"; fontSize: 10; color: muted }
+      Text { text: "AI model"; fontSize: 11; color: muted }
+      Row {
+        gap: 6
+        for m in models {
+          Text { text: m.name; fontSize: 12; padding: [10, 6]; radius: 10; background: aiModel == m.id ? alpha(accent, 0.3) : alpha(muted, 0.14); onTap: aiModel = m.id }
+        }
+      }
+      Text { text: find(models, m => m.id == aiModel).about; fontSize: 10; color: muted }
+      Section { title: "Voice" }
       Text { text: "Reading speed"; fontSize: 11; color: muted }
       for side in [0, 1] {
         Row {
@@ -437,6 +465,7 @@ widget "translator" {
           Text { text: "${fixed(rates[side], 2)}×"; font: mono; width: 52; align: end }
         }
       }
+      Section { title: "Listening" }
       Text { text: "Phrase ends after a pause of"; fontSize: 11; color: muted }
       Row {
         align: center
@@ -457,13 +486,6 @@ widget "translator" {
         }
         Text { text: "⏱ timings"; fontSize: 12; padding: [10, 6]; radius: 10; background: timings ? alpha(accent, 0.3) : alpha(muted, 0.14); onTap: timings = !timings }
       }
-      Text { text: "Translation"; fontSize: 11; color: muted }
-      Row {
-        gap: 6
-        Text { text: "✨ auto"; fontSize: 12; padding: [10, 6]; radius: 10; background: !aiOnly ? alpha(accent, 0.3) : alpha(muted, 0.14); onTap: aiOnly = false }
-        Text { text: "AI only"; fontSize: 12; padding: [10, 6]; radius: 10; background: aiOnly ? alpha(accent, 0.3) : alpha(muted, 0.14); onTap: aiOnly = true }
-      }
-      Text { text: !aiOnly ? (useOffline ? "on the phone now: instant, no internet" : "AI until both languages are on the phone") : "always AI, over the internet"; fontSize: 10; color: muted }
       Text { text: "Recognition"; fontSize: 11; color: muted }
       Flow {
         gap: 6
