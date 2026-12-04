@@ -126,7 +126,7 @@ app "voice test" {
           scroll: true
           height: 420
           for x, i in langs {
-            Text { text: x.name; padding: [16, 10]; color: i == (side == 0 ? one : two) ? accent : foreground; onTap: { if said.listening { speech("stop") }; if side == 0 { one = i } else { two = i }; picking = "" } }
+            Text { text: x.name; padding: [16, 10]; color: i == (side == 0 ? one : two) ? accent : foreground; onTap: { if side == 0 { one = i } else { two = i }; picking = ""; if said.listening { speech("start", {languages: side == 0 ? [x.tag, b.tag] : [a.tag, x.tag], engine: engine, pause: pause, speakers: speakers && said.models.voices}) } } }
           }
         }
       }
@@ -312,7 +312,7 @@ app "voice test" {
         opacity: said.models.voices ? 1 : 0.45
         Row {
           align: center
-          onTap: { if said.models.voices { if said.listening { speech("stop") }; speakers = !speakers } }
+          onTap: { if said.models.voices { let on = !speakers; speakers = on; if said.listening { speech("start", {languages: [a.tag, b.tag], engine: engine, pause: pause, speakers: on}) } } }
           Text { text: "Who's speaking (A, B, C…)"; weight: 1 }
           Text { text: speakers && said.models.voices ? "on" : "off"; color: speakers && said.models.voices ? accent : muted; font: mono }
         }
@@ -337,7 +337,7 @@ app "voice test" {
             opacity: there ? 1 : 0.45
             Row {
               align: center
-              onTap: { if there { if said.listening { speech("stop") }; engine = e.id } }
+              onTap: { if there { engine = e.id; if said.listening { speech("start", {languages: [a.tag, b.tag], engine: e.id, pause: pause, speakers: speakers && said.models.voices}) } } }
               Text { text: engine == e.id ? "●" : "○"; color: engine == e.id ? accent : muted; width: 22 }
               Text { text: e.name; weight: 1 }
               if !there {
@@ -434,7 +434,7 @@ app "voice test" {
         align: center
         gap: 6
         Chip { side: 0 }
-        Text { text: "⇄"; fontSize: 20; padding: [6, 8]; color: muted; onTap: { if said.listening { speech("stop") }; let t = one; one = two; two = t; rates = [rates[1], rates[0]] } }
+        Text { text: "⇄"; fontSize: 20; padding: [6, 8]; color: muted; onTap: { let pair = [b.tag, a.tag]; let t = one; one = two; two = t; rates = [rates[1], rates[0]]; if said.listening { speech("start", {languages: pair, engine: engine, pause: pause, speakers: speakers && said.models.voices}) } } }
         Chip { side: 1 }
       }
       if len(entries) == 0 && !said.listening {
