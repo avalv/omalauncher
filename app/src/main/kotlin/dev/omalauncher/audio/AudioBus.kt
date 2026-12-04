@@ -10,6 +10,7 @@ import android.media.MediaRecorder
 import android.media.audiofx.AcousticEchoCanceler
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.MainThread
 import androidx.annotation.WorkerThread
@@ -27,6 +28,7 @@ class AudioBus(
         val listener: Listener,
         val failed: (String) -> Unit,
         val talk: Boolean,
+        val speech: Boolean,
     )
 
     private val main = Handler(Looper.getMainLooper())
@@ -37,7 +39,7 @@ class AudioBus(
 
     private var last: Thread? = null
 
-    val talking: Boolean get() = entries.any { it.talk }
+    val hearingSpeech: Boolean get() = entries.any { it.speech }
 
     @Volatile
     var echoCancelled = false
@@ -49,9 +51,10 @@ class AudioBus(
     fun listen(
         listener: Listener,
         talk: Boolean = false,
+        speech: Boolean = false,
         failed: (String) -> Unit,
     ): AutoCloseable {
-        val entry = Entry(listener, failed, talk)
+        val entry = Entry(listener, failed, talk, speech)
         entries += entry
         reopen()
         keep()
@@ -71,7 +74,8 @@ class AudioBus(
         val current = reader
         if (entries.isNotEmpty() && current?.talk == talk) return
         current?.running = false
-        reader = if (entries.isEmpty()) null else Reader(last, talk).also { last = it }.also { it.start() }
+        val asked = SystemClock.elapsedRealtime()
+        reader = if (entries.isEmpty()) null else Reader(last, talk, asked).also { last = it }.also { it.start() }
     }
 
     private var kept = false
@@ -102,6 +106,7 @@ class AudioBus(
     private inner class Reader(
         private val previous: Thread?,
         val talk: Boolean,
+        private val asked: Long,
     ) : Thread("audio-bus") {
         @Volatile var running = true
 
@@ -126,7 +131,8 @@ class AudioBus(
                 record.startRecording()
                 check(record.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "the microphone is busy" }
                 echoCancelled = echo?.enabled == true
-                Log.i(TAG, if (talk) "open for talking, echo canceller ${if (echo?.enabled == true) "on" else "missing"}" else "open")
+                val took = SystemClock.elapsedRealtime() - asked
+                Log.i(TAG, (if (talk) "open for talking, echo canceller ${if (echo?.enabled == true) "on" else "missing"}" else "open for listening") + " in ${took}ms")
                 while (running) {
                     val frame = FloatArray(FRAME)
                     val n = record.read(frame, 0, FRAME, AudioRecord.READ_BLOCKING)

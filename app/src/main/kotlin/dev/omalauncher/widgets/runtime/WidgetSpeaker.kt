@@ -66,7 +66,7 @@ class WidgetSpeaker(
         if (wasSpeaking && !speaking) {
             quietAt = now
             if (startedAt > askedAt) spokeMs = now - startedAt
-            stopWatching()
+            main.postDelayed(stopWatching, ECHO_MS)
         }
         wasSpeaking = speaking
     }
@@ -101,14 +101,19 @@ class WidgetSpeaker(
         if (speaker.speaking) watch()
     }
 
+    @Volatile private var echoCancelled = false
+
     private fun watch() {
-        if (watching != null || !bus.talking) return
+        main.removeCallbacks(stopWatching)
+        if (watching != null || !bus.hearingSpeech) return
+        echoCancelled = false
         val voice = BargeIn(LocalModel.ALL.firstOrNull { it.ready(context) }?.vad(context))
         Log.i(TAG, "listening for a voice over the phone${if (voice.listensForSpeech) " with Silero" else ", by loudness alone"}")
         var loudest = -100.0
         var frames = 0
         val mic =
             bus.listen({ frame ->
+                if (bus.echoCancelled) echoCancelled = true
                 val spoke = voice.add(frame)
                 loudest = maxOf(loudest, voice.level)
                 if (++frames % LOG_FRAMES == 0) {
@@ -124,10 +129,11 @@ class WidgetSpeaker(
             }
     }
 
-    private fun stopWatching() {
-        watching?.close()
-        watching = null
-    }
+    private val stopWatching =
+        Runnable {
+            watching?.close()
+            watching = null
+        }
 
     private fun interrupt() {
         if (!speaker.speaking) return
@@ -136,7 +142,7 @@ class WidgetSpeaker(
         speaker.stop()
     }
 
-    fun spokeSince(since: Long) = !bus.echoCancelled && !interrupted && since >= askedAt && (speaker.speaking || since <= quietAt + ECHO_MS)
+    fun spokeSince(since: Long) = !echoCancelled && !interrupted && since >= askedAt && (speaker.speaking || since <= quietAt + ECHO_MS)
 
     fun stop(owner: Any) {
         if (this.owner !== owner) return

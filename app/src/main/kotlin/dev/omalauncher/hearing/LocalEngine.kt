@@ -61,7 +61,7 @@ private class LocalListening(
 
     fun start() {
         mic =
-            bus.listen({ frame -> frames.offer(Frame(SystemClock.elapsedRealtime(), frame)) }, talk = true) { error ->
+            bus.listen({ frame -> frames.offer(Frame(SystemClock.elapsedRealtime(), frame)) }, speech = true) { error ->
                 micError = error
                 stopping = true
             }
@@ -140,6 +140,7 @@ private class LocalListening(
             var lastPartial = 0L
             var partialEvery = PARTIAL_MS
             var lastText = ""
+            var background = Float.NaN
             while (!cancelled) {
                 val frame = frames.poll(POLL_MS, TimeUnit.MILLISECONDS)
                 if (frame == null) {
@@ -158,7 +159,11 @@ private class LocalListening(
                         lastPartial = 0
                     }
                     lastVoice = frame.at
-                } else if (!speaking && length > KEEP) {
+                } else if (!speaking) {
+                    val level = decibels(samples)
+                    background = if (background.isNaN()) level else background + (level - background) * BACKGROUND_PULL
+                }
+                if (!speaking && length > KEEP) {
                     System.arraycopy(phrase, length - KEEP, phrase, 0, KEEP)
                     length = KEEP
                 }
@@ -173,7 +178,7 @@ private class LocalListening(
                 }
                 if (!vad.empty()) {
                     while (!vad.empty()) vad.pop()
-                    say(router, phrase.copyOf(length), startedAt, lastVoice, lastText)
+                    say(router, phrase.copyOf(length), startedAt, lastVoice, lastText, background)
                     length = 0
                     speaking = false
                     lastText = ""
@@ -181,7 +186,7 @@ private class LocalListening(
                 }
             }
             if (cancelled || !speaking) return
-            say(router, phrase.copyOf(length), startedAt, lastVoice, lastText)
+            say(router, phrase.copyOf(length), startedAt, lastVoice, lastText, background)
         } finally {
             vad.release()
         }
@@ -194,7 +199,9 @@ private class LocalListening(
         startedAt: Long,
         lastVoice: Long,
         lastText: String,
+        background: Float,
     ) {
+        Log.i(TAG, "loudness: speech %.0f dB, background %.0f dB".format(decibels(samples), background))
         router.route(samples)
         val (result, _) = decode(router.model, router.recognizer, samples)
         val text = result.text.ifBlank { lastText }.trim()
@@ -233,12 +240,20 @@ private class LocalListening(
         }
     }
 
+    private fun decibels(samples: FloatArray): Float {
+        var sum = 0.0
+        for (x in samples) sum += x * x
+        return (10 * kotlin.math.log10(sum / samples.size.coerceAtLeast(1) + 1e-10)).toFloat()
+    }
+
     companion object {
         private const val TAG = "hearing"
 
-        private const val LONG_SPEECH = AudioBus.RATE
+        private const val LONG_SPEECH = AudioBus.RATE * 2
 
         private const val MIN_SPEECH_S = 0.3f
+
+        private const val BACKGROUND_PULL = 0.05f
 
         private const val PARTIAL_MS = 300L
 
