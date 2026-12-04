@@ -60,7 +60,8 @@ object Translation {
         val handles = ArrayList<Pair<Direction, Long>>()
         try {
             for ((pack, d) in route) handles += d to d.acquire(pack.files.dir(context))
-            val out = String(Native.translate(handles[0].second, handles.getOrNull(1)?.second ?: 0L, text.toByteArray()), Charsets.UTF_8)
+            val raw = String(Native.translate(handles[0].second, handles.getOrNull(1)?.second ?: 0L, text.toByteArray()), Charsets.UTF_8)
+            val out = if (to.startsWith("zh")) chinesePunctuation(raw) else raw
             val ms = SystemClock.elapsedRealtime() - t
             Log.i(TAG, "$from → $to in ${ms}ms${if (route.size > 1) " through English" else ""}, ${text.length} → ${out.length} chars")
             return Result(out, ms)
@@ -68,6 +69,12 @@ object Translation {
             handles.forEach { it.first.release() }
         }
     }
+
+    private val halfWidth = Regex("(?<=[\\p{IsHan}])[,?!:;]")
+
+    private val fullWidth = mapOf(',' to '，', '?' to '？', '!' to '！', ':' to '：', ';' to '；')
+
+    fun chinesePunctuation(text: String) = halfWidth.replace(text) { fullWidth.getValue(it.value[0]).toString() }
 
     @WorkerThread
     fun warm(

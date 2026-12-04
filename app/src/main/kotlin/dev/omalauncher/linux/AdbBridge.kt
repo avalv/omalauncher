@@ -27,7 +27,8 @@ class AdbBridge : ContentProvider() {
         if (caller != ADB_SHELL_UID) throw SecurityException("only adb may call this, not uid $caller")
         if (method == "tune") return tune(arg)
         if (method == "translation") return translation(arg)
-        if (method != "exec") throw IllegalArgumentException("unknown method $method; use exec with the command as the argument, or tune")
+        if (method == "log") return log(arg)
+        if (method != "exec") throw IllegalArgumentException("unknown method $method; use exec with the command as the argument, tune, translation or log")
         val command = requireNotNull(arg) { "exec needs the command as its argument" }
         val timeout = (extras?.getString("timeout")?.toIntOrNull() ?: DEFAULT_TIMEOUT_S).coerceIn(1, MAX_TIMEOUT_S)
         Log.i(TAG, "exec from adb, up to ${timeout}s")
@@ -69,6 +70,18 @@ class AdbBridge : ContentProvider() {
         }
     }
 
+    private fun log(arg: String?): Bundle {
+        val out =
+            when {
+                arg == "clear" -> DebugLog.clear(context!!.applicationContext)
+                else -> DebugLog.tail(arg?.trim()?.toIntOrNull() ?: DEFAULT_LOG_LINES)
+            }
+        return Bundle().apply {
+            putInt("code", 0)
+            putString("out", out)
+        }
+    }
+
     private fun tune(arg: String?): Bundle {
         val out =
             when {
@@ -78,6 +91,7 @@ class AdbBridge : ContentProvider() {
                 else -> Tuning.set(arg.trim(), null)
             }
         Log.i(TAG, "tune ${arg ?: ""}")
+        DebugLog.sync(context!!.applicationContext)
         return Bundle().apply {
             putInt("code", 0)
             putString("out", out)
@@ -86,6 +100,7 @@ class AdbBridge : ContentProvider() {
 
     override fun onCreate(): Boolean {
         Tuning.load(File(context!!.filesDir, "hearing-tuning.properties"))
+        DebugLog.sync(context!!.applicationContext)
         return true
     }
 
@@ -123,6 +138,8 @@ class AdbBridge : ContentProvider() {
         private const val DEFAULT_TIMEOUT_S = 60
 
         private const val MAX_TIMEOUT_S = 600
+
+        private const val DEFAULT_LOG_LINES = 400
 
         private const val TAG = "AdbBridge"
     }

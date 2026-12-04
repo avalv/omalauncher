@@ -23,4 +23,8 @@ class TranslationTest {
         }
         assertEquals(Translation.packs.size, Translation.packs.map { it.language }.distinct().size)
     }
+
+    @Test fun chineseGetsChinesePunctuation() {
+        assertEquals("呃，不。當手機關閉時會成功嗎？共1,000個", Translation.chinesePunctuation("呃,不。當手機關閉時會成功嗎?共1,000個"))
+    }
 }

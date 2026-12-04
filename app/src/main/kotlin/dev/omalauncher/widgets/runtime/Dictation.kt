@@ -136,6 +136,7 @@ class Dictation(
         private fun said() = phrases.joinToString(" ") { it.text }
 
         override fun partial(text: String) {
+            if (text != partial) dev.omalauncher.linux.DebugLog.words(TAG) { "partial: $text" }
             partial = text
             this.text = listOf(said(), text).filter { it.isNotBlank() }.joinToString(" ")
         }
@@ -143,6 +144,7 @@ class Dictation(
         override fun phrase(phrase: Phrase) {
             val echo = deaf(phrase.startedAt)
             Log.i(TAG, "phrase ${if (echo) "dropped as the phone's own echo" else "kept"}: $engine, ${phrase.language ?: "?"}, voice ${phrase.speaker ?: "?"}, ${phrase.text.length} chars, ${phrase.ms}ms after its last word")
+            dev.omalauncher.linux.DebugLog.words(TAG) { "heard: ${phrase.text}" }
             if (!echo) phrases = phrases + phrase
             partial = ""
             text = said()

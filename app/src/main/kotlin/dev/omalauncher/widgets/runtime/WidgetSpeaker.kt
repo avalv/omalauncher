@@ -108,6 +108,7 @@ class WidgetSpeaker(
             wordsAtAsk = speaker.words + phone.words
         }
         interrupted = false
+        dev.omalauncher.linux.DebugLog.words(TAG) { "says in ${language ?: "the phone's language"} at ${rate ?: 1f}×${if (throughPhone && phone.headphones) " from the phone, headphones on" else ""}: $text" }
         if (throughPhone && phone.headphones) {
             phone.speak(text, language, rate ?: 1f)
         } else {

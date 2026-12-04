@@ -93,6 +93,7 @@ class WidgetTranslator(
                 result
                     .onSuccess {
                         s.error = null
+                        dev.omalauncher.linux.DebugLog.words(TAG) { "$from → $to in ${it.ms}ms, id $id: $text ⇒ ${it.text}" }
                         s.last = Obj(mapOf("id" to id, "text" to Str(it.text), "source" to Str(text), "from" to Str(fromTag), "to" to Str(toTag), "ms" to Num(it.ms.toDouble()), "error" to Null))
                     }.onFailure {
                         Log.w(TAG, "translating failed", it)
@@ -103,6 +104,7 @@ class WidgetTranslator(
                                 else -> it.message ?: it.toString()
                             }
                         s.error = why
+                        dev.omalauncher.linux.DebugLog.words(TAG) { "$from → $to failed, id $id: $text: $why" }
                         s.last = Obj(mapOf("id" to id, "text" to Null, "source" to Str(text), "from" to Str(fromTag), "to" to Str(toTag), "ms" to Null, "error" to Str(why)))
                     }
             }

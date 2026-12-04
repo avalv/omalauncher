@@ -69,6 +69,8 @@ object Tuning {
 
     val BARGE_LOG = knob("barge.log", 0f, "1: log every 32 ms frame the phone hears while it speaks")
 
+    val LOG_ALL = knob("log.all", 1f, "1: log what is heard, translated, asked and said, and keep the log in files for adb (log method); 0: neither")
+
     val BARGE_HOLD_FRAMES = knob("barge.hold_frames", 12f, "32 ms frames of voice before the phone stops")
 
     @Synchronized

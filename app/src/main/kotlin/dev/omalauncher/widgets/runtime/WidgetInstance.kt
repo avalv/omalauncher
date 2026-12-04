@@ -1194,6 +1194,7 @@ class WidgetInstance(
                                 busy = false
                                 error = ev.error
                                 show()
+                                dev.omalauncher.linux.DebugLog.words("widgets") { "${program.name} ← $agent: $reply" }
                                 if (ev.error == null) for ((i, t) in each) fire(i, t, listOf(Str(reply.toString()), Null))
                                 answered.trySend(Unit)
                             }
@@ -1221,6 +1222,7 @@ class WidgetInstance(
         if ((program.globals[slot] as? Global.Source)?.kind == "agent") {
             if (message == Null) return resets[slot]?.invoke() ?: Unit
             android.util.Log.i("widgets", "${program.name}: sends ${message.toString().length} chars to ${program.globals[slot].name}${if (senders[slot] == null) ", which isn't ready" else ""}")
+            dev.omalauncher.linux.DebugLog.words("widgets") { "${program.name} → ${program.globals[slot].name}: $message" }
             val send = senders[slot] ?: return report("send: ${program.globals[slot].name} isn't ready")
             if (!send(message.toString())) report("send: ${program.globals[slot].name} has stopped")
             return
