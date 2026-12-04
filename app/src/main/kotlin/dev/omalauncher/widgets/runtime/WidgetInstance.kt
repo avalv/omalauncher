@@ -1115,6 +1115,7 @@ class WidgetInstance(
         val input = Channel<String>(Channel.UNLIMITED)
         val pending = Channel<String>(Channel.UNLIMITED)
         val answered = Channel<Unit>(Channel.CONFLATED)
+        senders[slot] = { pending.trySend(it).isSuccess }
         val link = AgentChat.link(agent, model, system) { input.trySend(it) }
         val lines =
             try {
@@ -1122,12 +1123,15 @@ class WidgetInstance(
             } catch (e: IllegalArgumentException) {
                 error = e.message
                 show()
-                return awaitCancellation()
+                try {
+                    awaitCancellation()
+                } finally {
+                    senders.remove(slot)
+                }
             }
         coroutineScope {
             ready = LinkEvent.Ready in link.open(null)
             show()
-            senders[slot] = { pending.trySend(it).isSuccess }
             val turns =
                 launch {
                     val recent = ArrayDeque<Long>()

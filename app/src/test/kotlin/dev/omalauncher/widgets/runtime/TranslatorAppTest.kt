@@ -102,4 +102,28 @@ class TranslatorAppTest {
             assertEquals(emptyList<String>(), translations())
             assertTrue(synchronized(log) { log.toList() }.toString(), synchronized(log) { log.any { it.startsWith("converse") } })
         }
+
+    private fun entry(w: WidgetInstance) = (w.read(w.program.globals.indexOfFirst { it.name == "entries" }) as Lst).items[0] as Obj
+
+    @Test fun whenTheOfflineModelFailsTheAiTranslatesIt() =
+        run(listOf("en", "ru", "zh-Hant")) { _ ->
+            said.value = speech(listOf("Привет"))
+            delay(500)
+            tl.value = Obj((tl.value as Obj).fields + ("last" to Obj(mapOf("id" to Num(0.0), "text" to Null, "source" to Str("Привет"), "from" to Str("ru-RU"), "to" to Str("zh-TW"), "ms" to Null, "error" to Str("no pack")))))
+            delay(500)
+            assertTrue(synchronized(log) { log.toList() }.toString(), synchronized(log) { log.any { it.startsWith("converse") } })
+        }
+
+    @Test fun theFallbackWaitsInLineForTheAi() =
+        run(listOf("en", "ru", "zh-Hant")) { w ->
+            said.value = speech(listOf("Привет"))
+            delay(500)
+            tl.value = Obj((tl.value as Obj).fields + ("last" to Obj(mapOf("id" to Num(0.0), "text" to Null, "source" to Str("Привет"), "from" to Str("ru-RU"), "to" to Str("zh-TW"), "ms" to Null, "error" to Str("no pack")))))
+            delay(300)
+            val queue = w.read(w.program.globals.indexOfFirst { it.name == "queue" }) as Lst
+            assertEquals(1, queue.items.size)
+            assertEquals(bool(true), (queue.items[0] as Obj).fields["ai"])
+            assertEquals(Null, entry(w).fields["tr"])
+        }
 }
+

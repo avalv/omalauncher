@@ -93,15 +93,17 @@ class WidgetTranslator(
                 result
                     .onSuccess {
                         s.error = null
-                        s.last = Obj(mapOf("id" to id, "text" to Str(it.text), "source" to Str(text), "from" to Str(fromTag), "to" to Str(toTag), "ms" to Num(it.ms.toDouble())))
+                        s.last = Obj(mapOf("id" to id, "text" to Str(it.text), "source" to Str(text), "from" to Str(fromTag), "to" to Str(toTag), "ms" to Num(it.ms.toDouble()), "error" to Null))
                     }.onFailure {
                         Log.w(TAG, "translating failed", it)
-                        s.error =
+                        val why =
                             when {
                                 it is Translation.MissingModel -> context.getString(R.string.translation_no_model, name(fromTag), name(toTag))
                                 !Translation.available -> context.getString(R.string.translation_unavailable)
                                 else -> it.message ?: it.toString()
                             }
+                        s.error = why
+                        s.last = Obj(mapOf("id" to id, "text" to Null, "source" to Str(text), "from" to Str(fromTag), "to" to Str(toTag), "ms" to Null, "error" to Str(why)))
                     }
             }
         }
