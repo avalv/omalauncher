@@ -290,6 +290,8 @@ class WidgetServices(
 
     override fun listened(owner: Any) = runtime.dictation.listened(owner)
 
+    override fun listening(owner: Any) = runtime.dictation.listening(owner)
+
     override fun warm(
         owner: Any,
         key: String,

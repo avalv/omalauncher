@@ -161,6 +161,8 @@ interface Services {
 
     fun listened(owner: Any): LongRange? = null
 
+    fun listening(owner: Any): Boolean = false
+
     fun warm(
         owner: Any,
         key: String,
@@ -569,6 +571,8 @@ class WidgetInstance(
     fun touched() {
         if (hears && !foreground()) services.warm(this, program.name, hold = false)
     }
+
+    val listening get() = services.listening(this)
 
     private fun hearing(): Boolean {
         val span = services.listened(this) ?: return false
