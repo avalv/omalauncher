@@ -282,74 +282,57 @@ app "voice test" {
 
   component Settings() {
     Column {
-      gap: 12
-      padding: [18, 14]
-      width: 300
-      Text { text: "Reading speed"; bold: true; fontSize: 15 }
+      gap: 8
+      padding: [14, 12]
+      width: 320
+      Text { text: "Reading speed"; fontSize: 11; color: muted }
       for side in [0, 1] {
-        Column {
-          gap: 2
-          Row {
-            align: center
-            Text { text: side == 0 ? a.name : b.name; weight: 1 }
-            Text { text: "${fixed(rates[side], 2)}×"; font: mono; bold: true; color: side == 0 ? accent : green; fontSize: 17 }
-          }
-          Slider { value: rates[side]; min: 0.5; max: 2.5; step: 0.05; live: true; color: side == 0 ? accent : green; onChange: rates = side == 0 ? [value, rates[1]] : [rates[0], value] }
-        }
-      }
-      Column {
-        gap: 2
         Row {
           align: center
-          Text { text: "End of a phrase after"; weight: 1 }
-          Text { text: "${fixed(pause / 1000, 2)} s"; font: mono; bold: true; color: accent; fontSize: 17 }
-        }
-        Slider { value: pause; min: 200; max: 2000; step: 50; live: true; onChange: pause = value }
-        Text { text: "longer: fewer cut sentences · shorter: faster answers · applies when listening starts"; fontSize: 10; color: muted }
-      }
-      Column {
-        gap: 1
-        opacity: said.models.voices ? 1 : 0.45
-        Row {
-          align: center
-          onTap: { if said.models.voices { let on = !speakers; speakers = on; if said.listening { speech("start", {languages: [a.tag, b.tag], engine: engine, pause: pause, speakers: on}) } } }
-          Text { text: "Who's speaking (A, B, C…)"; weight: 1 }
-          Text { text: speakers && said.models.voices ? "on" : "off"; color: speakers && said.models.voices ? accent : muted; font: mono }
-        }
-        if !said.models.voices {
-          Text { text: "needs CAM++ voice prints · Settings → speech recognition"; fontSize: 10; color: muted }
+          gap: 8
+          Text { text: side == 0 ? a.short : b.short; width: 28; bold: true; color: side == 0 ? accent : green }
+          Slider { weight: 1; value: rates[side]; min: 0.5; max: 2.5; step: 0.05; live: true; color: side == 0 ? accent : green; onChange: rates = side == 0 ? [value, rates[1]] : [rates[0], value] }
+          Text { text: "${fixed(rates[side], 2)}×"; font: mono; width: 52; align: end }
         }
       }
+      Text { text: "Phrase ends after a pause of"; fontSize: 11; color: muted }
       Row {
         align: center
-        onTap: timings = !timings
-        Text { text: "Show timings"; weight: 1 }
-        Text { text: timings ? "on" : "off"; color: timings ? accent : muted; font: mono }
+        gap: 8
+        Slider { weight: 1; value: pause; min: 200; max: 2000; step: 50; live: true; onChange: pause = value }
+        Text { text: "${fixed(pause / 1000, 2)} s"; font: mono; width: 60; align: end }
       }
-      Text { text: "Recognition"; bold: true; fontSize: 15 }
-      Column {
-        gap: 0
+      Row {
+        gap: 6
+        Text {
+          text: "👥 who's speaking"
+          fontSize: 12
+          padding: [10, 6]
+          radius: 10
+          opacity: said.models.voices ? 1 : 0.45
+          background: speakers && said.models.voices ? alpha(accent, 0.3) : alpha(muted, 0.14)
+          onTap: { if said.models.voices { let on = !speakers; speakers = on; if said.listening { speech("start", {languages: [a.tag, b.tag], engine: engine, pause: pause, speakers: on}) } } }
+        }
+        Text { text: "⏱ timings"; fontSize: 12; padding: [10, 6]; radius: 10; background: timings ? alpha(accent, 0.3) : alpha(muted, 0.14); onTap: timings = !timings }
+      }
+      Text { text: "Recognition"; fontSize: 11; color: muted }
+      Flow {
+        gap: 6
         for e in engines {
           let there = e.id == "auto" ? said.available : get(said.models, e.id, false)
-          Column {
-            gap: 0
-            padding: [0, 4]
-            opacity: there ? 1 : 0.45
-            Row {
-              align: center
-              onTap: { if there { engine = e.id; if said.listening { speech("start", {languages: [a.tag, b.tag], engine: e.id, pause: pause, speakers: speakers && said.models.voices}) } } }
-              Text { text: engine == e.id ? "●" : "○"; color: engine == e.id ? accent : muted; width: 22 }
-              Text { text: e.name; weight: 1 }
-              if !there {
-                Text { text: "not downloaded"; fontSize: 10; color: muted }
-              }
-            }
+          Text {
+            text: e.id == "auto" ? "best for each" : e.name
+            fontSize: 12
+            padding: [10, 6]
+            radius: 10
+            opacity: there ? 1 : 0.4
+            background: engine == e.id ? alpha(accent, 0.3) : alpha(muted, 0.14)
+            onTap: { if there { engine = e.id; if said.listening { speech("start", {languages: [a.tag, b.tag], engine: e.id, pause: pause, speakers: speakers && said.models.voices}) } } }
           }
         }
-        if !said.models.languages {
-          Text { text: "Two languages from different models need the language detector (Whisper tiny)"; fontSize: 10; color: muted }
-        }
-        Text { text: "Download models in Settings → speech recognition"; fontSize: 10; color: muted }
+      }
+      if !said.models.voices || !said.models.languages || !said.models.dolphin || !said.models.omnilingual {
+        Text { text: "Greyed out: not downloaded · Settings → speech recognition${said.models.languages ? "" : " · two languages from different models need the language detector"}"; fontSize: 10; color: muted }
       }
     }
   }
@@ -378,7 +361,7 @@ app "voice test" {
             visible: picking == "settings"
             position: above
             onDismiss: picking = ""
-            Column { scroll: true; height: 560; Settings { } }
+            Settings { }
           }
         }
       }
