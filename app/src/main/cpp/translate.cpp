@@ -13,6 +13,7 @@
 #include "slimt/Frontend.hh"
 #include "slimt/Io.hh"
 #include "slimt/Model.hh"
+#include "slimt/QMM.hh"
 #include "slimt/Response.hh"
 #include "slimt/Types.hh"
 
@@ -136,7 +137,11 @@ JNIEXPORT jbyteArray JNICALL Java_dev_omalauncher_translation_Native_translate(J
   return bytes;
 }
 
-JNIEXPORT void JNICALL Java_dev_omalauncher_translation_Native_free(JNIEnv *, jobject, jlong handle) { delete reinterpret_cast<Loaded *>(handle); }
+JNIEXPORT void JNICALL Java_dev_omalauncher_translation_Native_free(JNIEnv *, jobject, jlong handle) {
+  std::lock_guard<std::mutex> lock(translating);
+  slimt::qmm::forget_model_packs();
+  delete reinterpret_cast<Loaded *>(handle);
+}
 
 JNIEXPORT jstring JNICALL Java_dev_omalauncher_translation_Native_error(JNIEnv *env, jobject) { return env->NewStringUTF(last_error.c_str()); }
 }

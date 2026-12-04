@@ -31,6 +31,66 @@ fetch() {
 
 fetch "$WORK/slimt" "$SLIMT_REPO" "$SLIMT_COMMIT"
 git -C "$WORK/slimt" submodule update -q --init --recursive --depth 1
+git -C "$WORK/slimt" apply <<'PATCH'
+diff --git a/slimt/QMM.cc b/slimt/QMM.cc
+index 47eb0c0..e6a870b 100644
+--- a/slimt/QMM.cc
++++ b/slimt/QMM.cc
+@@ -98,3 +98,9 @@ void clear_standalone_pack_cache() {
+ }
+ 
+ }  // namespace slimt::qmm
++
++namespace slimt::qmm {
++void forget_model_packs() {
++  detail::model_packs_generation.fetch_add(1, std::memory_order_acq_rel);
++}
++}  // namespace slimt::qmm
+diff --git a/slimt/QMM.hh b/slimt/QMM.hh
+index 2005753..580df8f 100644
+--- a/slimt/QMM.hh
++++ b/slimt/QMM.hh
+@@ -128,4 +128,6 @@ void prepare_weight_quantized_transposed(const int8_t* input, int8_t* output,
+ 
+ void clear_standalone_pack_cache();
+ 
++void forget_model_packs();
++
+ }  // namespace slimt::qmm
+diff --git a/slimt/qmm/Ruy.inl.cc b/slimt/qmm/Ruy.inl.cc
+index c3a790c..e9ec273 100644
+--- a/slimt/qmm/Ruy.inl.cc
++++ b/slimt/qmm/Ruy.inl.cc
+@@ -1,3 +1,4 @@
++#include <atomic>
+ #include "ruy/ruy.h"
+ 
+ #include <cmath>
+@@ -14,6 +15,8 @@ namespace slimt::qmm::detail {
+ 
+ using Index = uint64_t;
+ 
++std::atomic<uint64_t> model_packs_generation{0};
++
+ namespace {
+ ruy::Context& thread_context() {
+   thread_local ruy::Context context;
+@@ -149,6 +152,14 @@ void multiply_i8(const int8_t* A, const Tensor& W, Index A_rows, Index width,
+   // runtime). Their packs go into a separate context that Model::decode
+   // clears before the tensors are freed, so a later allocation reusing the
+   // address can't hit a stale pack and the cache can't grow across decodes.
++  if (!W.standalone()) {
++    thread_local uint64_t seen = 0;
++    uint64_t now = model_packs_generation.load(std::memory_order_acquire);
++    if (seen != now) {
++      thread_context().ClearPrepackedCache();
++      seen = now;
++    }
++  }
+   ruy::Context& context =
+       W.standalone() ? standalone_thread_context() : thread_context();
+   multiply_i8_in(A, W, A_rows, width, B_cols, out, context);
+PATCH
 fetch "$WORK/zstd" "$ZSTD_REPO" "$ZSTD_COMMIT"
 
 cmake_android() {
