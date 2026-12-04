@@ -54,6 +54,7 @@ app "voice test" {
   state editing = null
   state redo = null
   state draft = ""
+  state playing = null
   state names = {}
   state naming = null
   state heardMs = null
@@ -89,7 +90,7 @@ app "voice test" {
   }
   on tr.sentences {
     if len(value) < spoken { spoken = 0 }
-    if voice && head != null && len(value) > spoken { speak(join(value.drop(spoken), " "), {language: head.to, rate: head.rate}) }
+    if voice && head != null && len(value) > spoken { speak(join(value.drop(spoken), " "), {language: head.to, rate: head.rate}); playing = head.id }
     spoken = len(value)
   }
   on tr each {
@@ -152,6 +153,8 @@ app "voice test" {
         let top = reader < 0 || theirs ? translated : e.text
         let under = reader < 0 || theirs ? e.text : translated
         let voiceColor = e.speaker == null ? muted : voiceColors[max(0, indexOf(["A", "B", "C", "D", "E", "F"], e.speaker))]
+        let sounding = playing == e.id && talk.speaking
+        let labelled = speakers && e.speaker != null && (older == null || older.speaker != e.speaker)
         Row {
           gap: 6
           align: top
@@ -160,12 +163,18 @@ app "voice test" {
             padding: [10, 6]
             radius: 14
             background: alpha(e.mine ? accent : green, 0.15)
-            border: editing == e.id ? 1 : 0
-            borderColor: accent
-            onTap: { if e.tr != null { speak(e.tr, {language: e.mine ? b.tag : a.tag, rate: e.mine ? rates[1] : rates[0]}) } }
+            border: editing == e.id || sounding ? 1 : 0
+            borderColor: sounding ? green : accent
+            onTap: { if e.tr != null { stopSpeaking(); speak(e.tr, {language: e.mine ? b.tag : a.tag, rate: e.mine ? rates[1] : rates[0]}); playing = e.id } }
             onLongPress: { editing = e.id; draft = e.text }
-            if speakers && e.speaker != null && (older == null || older.speaker != e.speaker) {
-              Text { text: get(names, e.speaker, e.speaker); fontSize: 11; bold: true; color: voiceColor; maxLines: 1; onTap: naming = e.speaker }
+            if labelled || sounding {
+              Row {
+                align: center
+                Text { text: labelled ? get(names, e.speaker, e.speaker) : ""; fontSize: 11; bold: true; color: voiceColor; maxLines: 1; weight: 1; onTap: { if labelled { naming = e.speaker } } }
+                if sounding {
+                  Text { text: "🔊"; fontSize: 11; color: green }
+                }
+              }
             }
             Text { text: top; fontSize: big ? 19 : 16; bold: true }
             Text { text: under; color: muted; fontSize: 12 }
