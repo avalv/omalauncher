@@ -205,16 +205,16 @@ widget "translator" {
     }
   }
 
-  component Talk(reader, big = false) {
+  component Talk(reader, big = false, compact = false) {
     Column {
       weight: 1
-      gap: 6
+      gap: compact ? 4 : 6
       lazy: true
       reverse: true
       if said.listening && said.partial != "" {
         Row {
           justify: "center"
-          Text { text: said.partial; fontSize: big ? 17 : 14; padding: [10, 6]; radius: 14; border: 1; borderColor: alpha(muted, 0.4); color: muted; opacity: 0.8 }
+          Text { text: said.partial; fontSize: big ? 17 : compact ? 13 : 14; padding: compact ? [8, 4] : [10, 6]; radius: 14; border: 1; borderColor: alpha(muted, 0.4); color: muted; opacity: 0.8 }
         }
       }
       for e, i in entries.reverse() key e.id {
@@ -233,8 +233,9 @@ widget "translator" {
           align: top
           Column {
             gap: 1
-            padding: [10, 6]
-            radius: 14
+            padding: compact ? [8, 4] : [10, 6]
+            radius: compact ? 10 : 14
+            opacity: compact && i > 0 && !sounding ? 0.6 : 1
             background: alpha(e.mine ? accent : green, 0.15)
             border: editing == e.id || sounding ? 1 : 0
             borderColor: sounding ? green : accent
@@ -257,8 +258,8 @@ widget "translator" {
                 }
               }
             }
-            Text { text: top; fontSize: big ? 19 : 16; bold: true; color: stuck && top == translated ? red : foreground }
-            Text { text: under; color: stuck && under == translated ? red : muted; fontSize: 12 }
+            Text { text: top; fontSize: big ? 19 : compact ? 14 : 16; bold: true; maxLines: compact ? 2 : null; color: stuck && top == translated ? red : foreground }
+            Text { text: under; color: stuck && under == translated ? red : muted; fontSize: compact ? 11 : 12; maxLines: compact ? 1 : null }
             if timings && reader < 0 && e.tr != null {
               Text { text: "🎤 ${fixed((e.ms ?? 0) / 1000, 1)} · 🤖 ${[e.first, e.all].map(ms => ms == null ? "–" : fixed(ms / 1000, 1)).join(" / ")} s"; font: mono; fontSize: 9; color: muted; opacity: 0.6 }
             }
@@ -527,11 +528,6 @@ widget "translator" {
 
 
 
-  let lastE = len(entries) > 0 ? last(entries) : null
-  let lastWaits = lastE == null ? null : find(queue, x => x.id == lastE.id)
-  let lastStuck = lastE != null && lastE.tr == null && (lastWaits == null || (lastWaits.ai && aiDown))
-  let lastTr = lastE == null ? null : lastE.tr ?? (lastStuck ? "⚠ not translated · tap to try again" : head != null && head.id == lastE.id && tr.busy ? tr.text + " …" : "…")
-
   Column {
     fill: true
     gap: 6
@@ -550,23 +546,8 @@ widget "translator" {
       Offline { small: true }
       if said.error != null || (useOffline ? ol.error : tr.error) != null {
         Text { text: said.error ?? (useOffline ? ol.error : tr.error); color: red; fontSize: 12; maxLines: 3 }
-      } else if said.listening && said.partial != "" {
-        Text { text: said.partial; color: muted; fontSize: 14; maxLines: 3 }
-      } else if lastE != null {
-        Column {
-          gap: 1
-          onTap: {
-            if lastE.tr != null { speak(lastE.tr, {language: lastE.mine ? b.tag : a.tag, rate: lastE.mine ? rates[1] : rates[0]}); playing = lastE.id }
-            if lastStuck {
-              let from = lastE.mine ? a.tag : b.tag
-              let to = lastE.mine ? b.tag : a.tag
-              queue = flatten([queue.filter(x => x.id != lastE.id), [{id: lastE.id, to: to, rate: lastE.mine ? rates[1] : rates[0], ai: !useOffline}]])
-              if useOffline { translate(lastE.text, {from: from, to: to, id: lastE.id}) } else { send(tr, "<say from=\"${from}\" to=\"${to}\">${lastE.text}</say>") }
-            }
-          }
-          Text { text: lastTr; fontSize: 16; bold: true; maxLines: 3; color: lastStuck ? red : foreground }
-          Text { text: lastE.text; fontSize: 12; color: muted; maxLines: 2 }
-        }
+      } else if len(entries) > 0 || (said.listening && said.partial != "") {
+        Talk { reader: -1; compact: true }
       } else {
         if canHear { Text { text: "Speak ${a.name} or ${b.name}"; color: muted; align: center; fontSize: 13 } } else { Setup { small: true } }
       }
