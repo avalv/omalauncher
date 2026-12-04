@@ -74,7 +74,9 @@ class TranslatorAppTest {
         scope.launch { while (isActive) { Snapshot.sendApplyNotifications(); delay(5) } }
         w.start(scope) { true }
         try {
-            delay(300)
+            val until = System.currentTimeMillis() + 10_000
+            while (synchronized(log) { log.none { it.startsWith("speech") } } && System.currentTimeMillis() < until) delay(20)
+            delay(100)
             steps(w)
         } finally {
             w.stop()
