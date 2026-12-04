@@ -23,6 +23,7 @@ import dev.omalauncher.widgets.lang.bool
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onCompletion
 import java.util.Locale
+import java.util.WeakHashMap
 import java.util.concurrent.Executors
 
 @MainThread
@@ -37,9 +38,9 @@ class WidgetTranslator(
         var error by mutableStateOf<String?>(null)
     }
 
-    private val states = HashMap<Any, State>()
+    private val states = WeakHashMap<Any, State>()
 
-    private val keys = HashMap<Any, String>()
+    private val keys = WeakHashMap<Any, String>()
 
     private val holds = HashMap<Any, List<() -> Unit>>()
 
@@ -55,11 +56,7 @@ class WidgetTranslator(
         snapshotFlow {
             Translation.changes()
             value(owner)
-        }.onCompletion {
-            states.remove(owner)
-            cool(owner)
-            keys.remove(owner)
-        }
+        }.onCompletion { cool(owner) }
 
     fun value(owner: Any): Value {
         val s = state(owner)
@@ -88,6 +85,7 @@ class WidgetTranslator(
         val to = Translation.code(toTag)
         keys[owner]?.let { saved.edit().putString(it, "$from|$to").apply() }
         s.waiting++
+        Log.i(TAG, "asked $from → $to, ${text.length} chars")
         worker.execute {
             val result = runCatching { Translation.translate(context, text, from, to) }
             main.post {
