@@ -1385,7 +1385,7 @@ class Compiler private constructor(
                     val word = (args[0].const as? Str)?.v
                     if (args.size == 2) {
                         since(SPEECH_LANGUAGE, call.pos)
-                        if (word in SPEECH_ANYWHERE) fail("speech(\"$word\") takes no language: only start and toggle listen in one", call.pos)
+                        if (word == "stop" || word == "cancel") fail("speech(\"$word\") takes no language: start, toggle, prepare and download do", call.pos)
                         (args[1].const as? Str)?.v?.let { if (!isLanguageTag(it)) fail("speech(\"${word ?: "…"}\", \"$it\"): a language is a tag like ru-RU, en-US or zh-TW, or a list of them", call.pos) }
                         (args[1].const as? Obj)?.fields?.let { o ->
                             o.keys.firstOrNull { it !in SPEECH_OPTIONS }?.let { fail("speech(\"${word ?: "…"}\", {$it: …}): the options are ${SPEECH_OPTIONS.joinToString()}", call.pos) }

@@ -50,6 +50,12 @@ class AdbBridge : ContentProvider() {
                     android.os.Handler(android.os.Looper.getMainLooper()).post { pack.files.download(context) }
                     "downloading $code"
                 }
+                arg.startsWith("delete ") -> {
+                    val code = arg.removePrefix("delete ").trim()
+                    val pack = Translation.packs.firstOrNull { it.language == code } ?: throw IllegalArgumentException("no pack $code")
+                    android.os.Handler(android.os.Looper.getMainLooper()).post { pack.files.delete(context) }
+                    "deleting $code"
+                }
                 else -> {
                     val (pair, text) = arg.split(" ", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
                     val (from, to) = pair.split(">").let { it[0] to it[1] }

@@ -597,6 +597,7 @@ class WidgetInstance(
             return services.downloadLanguage(language, touched = !inTrigger)
         }
         if (name == "translate") {
+            android.util.Log.i("widgets", "${program.name}: translate(…) asked")
             val text = args.firstOrNull().textOrNull()?.takeIf { it.isNotBlank() } ?: return
             val options = (args.getOrNull(1) as? Obj)?.fields.orEmpty()
             options.keys.firstOrNull { it !in TRANSLATE_OPTIONS }?.let { return report("translate(…, {$it: …}): the options are ${TRANSLATE_OPTIONS.joinToString()}") }
@@ -1169,6 +1170,7 @@ class WidgetInstance(
                                 show()
                             }
                             is LinkEvent.Failed -> {
+                                android.util.Log.i("widgets", "${program.name}: $agent failed: ${ev.message}")
                                 busy = false
                                 error = ev.message.ifEmpty { "$agent failed" }
                                 show()
@@ -1176,6 +1178,7 @@ class WidgetInstance(
                             }
                             is LinkEvent.Ask -> link.answer(ev.id, allow = false, always = false, instead = null)
                             is LinkEvent.Done -> {
+                                android.util.Log.i("widgets", "${program.name}: $agent answered in ${android.os.SystemClock.elapsedRealtime() - sentAt}ms${ev.error?.let { ", failing: $it" } ?: ""}")
                                 ms = android.os.SystemClock.elapsedRealtime() - sentAt
                                 busy = false
                                 error = ev.error
@@ -1206,6 +1209,7 @@ class WidgetInstance(
     ) {
         if ((program.globals[slot] as? Global.Source)?.kind == "agent") {
             if (message == Null) return resets[slot]?.invoke() ?: Unit
+            android.util.Log.i("widgets", "${program.name}: sends ${message.toString().length} chars to ${program.globals[slot].name}${if (senders[slot] == null) ", which isn't ready" else ""}")
             val send = senders[slot] ?: return report("send: ${program.globals[slot].name} isn't ready")
             if (!send(message.toString())) report("send: ${program.globals[slot].name} has stopped")
             return

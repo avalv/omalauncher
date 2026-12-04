@@ -258,7 +258,7 @@ internal val HANDLER_KINDS =
 internal val TRIGGER_PARAMS = mapOf("on" to listOf("value", "old"))
 
 /** The compiler and WidgetInstance both check that only these work from anywhere, not only from onTap. */
-val SPEECH_ANYWHERE = setOf("stop", "cancel")
+val SPEECH_ANYWHERE = setOf("stop", "cancel", "prepare")
 
 internal const val SPEECH_LANGUAGE = "speech(…, language)"
 
@@ -355,7 +355,7 @@ internal val ACTION_WORDS =
         "settings" to SETTINGS_PAGES.let { Words(it, "settings takes ${it.joinToString()}") },
         "appAction" to setOf("pin", "info", "uninstall", "remove", "edit", "voice", "share").let { Words(it, "appAction takes ${it.joinToString()} and an app's key") },
         "workApps" to setOf("pause", "resume", "toggle").let { Words(it, "workApps takes ${it.joinToString()}") },
-        "speech" to setOf("start", "stop", "toggle", "cancel").let { Words(it, "speech takes ${it.joinToString()}; what's heard is in source x = android.speech") },
+        "speech" to setOf("start", "stop", "toggle", "cancel", "prepare", "download").let { Words(it, "speech takes ${it.joinToString()}; what's heard is in source x = android.speech") },
         "latch" to KeyNames.latches.toSet().let { Words(it, "latch takes ${it.joinToString()}, and optionally once, locked or off") },
         "translation" to setOf("download").let { Words(it, "translation takes download and a language: translation(\"download\", \"zh-TW\"); its progress is in source x = android.translate, x.packs") },
         "location" to setOf("request").let { Words(it, "location takes request; where the phone is is in source x = android.location") },

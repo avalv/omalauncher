@@ -34,8 +34,6 @@ widget "translator" {
   source tr = agent("claude", {model: "haiku", system: job})
   source ol = android.translate
   state aiOnly = false persist
-  state ask = null
-  state asks = 0
   state one = 0 persist
   state two = 2 persist
   state rates = [1.3, 1.15] persist
@@ -62,6 +60,9 @@ widget "translator" {
   let b = langs[two]
   let canOffline = len(ol.languages) > 0 && indexOf(ol.languages, a.code) >= 0 && indexOf(ol.languages, b.code) >= 0
   let useOffline = !aiOnly && canOffline
+  let canHear = said.ready ?? true
+  let hearNames = (said.needs ?? []).map(n => n.name).join(" + ")
+  let hearMb = round(sum(said.needs ?? [], n => n.size) / 1000000)
   let missing = aiOnly || !ol.available ? [] : [a, b].filter(l => l.code != "en" && find(ol.packs, p => p.language == l.code) != null && !find(ol.packs, p => p.language == l.code).ready)
   let fetching = missing.filter(l => find(ol.packs, p => p.language == l.code).downloading)
   let fetchMb = round(sum(missing, l => find(ol.packs, p => p.language == l.code).size) / 1000000)
@@ -72,19 +73,24 @@ widget "translator" {
   let edited = editing == null ? null : find(entries, e => e.id == editing)
   let listenWith = {languages: [a.tag, b.tag], engine: engine, pause: pause, speakers: speakers && said.models.voices}
 
-  on ol {
+  on ol first {
     if !ol.metered && !aiOnly {
       if a.code != "en" { translation("download", a.tag) }
       if b.code != "en" { translation("download", b.tag) }
     }
   }
+  on said first {
+    speech("prepare", {languages: [a.tag, b.tag]})
+  }
   on one {
+    speech("prepare", {languages: [a.tag, b.tag]})
     if !ol.metered && !aiOnly {
       if a.code != "en" { translation("download", a.tag) }
       if b.code != "en" { translation("download", b.tag) }
     }
   }
   on two {
+    speech("prepare", {languages: [a.tag, b.tag]})
     if !ol.metered && !aiOnly {
       if a.code != "en" { translation("download", a.tag) }
       if b.code != "en" { translation("download", b.tag) }
@@ -107,16 +113,10 @@ widget "translator" {
         nextId = nextId + 1
       }
       queue = flatten([queue, [{id: id, to: to, rate: mine ? rates[1] : rates[0]}]])
-      asks = asks + 1
-      ask = {id: id, from: from, to: to, text: p.text, n: asks}
+      if useOffline { translate(p.text, {from: from, to: to, id: id}) } else { send(tr, "<say from=\"${from}\" to=\"${to}\">${p.text}</say>") }
     }
   }
-  on ask {
-    if value != null {
-      if useOffline { translate(value.text, {from: value.from, to: value.to, id: value.id}) } else { send(tr, "<say from=\"${value.from}\" to=\"${value.to}\">${value.text}</say>") }
-    }
-  }
-  on ol.last {
+  on ol.last first {
     if value != null {
       let done = value
       let q = find(queue, x => x.id == done.id)
@@ -265,8 +265,8 @@ widget "translator" {
             let to = edited.mine ? b.tag : a.tag
             entries = entries.map(e => e.id == edited.id ? merge(e, {text: value, tr: null}) : e)
             queue = flatten([queue, [{id: edited.id, to: to, rate: edited.mine ? rates[1] : rates[0]}]])
-            asks = asks + 1
-            ask = {id: edited.id, from: edited.mine ? a.tag : b.tag, to: to, text: value, n: asks}
+            let from = edited.mine ? a.tag : b.tag
+            if useOffline { translate(value, {from: from, to: to, id: edited.id}) } else { send(tr, "<say from=\"${from}\" to=\"${to}\">${value}</say>") }
             editing = null
           }
         }
@@ -282,8 +282,8 @@ widget "translator" {
               let to = edited.mine ? b.tag : a.tag
               entries = entries.map(e => e.id == edited.id ? merge(e, {text: draft, tr: null}) : e)
               queue = flatten([queue, [{id: edited.id, to: to, rate: edited.mine ? rates[1] : rates[0]}]])
-              asks = asks + 1
-              ask = {id: edited.id, from: edited.mine ? a.tag : b.tag, to: to, text: draft, n: asks}
+              let from = edited.mine ? a.tag : b.tag
+              if useOffline { translate(draft, {from: from, to: to, id: edited.id}) } else { send(tr, "<say from=\"${from}\" to=\"${to}\">${draft}</say>") }
               editing = null
             }
           }
@@ -320,10 +320,32 @@ widget "translator" {
         if trim(value) != "" {
           entries = flatten([entries, [{id: nextId, text: trim(value), mine: true, ms: null, speaker: null, tr: null, first: null, all: null}]])
           queue = flatten([queue, [{id: nextId, to: b.tag, rate: rates[1]}]])
-          asks = asks + 1
-          ask = {id: nextId, from: a.tag, to: b.tag, text: trim(value), n: asks}
+          let typed = trim(value)
+          let from = a.tag
+          let to = b.tag
+          if useOffline { translate(typed, {from: from, to: to, id: nextId}) } else { send(tr, "<say from=\"${from}\" to=\"${to}\">${typed}</say>") }
           nextId = nextId + 1
         }
+      }
+    }
+  }
+
+  component Setup(small = false) {
+    if said.known == false {
+      Text { text: "no speech model on the phone knows ${a.name} or ${b.name} yet"; color: muted; align: center; fontSize: small ? 11 : 13 }
+    } else if !canHear {
+      Column {
+        gap: small ? 4 : 8
+        align: center
+        padding: small ? [0, 0] : [18, 16]
+        radius: 16
+        background: alpha(accent, small ? 0 : 0.1)
+        if !small { Text { text: "To hear ${a.name} and ${b.name}, the phone needs"; color: muted; align: center; fontSize: 13 } }
+        Text { text: said.downloading ? "📥 ${hearNames} · ${round(100 * said.progress)}%" : "🎤 ${hearNames} · ${hearMb} MB"; bold: true; align: center; fontSize: small ? 12 : 15; maxLines: 2 }
+        if !said.downloading {
+          Text { text: ol.metered ? "download over mobile data" : "download"; padding: [18, 8]; radius: 12; background: alpha(accent, 0.3); fontSize: small ? 12 : 14; onTap: speech("download", {languages: [a.tag, b.tag]}) }
+        }
+        if !small { Text { text: "once; then it listens without the internet"; fontSize: 11; color: muted; align: center } }
       }
     }
   }
@@ -342,7 +364,8 @@ widget "translator" {
         color: mode == "listening" ? background : foreground
         background: mode == "listening" ? red : mode == "speaking" ? alpha(green, 0.5) : mode == "error" ? alpha(red, 0.3) : alpha(accent, 0.3)
         animate background: tween(200ms, "ease")
-        onTap: speech("toggle", listenWith)
+        opacity: canHear ? 1 : 0.35
+        onTap: { if canHear { speech("toggle", listenWith) } }
       }
       if !small { Text { text: said.listening ? "listening · ${a.short} / ${b.short}" : "tap to listen"; fontSize: 10; color: muted } }
     }
@@ -510,7 +533,7 @@ widget "translator" {
           Text { text: lastE.text; fontSize: 12; color: muted; maxLines: 2 }
         }
       } else {
-        Text { text: "Speak ${a.name} or ${b.name}"; color: muted; align: center; fontSize: 13 }
+        if canHear { Text { text: "Speak ${a.name} or ${b.name}"; color: muted; align: center; fontSize: 13 } } else { Setup { small: true } }
       }
     }
     Row {
@@ -567,7 +590,7 @@ widget "translator" {
           Column {
             weight: 1
             justify: center
-            Text { text: "Speak ${a.name} or ${b.name}"; style: title; align: center; color: muted }
+            if canHear { Text { text: "Speak ${a.name} or ${b.name}"; style: title; align: center; color: muted } } else { Setup { } }
             Text { text: "each phrase comes out in the other one · hold a bubble to fix it"; align: center; color: muted; fontSize: 13 }
           }
         } else {

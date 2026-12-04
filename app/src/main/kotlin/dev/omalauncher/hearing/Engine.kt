@@ -75,6 +75,27 @@ object Ears {
 
     fun trim() = Loaded.trim()
 
+    internal class Need(
+        val name: String,
+        val files: dev.omalauncher.voice.ModelFiles,
+    )
+
+    internal fun needs(
+        context: Context,
+        languages: List<Locale>,
+    ): List<Need>? {
+        val asked = languages.ifEmpty { listOf(Locale.getDefault()) }.map { it.language }.distinct()
+        val ready = LocalModel.ALL.filter { it.ready(context) }
+        if (LocalModel.cover(ready, asked, LanguageId.ready(context)) != null) return emptyList()
+        val chosen =
+            asked.map { l ->
+                ready.firstOrNull { it.knows(l) } ?: LocalModel.ALL.firstOrNull { it.languages != null && it.knows(l) } ?: LocalModel.ALL.firstOrNull { it.knows(l) } ?: return null
+            }.distinct()
+        val need = chosen.filter { !it.ready(context) }.map { Need(it.name, it.files) }.toMutableList()
+        if (chosen.size > 1 && !LanguageId.ready(context)) need += Need(LanguageId.NAME, LanguageId.files)
+        return need
+    }
+
     fun available(context: Context) = LocalModel.ALL.any { it.ready(context) }
 
     fun downloaded(context: Context): Map<String, Boolean> =

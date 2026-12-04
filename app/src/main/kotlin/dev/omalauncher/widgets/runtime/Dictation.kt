@@ -59,6 +59,23 @@ class Dictation(
 
     private val keys = HashMap<Any, String>()
 
+    private val wanted = androidx.compose.runtime.mutableStateMapOf<Any, List<Locale>>()
+
+    private fun readiness(owner: Any): Map<String, Value> {
+        val languages = wanted[owner] ?: return emptyMap()
+        val needs = Ears.needs(context, languages)
+        val files = needs.orEmpty().map { it.files }
+        val size = files.sumOf { it.size }
+        val done = files.sumOf { if (it.downloading) it.done else if (it.downloaded(context)) it.size else 0L }
+        return mapOf(
+            "ready" to bool(needs?.isEmpty() == true),
+            "needs" to Lst(needs.orEmpty().map { Obj(mapOf("name" to Str(it.name), "size" to Num(it.files.size.toDouble()), "downloading" to bool(it.files.downloading), "error" to (it.files.error?.let(::Str) ?: Null))) }),
+            "known" to bool(needs != null),
+            "downloading" to bool(files.any { it.downloading }),
+            "progress" to Num(if (size > 0) done.toDouble() / size else 0.0),
+        )
+    }
+
     private val holds = HashMap<Any, AutoCloseable>()
 
     private val saved by lazy { context.getSharedPreferences(WARM_PREFS, Context.MODE_PRIVATE) }
@@ -189,7 +206,7 @@ class Dictation(
                     "engine" to Null,
                 ),
             )
-        return Obj(v.fields + ("models" to Obj(Ears.downloaded(context).mapValues { bool(it.value) })))
+        return Obj(v.fields + ("models" to Obj(Ears.downloaded(context).mapValues { bool(it.value) })) + readiness(owner))
     }
 
     fun act(
@@ -207,6 +224,11 @@ class Dictation(
             "toggle" -> if (mine != null) mine.listener?.stop() else start(owner, ask().also { remember(owner, it) })
             "stop" -> mine?.listener?.stop()
             "cancel" -> if (mine != null) close()
+            "prepare" -> wanted[owner] = languages
+            "download" -> {
+                wanted[owner] = languages
+                Ears.needs(context, languages).orEmpty().forEach { if (!it.files.downloading) it.files.download(context) }
+            }
         }
     }
 
