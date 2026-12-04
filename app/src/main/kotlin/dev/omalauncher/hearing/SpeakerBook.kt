@@ -2,9 +2,7 @@ package dev.omalauncher.hearing
 
 import kotlin.math.sqrt
 
-class SpeakerBook(
-    private val same: Float = SAME,
-) {
+class SpeakerBook {
     private class Voice(
         val name: String,
         val sum: FloatArray,
@@ -26,8 +24,9 @@ class SpeakerBook(
         val p = unit(print)
         val (best, score) = voices.map { it to dot(unit(it.sum), p) }.maxByOrNull { it.second } ?: (null to -1f)
         lastScore = score
-        if (best != null && score >= (if (long) same else same * LOOSER)) {
-            if (long && score >= SURE) for (i in p.indices) best.sum[i] += p[i]
+        val same = Tuning.VOICE_SAME.value
+        if (best != null && score >= (if (long) same else same * Tuning.VOICE_LOOSER.value)) {
+            if (long && score >= Tuning.VOICE_SURE.value) for (i in p.indices) best.sum[i] += p[i]
             return best.name
         }
         if (!long) return null
@@ -39,7 +38,7 @@ class SpeakerBook(
 
         const val SURE = 0.65f
 
-        private const val LOOSER = 0.8f
+        const val LOOSER = 0.8f
 
         fun name(i: Int) = if (i < 26) ('A' + i).toString() else "S${i + 1}"
 

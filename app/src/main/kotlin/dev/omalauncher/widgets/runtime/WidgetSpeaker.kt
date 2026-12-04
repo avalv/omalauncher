@@ -13,6 +13,7 @@ import androidx.compose.runtime.snapshotFlow
 import dev.omalauncher.audio.AudioBus
 import dev.omalauncher.audio.BargeIn
 import dev.omalauncher.hearing.LocalModel
+import dev.omalauncher.hearing.Tuning
 import dev.omalauncher.voice.Speaker
 import dev.omalauncher.widgets.lang.Lst
 import dev.omalauncher.widgets.lang.Null
@@ -66,7 +67,7 @@ class WidgetSpeaker(
         if (wasSpeaking && !speaking) {
             quietAt = now
             if (startedAt > askedAt) spokeMs = now - startedAt
-            main.postDelayed(stopWatching, ECHO_MS)
+            main.postDelayed(stopWatching, Tuning.ECHO_MS.value.toLong())
         }
         wasSpeaking = speaking
     }
@@ -121,7 +122,7 @@ class WidgetSpeaker(
                     loudest = -100.0
                 }
                 if (spoke) main.post(::interrupt)
-            }, talk = true) {}
+            }, talk = Tuning.MIC_MODE.int != Tuning.MIC_PLAIN) {}
         watching =
             AutoCloseable {
                 mic.close()
@@ -142,7 +143,7 @@ class WidgetSpeaker(
         speaker.stop()
     }
 
-    fun spokeSince(since: Long) = !echoCancelled && !interrupted && since >= askedAt && (speaker.speaking || since <= quietAt + ECHO_MS)
+    fun spokeSince(since: Long) = !(echoCancelled && Tuning.MIC_MODE.int == Tuning.MIC_CALL) && !interrupted && since >= askedAt && (speaker.speaking || since <= quietAt + Tuning.ECHO_MS.value.toLong())
 
     fun stop(owner: Any) {
         if (this.owner !== owner) return
@@ -165,8 +166,6 @@ class WidgetSpeaker(
     }
 
     private companion object {
-        const val ECHO_MS = 700L
-
         const val LOG_FRAMES = 31
 
         const val TAG = "speaker"

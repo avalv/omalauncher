@@ -14,6 +14,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.MainThread
 import androidx.annotation.WorkerThread
+import dev.omalauncher.hearing.Tuning
 import java.util.concurrent.CopyOnWriteArrayList
 
 class AudioBus(
@@ -137,6 +138,8 @@ class AudioBus(
                     val frame = FloatArray(FRAME)
                     val n = record.read(frame, 0, FRAME, AudioRecord.READ_BLOCKING)
                     check(n > 0) { "the microphone stopped ($n)" }
+                    val gain = Tuning.MIC_GAIN.value
+                    if (gain != 1f) for (i in 0 until n) frame[i] = (frame[i] * gain).coerceIn(-1f, 1f)
                     val heard = if (n == FRAME) frame else frame.copyOf(n)
                     for (e in entries) e.listener.heard(heard)
                 }

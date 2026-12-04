@@ -61,7 +61,7 @@ private class LocalListening(
 
     fun start() {
         mic =
-            bus.listen({ frame -> frames.offer(Frame(SystemClock.elapsedRealtime(), frame)) }, speech = true) { error ->
+            bus.listen({ frame -> frames.offer(Frame(SystemClock.elapsedRealtime(), frame)) }, talk = Tuning.MIC_MODE.int == Tuning.MIC_CALL, speech = true) { error ->
                 micError = error
                 stopping = true
             }
@@ -130,7 +130,7 @@ private class LocalListening(
 
     @WorkerThread
     private fun listen(router: Router) {
-        val vad = Vad(null, VadModelConfig(sileroVadModelConfig = SileroVadModelConfig(model = models.first().vad(context), threshold = 0.5f, minSilenceDuration = ask.pauseMs / 1000f, minSpeechDuration = MIN_SPEECH_S, windowSize = AudioBus.FRAME, maxSpeechDuration = 20f), sampleRate = AudioBus.RATE, numThreads = 1))
+        val vad = Vad(null, VadModelConfig(sileroVadModelConfig = SileroVadModelConfig(model = models.first().vad(context), threshold = Tuning.VAD_THRESHOLD.value, minSilenceDuration = ask.pauseMs / 1000f, minSpeechDuration = Tuning.VAD_MIN_SPEECH_S.value, windowSize = AudioBus.FRAME, maxSpeechDuration = Tuning.VAD_MAX_SPEECH_S.value), sampleRate = AudioBus.RATE, numThreads = 1))
         try {
             var phrase = FloatArray(AudioBus.RATE * 30)
             var length = 0
@@ -138,7 +138,7 @@ private class LocalListening(
             var startedAt = 0L
             var lastVoice = 0L
             var lastPartial = 0L
-            var partialEvery = PARTIAL_MS
+            var partialEvery = Tuning.PARTIAL_MS.value.toLong()
             var lastText = ""
             var background = Float.NaN
             while (!cancelled) {
@@ -169,7 +169,7 @@ private class LocalListening(
                 }
                 if (speaking && frames.isEmpty() && SystemClock.elapsedRealtime() - lastPartial >= partialEvery) {
                     val (text, ms) = decode(router.model, router.recognizer, phrase.copyOf(length))
-                    partialEvery = maxOf(PARTIAL_MS, ms * 3 / 2)
+                    partialEvery = maxOf(Tuning.PARTIAL_MS.value.toLong(), ms * 3 / 2)
                     lastPartial = SystemClock.elapsedRealtime()
                     if (text.text.isNotBlank()) {
                         lastText = text.text
@@ -182,7 +182,7 @@ private class LocalListening(
                     length = 0
                     speaking = false
                     lastText = ""
-                    partialEvery = PARTIAL_MS
+                    partialEvery = Tuning.PARTIAL_MS.value.toLong()
                 }
             }
             if (cancelled || !speaking) return
@@ -207,7 +207,7 @@ private class LocalListening(
         val text = result.text.ifBlank { lastText }.trim()
         if (!text.any(Char::isLetterOrDigit)) return
         val language = router.language ?: result.language?.let { l -> asked.firstOrNull { Locale.forLanguageTag(it).language == l } ?: l } ?: Scripts.languageOf(text, asked)
-        val speaker = router.voices?.let { Voices.print(it, samples) }?.let { ask.speakers?.who(it, long = samples.size >= LONG_SPEECH) }
+        val speaker = router.voices?.let { Voices.print(it, samples) }?.let { ask.speakers?.who(it, long = samples.size >= Tuning.VOICE_NEW_S.value * AudioBus.RATE) }
         ask.speakers?.let { Log.i(TAG, "voice ${speaker ?: "?"}: closest known one %.2f alike, ${it.size} known".format(it.lastScore)) }
         val phrase = Phrase(text, language, startedAt, SystemClock.elapsedRealtime() - lastVoice, speaker)
         post { phrase(phrase) }
@@ -249,13 +249,7 @@ private class LocalListening(
     companion object {
         private const val TAG = "hearing"
 
-        private const val LONG_SPEECH = AudioBus.RATE * 2
-
-        private const val MIN_SPEECH_S = 0.3f
-
         private const val BACKGROUND_PULL = 0.05f
-
-        private const val PARTIAL_MS = 300L
 
         private const val POLL_MS = 100L
 
