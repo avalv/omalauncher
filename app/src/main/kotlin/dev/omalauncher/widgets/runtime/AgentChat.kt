@@ -25,9 +25,10 @@ class AgentChat(
         agent: String,
         model: String?,
         system: String?,
+        effort: String?,
         input: ReceiveChannel<String>,
     ): Flow<String> {
-        val command = command(agent, model, system)
+        val command = command(agent, model, system, effort)
         return callbackFlow {
             val process = proot.process(command).start()
             launch(Dispatchers.IO) {
@@ -67,6 +68,8 @@ class AgentChat(
             if (done) text.substring(from).trim().takeIf { it.isNotEmpty() }?.let(out::add)
             return out
         }
+
+        private val EFFORTS = listOf("low", "medium", "high", "xhigh", "max")
 
         private val MODEL = Regex("[A-Za-z0-9._\\-\\[\\]]{1,80}")
 
@@ -111,13 +114,16 @@ class AgentChat(
             agent: String,
             model: String?,
             system: String?,
+            effort: String? = null,
         ): String {
             require(agent in AGENTS) { "agent(\"$agent\") isn't one of ${AGENTS.joinToString()}" }
             require(model == null || MODEL.matches(model)) { "\"$model\" isn't a model name like haiku, sonnet or opus" }
+            require(effort == null || effort in EFFORTS) { "effort \"$effort\" isn't one of ${EFFORTS.joinToString()}" }
             if (agent == "codex") return "exec codex app-server"
             return "exec claude -p --input-format stream-json --output-format stream-json --verbose --include-partial-messages " +
                 "--tools '' --setting-sources '' --strict-mcp-config --disable-slash-commands --no-session-persistence" +
                 (model?.let { " --model ${shellQuote(it)}" } ?: "") +
+                (effort?.let { " --effort $it" } ?: "") +
                 (system?.takeIf { it.isNotBlank() }?.let { " --system-prompt ${shellQuote(it)}" } ?: "")
         }
     }

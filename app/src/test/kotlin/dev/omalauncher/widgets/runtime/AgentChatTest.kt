@@ -25,6 +25,12 @@ class AgentChatTest {
         AgentChat.command("claude", "claude-haiku-5-5[1m]", null)
     }
 
+    @Test fun effortGoesToClaudeOnlyAsOneOfItsLevels() {
+        assertTrue(AgentChat.command("claude", "opus", null, "low").contains(" --effort low"))
+        assertFalse("--effort" in AgentChat.command("claude", "opus", null))
+        assertTrue(runCatching { AgentChat.command("claude", "opus", null, "low; rm -rf ~") }.isFailure)
+    }
+
     @Test fun aRecordedReplyStreamsThenEnds() {
         val sent = ArrayList<String>()
         val link = ClaudeLink { sent += it }

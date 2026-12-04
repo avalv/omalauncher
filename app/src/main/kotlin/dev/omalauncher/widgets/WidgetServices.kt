@@ -340,8 +340,9 @@ class WidgetServices(
         agent: String,
         model: String?,
         system: String?,
+        effort: String?,
         input: ReceiveChannel<String>,
-    ) = agentChat.open(agent, model, system, input)
+    ) = agentChat.open(agent, model, system, effort, input)
 
     private fun profileKind(user: UserHandle): String? =
         if (user == Process.myUserHandle()) null else profileKind(context.getSystemService(UserManager::class.java).getSerialNumberForUser(user))

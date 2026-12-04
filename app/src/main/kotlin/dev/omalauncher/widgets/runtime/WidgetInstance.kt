@@ -203,6 +203,7 @@ interface Services {
         agent: String,
         model: String?,
         system: String?,
+        effort: String?,
         input: ReceiveChannel<String>,
     ): Flow<String> = emptyFlow()
 
@@ -1076,7 +1077,7 @@ class WidgetInstance(
                     var wait = WS_RETRY_MS
                     while (true) {
                         val began = System.currentTimeMillis()
-                        talk(slot, each, agent.toString(), fields["model"].textOrNull(), fields["system"].textOrNull())
+                        talk(slot, each, agent.toString(), fields["model"].textOrNull(), fields["system"].textOrNull(), fields["effort"].textOrNull())
                         if (System.currentTimeMillis() - began > WS_STEADY_MS) wait = WS_RETRY_MS
                         delay(wait)
                         wait = (wait * 2).coerceAtMost(WS_MAX_RETRY_MS)
@@ -1094,6 +1095,7 @@ class WidgetInstance(
         agent: String,
         model: String?,
         system: String?,
+        effort: String?,
     ) {
         val reply = StringBuilder()
         var ready = false
@@ -1126,7 +1128,7 @@ class WidgetInstance(
         val link = AgentChat.link(agent, model, system) { input.trySend(it) }
         val lines =
             try {
-                services.converse(agent, model, system, input)
+                services.converse(agent, model, system, effort, input)
             } catch (e: IllegalArgumentException) {
                 error = e.message
                 show()
