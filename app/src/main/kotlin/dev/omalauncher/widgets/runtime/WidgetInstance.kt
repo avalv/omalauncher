@@ -158,6 +158,8 @@ interface Services {
 
     fun heard(owner: Any): String? = null
 
+    fun listened(owner: Any): LongRange? = null
+
     fun speakerUpdates(owner: Any): Flow<Value>? = null
 
     fun speak(
@@ -535,6 +537,13 @@ class WidgetInstance(
         }
     }
 
+    @Volatile private var lastTurnAt = 0L
+
+    private fun hearing(): Boolean {
+        val span = services.listened(this) ?: return false
+        return span.last == Long.MAX_VALUE || (lastTurnAt > 0 && lastTurnAt in span)
+    }
+
     override fun act(
         name: String,
         args: List<Value>,
@@ -553,7 +562,7 @@ class WidgetInstance(
         }
         if (name == "stopSpeaking") return services.stopSpeaking(this)
         if (name == "speak") {
-            if (inTrigger && !foreground()) return report("speak(...) in a trigger speaks only while the app or screen is open")
+            if (inTrigger && !foreground() && !hearing()) return report("speak(...) in a trigger speaks only while the app or screen is open, or while this widget's microphone is on")
             val text = args.firstOrNull().textOrNull()?.takeIf { it.isNotBlank() } ?: return
             val how = args.getOrNull(1)
             val options = (how as? Obj)?.fields.orEmpty()
@@ -1080,6 +1089,7 @@ class WidgetInstance(
                             continue
                         }
                         recent.addLast(now)
+                        lastTurnAt = android.os.SystemClock.elapsedRealtime()
                         busy = true
                         reply.setLength(0)
                         sentAt = android.os.SystemClock.elapsedRealtime()

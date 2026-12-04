@@ -2,6 +2,7 @@ package dev.omalauncher.widgets.runtime
 
 import android.Manifest
 import android.content.Context
+import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.MainThread
 import androidx.compose.runtime.getValue
@@ -57,6 +58,10 @@ class Dictation(
 
         var listener: Listening? = null
 
+        val startedAt = SystemClock.elapsedRealtime()
+
+        var endedAt = Long.MAX_VALUE
+
         private fun said() = phrases.joinToString(" ") { it.text }
 
         override fun partial(text: String) {
@@ -74,6 +79,7 @@ class Dictation(
 
         override fun ended(error: String?) {
             listening = false
+            endedAt = SystemClock.elapsedRealtime()
             partial = ""
             if (text.isBlank()) this.error = error
             final = said()
@@ -94,6 +100,8 @@ class Dictation(
                 ),
             )
     }
+
+    fun listened(owner: Any) = session?.takeIf { it.owner === owner && it.engine != null }?.let { it.startedAt..it.endedAt }
 
     fun heard(owner: Any) = session?.takeIf { it.owner === owner }?.final?.takeIf { it.isNotEmpty() }
 

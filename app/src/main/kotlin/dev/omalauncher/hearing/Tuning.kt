@@ -55,6 +55,8 @@ object Tuning {
 
     val ECHO_MS = knob("echo.ms", 700f, "after the phone stops speaking, phrases that began this soon are its echo when nothing cancels it")
 
+    val SPEAK_SETTLE_MS = knob("speak.settle_ms", 300f, "after speech is cut off, how long the next speak(...) waits for the cut-off one to finish reporting")
+
     val BARGE_THRESHOLD = knob("barge.threshold", 0.6f, "Silero speech probability for talking over the phone")
 
     val BARGE_MARGIN_DB = knob("barge.margin_db", 15f, "how far above the noise floor a voice over the phone must be")

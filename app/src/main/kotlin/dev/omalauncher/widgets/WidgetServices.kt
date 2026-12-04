@@ -288,6 +288,8 @@ class WidgetServices(
 
     override fun heard(owner: Any) = runtime.dictation.heard(owner)
 
+    override fun listened(owner: Any) = runtime.dictation.listened(owner)
+
     override fun speakerUpdates(owner: Any) = runtime.widgetSpeaker.updates(owner)
 
     override fun speak(

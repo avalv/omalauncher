@@ -65,6 +65,7 @@ class WidgetSpeaker(
             startedInMs = now - askedAt
         }
         if (wasSpeaking && !speaking) {
+            if (now - stoppedAt < STALE_LOG_MS) Log.i(TAG, "stopped speaking ${now - stoppedAt}ms after it was stopped")
             quietAt = now
             if (startedAt > askedAt) spokeMs = now - startedAt
             main.postDelayed(stopWatching, Tuning.ECHO_MS.value.toLong())
@@ -90,7 +91,12 @@ class WidgetSpeaker(
         rate: Float?,
         voice: String?,
     ) {
-        if (this.owner !== owner) speaker.stop()
+        val settle = stoppedAt + Tuning.SPEAK_SETTLE_MS.value.toLong() - SystemClock.elapsedRealtime()
+        if (settle > 0) {
+            main.postDelayed({ speak(owner, text, language, rate, voice) }, settle)
+            return
+        }
+        if (this.owner !== owner) stopNow()
         this.owner = owner
         speaker.use(language, voice, rate ?: 1f)
         if (!speaker.speaking) {
@@ -140,6 +146,13 @@ class WidgetSpeaker(
         if (!speaker.speaking) return
         Log.i(TAG, "the user spoke over the phone: it stops")
         interrupted = true
+        stopNow()
+    }
+
+    private var stoppedAt = 0L
+
+    private fun stopNow() {
+        if (speaker.speaking) stoppedAt = SystemClock.elapsedRealtime()
         speaker.stop()
     }
 
@@ -147,7 +160,7 @@ class WidgetSpeaker(
 
     fun stop(owner: Any) {
         if (this.owner !== owner) return
-        speaker.stop()
+        stopNow()
         this.owner = null
     }
 
@@ -167,6 +180,8 @@ class WidgetSpeaker(
 
     private companion object {
         const val LOG_FRAMES = 31
+
+        const val STALE_LOG_MS = 2000L
 
         const val TAG = "speaker"
     }
