@@ -35,9 +35,9 @@ class SpeakerBook(
     }
 
     companion object {
-        const val SAME = 0.6f
+        const val SAME = 0.5f
 
-        const val SURE = 0.75f
+        const val SURE = 0.65f
 
         private const val LOOSER = 0.8f
 

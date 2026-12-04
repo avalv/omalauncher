@@ -66,14 +66,14 @@ class HearingTest {
         assertNull(book.who(voice(1f, 0f, 0f), long = false))
         assertEquals("A", book.who(voice(1f, 0f, 0f), long = true))
         assertNull(book.who(voice(0f, 1f, 0f), long = false))
-        assertEquals("A", book.who(voice(0.8f, 0.2f, 0f), long = false))
+        assertEquals("A", book.who(voice(0.7f, 0.3f, 0f), long = false))
     }
 
     @Test fun aDoubtfulMatchDoesNotDriftAVoice() {
         val book = SpeakerBook()
         assertEquals("A", book.who(voice(1f, 0f, 0f), long = true))
-        repeat(5) { assertEquals("A", book.who(voice(0.7f, 0.714f, 0f), long = true)) }
+        repeat(5) { assertEquals("A", book.who(voice(0.6f, 0.8f, 0f), long = true)) }
         assertEquals("A", book.who(voice(1f, 0f, 0f), long = true))
-        assertEquals("B", book.who(voice(0.5f, 0.87f, 0f), long = true))
+        assertEquals("B", book.who(voice(0.4f, 0.92f, 0f), long = true))
     }
 }
