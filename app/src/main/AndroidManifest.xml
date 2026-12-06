@@ -16,6 +16,7 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Widgets' android.location, after a tap on location("request"): approximate only, and only while on screen. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- Widgets' android.calendar, only after a tap on calendar("request"). -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- Widgets' android.calls (a phone app's contacts, and calling back), only after a tap on calls("request"). The

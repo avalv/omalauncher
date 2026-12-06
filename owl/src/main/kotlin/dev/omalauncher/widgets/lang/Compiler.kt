@@ -1435,8 +1435,10 @@ class Compiler private constructor(
                     }
                 }
                 if (call.name == "calls" && (callsWord == "delete" || callsWord == null)) commands += "delete calls from the call log when you swipe or tap"
-                if (call.name in ASKS && (args.getOrNull(0)?.const as? Str)?.v == "request") {
-                    val ask = "${call.name}(\"request\")"
+                val askWord = (args.getOrNull(0)?.const as? Str)?.v
+                if (call.name == "location" && askWord == "precise") commands += "read the phone's precise location, once you allow it"
+                if (call.name in ASKS && (askWord == "request" || (call.name == "location" && askWord == "precise"))) {
+                    val ask = "${call.name}(\"$askWord\")"
                     val granted = if (call.name == "volume") "x.output.granted" else "x.granted"
                     if (androidSources(call.name).isEmpty()) fail("$ask asks for what source x = android.${call.name} reads: declare it, then $granted says whether it's allowed", call.pos)
                     if (handlerName == "onPress" || handlerName == "onRelease") fail("$ask opens Android's permission dialog over the widget before the finger lifts: put it in onTap", call.pos)

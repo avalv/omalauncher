@@ -1167,7 +1167,7 @@ class WidgetEngine(
 
             ## The phone
 
-            The phone's approximate location, its calendar, the AirPods connected to it and its battery are
+            The phone's location (approximate, or exact once a widget's location("precise") was allowed), its calendar, the AirPods connected to it and its battery are
             `omalauncher location`, `omalauncher calendar [days]`, `omalauncher airpods` and `omalauncher battery`
             (JSON; `omalauncher --help` says more), where the launcher was allowed them.
             `omalauncher notify <title> [text]` puts a notification on the phone, to tell the user something they should

@@ -1474,6 +1474,20 @@ class LangTest {
         assertEquals(listOf("knows roughly where the phone is; check where it sends that"), Review.risks(p.commands).map { it.removePrefix("command ").substringBefore(": ") })
     }
 
+    @Test fun preciseLocationAskedForOnATap() {
+        val src = "widget {\n meta { owl: 31 }\n source here = android.location\n Text { text: here.precise ? \"exact\" : \"rough\"; onTap: location(\"precise\") } }"
+        val p = Compiler.compile(src)
+        assertEquals(listOf("read the phone's approximate location, once you allow it", "read the phone's precise location, once you allow it"), p.commands)
+        val host = TestHost(p)
+        (p.root.single() as WNode.Element).handlers["onTap"]!!.run(Env.root(host), listOf(Num(0.0), Num(0.0)))
+        assertEquals(listOf("location precise"), host.actions)
+        assertTrue(compileError(src.replace("owl: 31", "owl: 30")).contains("needs owl 31"))
+        assertTrue(compileError(src.replace(" Text {", " every 1m { location(\"precise\") }\n Text {")).contains("not in a trigger"))
+        assertTrue(compileError(src.replace("onTap", "onPress")).contains("put it in onTap"))
+        assertTrue(compileError("widget {\n meta { owl: 31 }\n Text { text: \"where?\"; onTap: location(\"precise\") } }").contains("declare it"))
+        assertEquals(listOf("can know exactly where the phone is; check where it sends that"), Review.risks(p.commands.drop(1)).map { it.removePrefix("command ").substringBefore(": ") })
+    }
+
     @Test fun reviewFlagsThePhonesStorage() {
         val why = "reaches the phone's own files (photos, downloads); check nothing sends them elsewhere"
         for (cmd in listOf("ls /sdcard/DCIM", "read file /sdcard/Download/notes.txt", "cp x \"/storage/emulated/0/Download\"", "cd /sdcard")) {

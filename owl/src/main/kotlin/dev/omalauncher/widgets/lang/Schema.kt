@@ -142,7 +142,7 @@ internal val SINCE =
         listOf("android.sms", "sms").associateWith { 29 } +
         mapOf(WIDGET_TILE to 30, TILE_LONG_PRESS to 30) +
         mapOf(SPEECH_LANGUAGE to 31) +
-        listOf("android.speak", "speak", "stopSpeaking", "agent", "android.translate", "translate", "translation").associateWith { 31 }
+        listOf("android.speak", "speak", "stopSpeaking", "agent", "android.translate", "translate", "translation", "location(\"precise\")").associateWith { 31 }
 
 internal const val RTL_LEVEL = 27
 
@@ -358,7 +358,7 @@ internal val ACTION_WORDS =
         "speech" to setOf("start", "stop", "toggle", "cancel", "prepare", "download").let { Words(it, "speech takes ${it.joinToString()}; what's heard is in source x = android.speech") },
         "latch" to KeyNames.latches.toSet().let { Words(it, "latch takes ${it.joinToString()}, and optionally once, locked or off") },
         "translation" to setOf("download").let { Words(it, "translation takes download and a language: translation(\"download\", \"zh-TW\"); its progress is in source x = android.translate, x.packs") },
-        "location" to setOf("request").let { Words(it, "location takes request; where the phone is is in source x = android.location") },
+        "location" to setOf("request", "precise").let { Words(it, "location takes request, or precise for the exact location; where the phone is is in source x = android.location") },
         "calendar" to
             Words(
                 setOf("request", "open"),

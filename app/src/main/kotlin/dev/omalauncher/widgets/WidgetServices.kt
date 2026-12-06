@@ -648,7 +648,7 @@ class WidgetServices(
             "typeText" -> return runtime.keyboard.run { flush(); type(arg) }
             "latch" -> return runtime.keyboard.latch(arg, args.getOrNull(1).textOrNull())
             "pickImages" -> return runtime.keyboard.pickImages()
-            "location" -> return runtime.location.request()
+            "location" -> return runtime.location.request(precise = arg == "precise")
             "calendar" ->
                 return when {
                     arg == "request" -> runtime.calendar.request()
