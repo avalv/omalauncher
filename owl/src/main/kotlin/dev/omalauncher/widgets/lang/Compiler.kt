@@ -13,7 +13,7 @@ class Compiler private constructor(
 
         const val MAX_SCREEN_NODES = 1000
 
-        const val LEVEL = 31
+        const val LEVEL = 30
         private const val MAX_ASSET_BYTES = 2 shl 20
 
         private const val MAX_PAGE = 1000
@@ -23,9 +23,10 @@ class Compiler private constructor(
         fun compile(
             src: String,
             language: String = phoneLanguage(),
+            levelAsWritten: Boolean = false,
         ): Program =
             try {
-                Compiler(Parser.parse(src), src, language).program()
+                Compiler(Parser.parse(src), src, language).also { it.levelAsWritten = levelAsWritten }.program()
             } catch (e: StackOverflowError) {
                 throw CompileError("too deeply nested", 0)
             }
@@ -211,14 +212,18 @@ class Compiler private constructor(
 
     private var reviewing = false
 
-    private var needs: Triple<Int, String, Int>? = null
+    private var needs: Triple<Double, String, Int>? = null
+
+    private var owl = 1.0
+
+    private var levelAsWritten = false
 
     private fun since(
         feature: String,
         pos: Int,
     ) {
-        val v = SINCE[feature] ?: return
-        if (v > (needs?.first ?: 1)) needs = Triple(v, feature, pos)
+        val v = SINCE[feature]?.toDouble() ?: Fork.SINCE[feature] ?: return
+        if (v > (needs?.first ?: 1.0)) needs = Triple(v, feature, pos)
     }
 
     private fun <T> chancy(f: () -> T): T = setting(::chance, f)
@@ -231,8 +236,9 @@ class Compiler private constructor(
     private fun program(): Program {
         val body = ast.body
         val levelField = body.decls.filterIsInstance<Decl.Meta>().flatMap { it.fields }.firstOrNull { it.name == "owl" }
-        val level = levelField?.let { constant(it.value, "meta values").num()?.toInt() ?: fail("owl: takes a number, like owl: 1", it.pos) } ?: 1
-        if (level > LEVEL) fail("this widget needs owl $level; the launcher supports up to $LEVEL, so update the launcher", levelField!!.pos)
+        owl = (levelField?.let { constant(it.value, "meta values").num() ?: fail("owl: takes a number, like owl: 1", it.pos) } ?: 1.0).let { if (levelAsWritten) it else Fork.declared(it) }
+        val level = owl.toInt()
+        if (owl > Fork.LEVEL + 1e-9) fail("this widget needs owl ${Fork.name(owl)}; the launcher supports up to ${Fork.name(Fork.LEVEL)}, so update the launcher", levelField!!.pos)
         if (body.animations.isNotEmpty()) fail("animate belongs inside a node", body.animations[0].pos)
         if (ast.kind == OwlKind.Widget || isFace) {
             for (h in body.handlers) if (h.name != "onTap") fail("a ${ast.kind.word} only takes onTap at the top level", h.pos)
@@ -325,6 +331,7 @@ class Compiler private constructor(
             name = ast.name ?: "widget",
             meta = meta,
             level = level,
+            owl = owl,
             rtl = level >= RTL_LEVEL && textsRtl,
             size = props["size"]?.let { cells(it) },
             statusBar = statusBar,
@@ -359,7 +366,7 @@ class Compiler private constructor(
     }
 
     private fun finish(level: Int) {
-        needs?.let { (v, feature, pos) -> if (level < v) fail("$feature needs owl $v: add meta { owl: $v }", pos) }
+        needs?.let { (v, feature, pos) -> if (owl + 1e-9 < v) fail("$feature needs owl ${Fork.name(v)}: add meta { owl: ${Fork.name(v)} }", pos) }
         webAt?.let { if (!browser) fail("web(...) steers this file's Browser, and it has none: add Browser { url: \"https://host/page\" }", it) }
     }
 
@@ -422,6 +429,7 @@ class Compiler private constructor(
             name = ast.name ?: "app",
             meta = meta,
             level = level,
+            owl = owl,
             rtl = level >= RTL_LEVEL && textsRtl,
             globals = globals,
             screen = tree,
@@ -493,6 +501,7 @@ class Compiler private constructor(
             name = ast.name ?: "panel",
             meta = meta,
             level = level,
+            owl = owl,
             rtl = level >= RTL_LEVEL && textsRtl,
             globals = globals,
             screen = tree,
@@ -547,6 +556,7 @@ class Compiler private constructor(
             name = ast.name ?: ast.kind.word,
             meta = meta,
             level = level,
+            owl = owl,
             rtl = level >= RTL_LEVEL && textsRtl,
             globals = globals,
             screen = tree,
@@ -601,7 +611,11 @@ class Compiler private constructor(
             commands += prefix + it
             return
         }
-        val shapes = shapes(e, s)?.takeIf { it.all(ShellWords::quotable) }
+        val shapes =
+            runningBranches(e, s)
+                .flatMap { shapes(it, s) ?: return built(prefix, what) }
+                .distinct()
+                .takeIf { it.size <= MAX_SHAPES && it.all(ShellWords::quotable) }
         if (shapes == null) {
             commands += "$prefix$what built from widget values"
             return
@@ -611,6 +625,23 @@ class Compiler private constructor(
             commands += prefix + shape
         }
     }
+
+    private fun built(
+        prefix: String,
+        what: String,
+    ) {
+        commands += "$prefix$what built from widget values"
+    }
+
+    private fun runningBranches(
+        e: Expr,
+        s: Scope,
+    ): List<Expr> =
+        when {
+            e is Expr.Cond -> runningBranches(e.a, s) + runningBranches(e.b, s)
+            reviewed(e, s) == Null -> emptyList()
+            else -> listOf(e)
+        }
 
     private fun shapes(
         e: Expr,
@@ -1346,12 +1377,12 @@ class Compiler private constructor(
                 val arity = Builtins.actions[call.name] ?: fail("'${call.name}' isn't an action (${Builtins.actions.keys.joinToString()})", call.pos)
                 if (call.args.size !in arity) fail("${call.name} takes ${arity.first}-${arity.last} values", call.pos)
                 val args = call.args.map { ex(it, scope) }
+                val c = (args.firstOrNull()?.const as? Str)?.v
                 ACTION_WORDS[call.name]?.let { w ->
-                    val c = (args.firstOrNull()?.const as? Str)?.v
                     if (c != null && c !in w.words && !(w.numbers && c.toDoubleOrNull() != null)) fail(w.message, call.pos)
                     w.forms[c]?.let { (arity, usage) -> if (call.args.size !in arity) fail("it's $usage", call.pos) }
-                    if ("${call.name}(\"$c\")" in SINCE) since("${call.name}(\"$c\")", call.pos)
                 }
+                if (c != null && ("${call.name}(\"$c\")" in SINCE || Fork.known("${call.name}(\"$c\")"))) since("${call.name}(\"$c\")", call.pos)
                 since(call.name, call.pos)
                 if (call.name == "web" && webAt == null) webAt = call.pos
                 if (call.name == "notification" && call.args.size != 2) since("notification(\"action\")", call.pos)

@@ -178,6 +178,11 @@ class NativeTerminalView(
         invalidateRows()
     }
 
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        if (visibility == View.VISIBLE) invalidateRows()
+    }
+
     private fun fitGrid() {
         if (width == 0 || height == 0) return
         val cols = ((width - 2 * padPx) / cellWidth).coerceAtLeast(1)

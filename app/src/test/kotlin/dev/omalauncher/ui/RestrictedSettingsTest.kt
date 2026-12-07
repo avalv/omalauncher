@@ -10,19 +10,28 @@ import org.junit.Test
 class RestrictedSettingsTest {
     private val v = Build.VERSION_CODES.VANILLA_ICE_CREAM
 
-    @Test fun smsFromAFileOrDownloadIsBlocked() {
+    @Test fun smsFromAnythingButAStoreIsBlocked() {
         assertTrue(RestrictedSettings.blocks(Manifest.permission.READ_SMS, v, PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE))
         assertTrue(RestrictedSettings.blocks(Manifest.permission.SEND_SMS, v + 2, PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE))
+        assertTrue(RestrictedSettings.blocks(Manifest.permission.READ_SMS, v + 2, PackageInstaller.PACKAGE_SOURCE_OTHER))
+        assertTrue(RestrictedSettings.blocks(Manifest.permission.READ_SMS, v, PackageInstaller.PACKAGE_SOURCE_UNSPECIFIED))
+        assertTrue(RestrictedSettings.blocks(Manifest.permission.READ_SMS, v, null))
     }
 
-    @Test fun storesAdbAndUnknownSourcesAskNormally() {
+    @Test fun storesAskNormally() {
         assertFalse(RestrictedSettings.blocks(Manifest.permission.READ_SMS, v, PackageInstaller.PACKAGE_SOURCE_STORE))
-        assertFalse(RestrictedSettings.blocks(Manifest.permission.READ_SMS, v, PackageInstaller.PACKAGE_SOURCE_OTHER))
-        assertFalse(RestrictedSettings.blocks(Manifest.permission.READ_SMS, v, null))
     }
 
     @Test fun beforeAndroid15AndOtherPermissionsAskNormally() {
         assertFalse(RestrictedSettings.blocks(Manifest.permission.READ_SMS, v - 1, PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE))
         assertFalse(RestrictedSettings.blocks(Manifest.permission.READ_CALL_LOG, v, PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE))
+    }
+
+    @Test fun accessibilityFromAFileIsBlockedFromAndroid13() {
+        val t = Build.VERSION_CODES.TIRAMISU
+        assertTrue(RestrictedSettings.blocksAccessibility(t, PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE))
+        assertTrue(RestrictedSettings.blocksAccessibility(t, PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE))
+        assertFalse(RestrictedSettings.blocksAccessibility(t, PackageInstaller.PACKAGE_SOURCE_STORE))
+        assertFalse(RestrictedSettings.blocksAccessibility(t - 1, PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE))
     }
 }

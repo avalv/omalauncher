@@ -40,7 +40,8 @@ class Review(
         // Both name the author and the name as groups 2 and 3; a page's number is PAGE's group 4.
         val m = PATH.matchEntire(path) ?: PAGE.matchEntire(path)
         if (m == null) {
-            errors += "widgets go at widgets/<author>/<name>/widget.owl, faces at faces/<author>/<name>/face.owl and apps at apps/<author>/<name>/app.owl, " +
+            errors += "widgets go at widgets/<author>/<name>/widget.owl, faces at faces/<author>/<name>/face.owl, apps at apps/<author>/<name>/app.owl " +
+                "and panels at panels/<author>/<name>/panel.owl, " +
                 "in lowercase letters, digits and dashes (got $path); a face's other pages go beside it as page-2.owl, page-3.owl, …"
         } else {
             author = m.groupValues[2]
@@ -51,7 +52,7 @@ class Review(
         if (size > MAX_BYTES) errors += "the file is ${size / 1024} KB; the limit is ${MAX_BYTES / 1024} KB"
         val p =
             try {
-                Compiler.compile(text)
+                Compiler.compile(text, levelAsWritten = true)
             } catch (e: CompileError) {
                 errors += "doesn't compile: " + Source(text).format(e)
                 return
@@ -93,7 +94,7 @@ class Review(
         // A later page has no version of its own: changing it needs face.owl's to go up, which the CLI checks.
         val before = previous
         if (before != null) {
-            val old = runCatching { Compiler.compile(before) }.getOrNull()
+            val old = runCatching { Compiler.compile(before, levelAsWritten = true) }.getOrNull()
             val oldVersion = Catalog.metaText(old?.meta?.get("version"))
             if (page == 1 && version != null && oldVersion != null && Catalog.compareVersions(version, oldVersion) <= 0) {
                 errors += "this changes an existing widget, so its version must go up (main has $oldVersion)"
@@ -156,7 +157,7 @@ class Review(
 
     companion object {
         const val MAX_BYTES = 1024 * 1024
-        val PATH = Regex("""(widget|face|app)s/([a-z0-9][a-z0-9-]{0,38})/([a-z0-9][a-z0-9-]{0,38})/\1\.owl""")
+        val PATH = Regex("""(widget|face|app|panel)s/([a-z0-9][a-z0-9-]{0,38})/([a-z0-9][a-z0-9-]{0,38})/\1\.owl""")
         const val PAGES_LEVEL = 14
 
         val PAGE = Regex("""(face)s/([a-z0-9][a-z0-9-]{0,38})/([a-z0-9][a-z0-9-]{0,38})/page-([2-9]|[1-9][0-9])\.owl""")

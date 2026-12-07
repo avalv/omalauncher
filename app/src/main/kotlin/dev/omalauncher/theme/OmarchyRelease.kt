@@ -1,5 +1,6 @@
 package dev.omalauncher.theme
 
+import androidx.annotation.WorkerThread
 import dev.omalauncher.net.httpGet
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.upgrade.writeAtomically
@@ -20,7 +21,7 @@ data class ReleaseFiles(
     val files: List<ReleaseFile>,
 ) {
     companion object {
-        /** Lines of "size path" after one "ref <commit>"; "#" lines are comments. */
+        /** Lines of "size path" after one "ref <omarchy commit> <backgrounds commit>"; "#" lines are comments. */
         fun parse(text: String): ReleaseFiles {
             var ref = ""
             val files = mutableListOf<ReleaseFile>()
@@ -40,8 +41,9 @@ class OmarchyRelease(
 ) {
     private val marker = File(dir, ".omalauncher-ref")
 
-    fun isCurrent() = runCatching { marker.readText().trim() }.getOrNull() == ThemeStore.OMARCHY_REF
+    fun isCurrent() = runCatching { marker.readText().trim() }.getOrNull() == ThemeStore.RELEASE
 
+    @WorkerThread
     fun downloadTheme(
         name: String,
         background: String?,
@@ -52,6 +54,7 @@ class OmarchyRelease(
         writeAtomically(File(theme, "colors.toml"), fetch("themes/$name/colors.toml"))
     }
 
+    @WorkerThread
     fun download(
         release: ReleaseFiles,
         picked: String,
@@ -110,8 +113,14 @@ class OmarchyRelease(
     }
 }
 
-private fun fetchRaw(path: String): ByteArray =
-    httpGet("https://raw.githubusercontent.com/omacom/omarchy/${ThemeStore.OMARCHY_REF}/$path", connectTimeout = 15_000, readTimeout = 30_000)
+private fun fetchRaw(path: String): ByteArray = httpGet(rawUrl(path), connectTimeout = 15_000, readTimeout = 30_000)
+
+private val THEME_BACKGROUND = Regex("^themes/([^/]+)/backgrounds/(.+)$")
+
+internal fun rawUrl(path: String): String =
+    THEME_BACKGROUND.matchEntire(path)?.let { m ->
+        "https://raw.githubusercontent.com/omacom/omarchy-themes-backgrounds/${ThemeStore.BACKGROUNDS_REF}/${m.groupValues[1]}/${m.groupValues[2]}"
+    } ?: "https://raw.githubusercontent.com/omacom/omarchy/${ThemeStore.OMARCHY_REF}/$path"
 
 /**
  * Omarchy 4.5 dropped Osaka Jade. Omarchy keeps whoever uses such a theme on

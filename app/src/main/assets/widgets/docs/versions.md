@@ -2,7 +2,7 @@
 
 Part of the widget docs: README.md, one folder up, comes first, and paths here are from the widgets folder.
 
-`meta { owl: N }` is the language version a file needs; this launcher has 31, and without `meta` it's 1. Declare
+`meta { owl: N }` is the language version a file needs; this launcher has 30.1, and without `meta` it's 1. Declare
 the highest level of what the file uses: using something from a later level than the file declares is an error,
 and a launcher older than the level says "update the launcher" instead of failing on what it doesn't know. Declaring
 higher than the file needs only shuts out older launchers: a store widget at the lowest level that works reaches the most phones.
@@ -48,5 +48,14 @@ higher than the file needs only shuts out older launchers: a store widget at the
 - **27**: a file whose `strings` has a set for a right-to-left language (`ar`, `fa`, `he`, `ur` and the others docs/declarations.md lists) is laid out right to left on a phone in that language; see Right to left in docs/declarations.md
 - **28**: 4000 drawing calls per frame and 64 images on show at once, where launchers before it stop at 2000 and 32 (see Limits in README.md); no new names
 - **29**: Input's `font`, `android.calls` and `calls`; `x = paste()`, the clipboard's text; `android.sms` and `sms`
-- **30**: a widget's `tile: false`, a widget without the launcher's tile around it; `onLongPress` on a tile's nodes, which fires while the user has locked home's layout (`home.layout-lock`); before it, long-press on a tile was only home's
-- **31**: `speech("start", language)`, `speech("start", {languages, engine, pause, speakers})` and `android.speech`'s `phrases`, `partial`, `language` and `engine`; `speak` (`through: "phone"` too), `stopSpeaking` and `android.speak` (`headphones` too); `agent("claude")` (with `effort`) and `agent("codex")` with `send` and `on … each`; `translate`, `translation("download")` and `android.translate`; `location("precise")` and `android.location`'s `precise`; `speech("prepare", …)` and `speech("download", …)` with `android.speech`'s `ready`, `known`, `needs`, `downloading` and `progress`; a `screen { title: "" }` opens without the frame
+- **30**: `launcher("lock")`, which locks the screen (the launcher from GitHub and F-Droid) and older launchers ignore
+
+## This fork
+
+Omalauncher A, this fork of the launcher, numbers what it adds after the level it's built on: 30.1 comes after the
+author's 30 and before the author's next level, 31. A file written for the fork declares `owl: 30.1`; files that
+declare `owl: 31` from before this numbering read as 30.1 until the author's 31 is out. The author's launcher doesn't
+have these.
+
+- **30** (this fork): a widget's `tile: false`, a widget without the launcher's tile around it; `onLongPress` on a tile's nodes, which fires while the user has locked home's layout (`home.layout-lock`); before it, long-press on a tile was only home's
+- **30.1** (this fork): `speech("start", language)`, `speech("start", {languages, engine, pause, speakers})` and `android.speech`'s `phrases`, `partial`, `language` and `engine`; `speak` (`through: "phone"` too), `stopSpeaking` and `android.speak` (`headphones` too); `agent("claude")` (with `effort`) and `agent("codex")` with `send` and `on … each`; `translate`, `translation("download")` and `android.translate`; `location("precise")` and `android.location`'s `precise`; `speech("prepare", …)` and `speech("download", …)` with `android.speech`'s `ready`, `known`, `needs`, `downloading` and `progress`; a `screen { title: "" }` opens without the frame

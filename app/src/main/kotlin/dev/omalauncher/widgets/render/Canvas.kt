@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.createBitmap
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.widgets.lang.Builtins
@@ -294,7 +295,9 @@ private class Painter(
 
     private var alpha = 1f
 
-    private val numbers = FloatArray(MAX_ARGS)
+    private val numbersByDepth = ArrayList<FloatArray>()
+
+    private var depth = 0
 
     fun eval(
         ev: dev.omalauncher.widgets.lang.Ev,
@@ -523,9 +526,22 @@ private class Painter(
         env: Env,
     ) {
         if (++ops > MAX_OPS) throw WidgetError("more than $MAX_OPS drawing calls in one frame")
+        if (depth == numbersByDepth.size) numbersByDepth += FloatArray(MAX_ARGS)
+        val v = numbersByDepth[depth++]
+        try {
+            drawOp(n, env, v)
+        } finally {
+            depth--
+        }
+    }
+
+    private fun DrawScope.drawOp(
+        n: WNode.Draw,
+        env: Env,
+        v: FloatArray,
+    ) {
         val values = if (n.op == "path" || n.op == "text" || n.op == "image" || n.op == "sprite" || n.op == "scene" || n.op == "model") 1 else 0
         val first = if (values > 0) eval(n.args[0], env) else Null
-        val v = numbers
         for (i in values until n.args.size) v[i] = n.args[i].num(env, 0.0).toFloat()
         if (n.op == "model") return model(n, env, first)
         val named = NamedArgs(n.named, env)
@@ -840,7 +856,7 @@ private class Textures(
         svgs[picture]?.let { return it }
         if (picture.width <= 0 || picture.height <= 0) return null
         val scale = SVG_TEXTURE_SIDE.toFloat() / maxOf(picture.width, picture.height)
-        val bitmap = android.graphics.Bitmap.createBitmap(maxOf(1, (picture.width * scale).toInt()), maxOf(1, (picture.height * scale).toInt()), android.graphics.Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(maxOf(1, (picture.width * scale).toInt()), maxOf(1, (picture.height * scale).toInt()))
         drawPicture(android.graphics.Canvas(bitmap), image, 0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat())
         if (svgs.size >= MAX_KEPT) svgs.clear()
         svgs[picture] = bitmap
@@ -851,7 +867,7 @@ private class Textures(
 /** Declared for every shader; widget code must not declare them again. */
 private const val SHADER_HEADER = "uniform float2 size;\nuniform float time;\n"
 
-private val CLEAR_PIXEL: android.graphics.Bitmap by lazy { android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888) }
+private val CLEAR_PIXEL: android.graphics.Bitmap by lazy { createBitmap(1, 1) }
 
 private fun flatFloats(v: Lst): FloatArray {
     var out = FloatArray(16)

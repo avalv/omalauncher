@@ -12,6 +12,7 @@ is picked in settings › gestures, or in style.toml as the panel's file name (s
 [gestures]
 swipe-up = "my-drawer.owl"     # drawer.owl by default; "none" leaves the swipe to tapping the bar
 swipe-down = "controls.owl"    # "none" by default: nothing until one is picked
+double-tap = "voice.owl"       # "none" by default; "lock" locks the screen (GitHub and F-Droid builds)
 ```
 
 Besides a panel or "none", a swipe can open Android's own: `"notifications"`, the notification shade, or
@@ -29,6 +30,11 @@ swipe-up-right = "work-drawer.owl"
 
 A panel on a third of swipe up takes the drawer's place above the bar: the keyboard comes up for it and what's typed in
 the bar goes to it, as in the drawer, so give it `keyboard: false` to keep the keyboard down.
+
+The store has a section of panels too (settings › gestures › more panels in the store): installing one asks which
+gesture opens it. A store panel is `market-panel-<author>-<name>.owl`; docs/sharing.md says how to submit one.
+
+A double tap counts where no tile takes the taps: empty space, or a face whose touch handlers don't take them.
 
 The drawer is the panel picked for swiping up, else `drawer.owl`, else `.stock-drawer.owl`: the drawer as this
 launcher ships it, which it keeps that way. So a drawer that's removed or stops compiling never locks anyone out of

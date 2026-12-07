@@ -17,7 +17,9 @@ val sherpaAar = file("libs/sherpa-onnx.aar")
 
 android {
     namespace = "dev.omalauncher"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     ndkVersion = prootNdk
 
     defaultConfig {
@@ -25,8 +27,8 @@ android {
         applicationIdSuffix = ".avalv"
         minSdk = 29
         targetSdk = 37
-        versionCode = 51
-        versionName = "1.15.0"
+        versionCode = 53
+        versionName = "1.17.0"
         ndk { abiFilters += "arm64-v8a" }
     }
 
@@ -206,6 +208,7 @@ composeCompiler {
 
 dependencies {
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.navigationevent)
     implementation(libs.compose.runtime)
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)

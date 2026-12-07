@@ -140,9 +140,7 @@ internal val SINCE =
         listOf("android.calls", "calls").associateWith { 29 } +
         mapOf("paste" to 29) +
         listOf("android.sms", "sms").associateWith { 29 } +
-        mapOf(WIDGET_TILE to 30, TILE_LONG_PRESS to 30) +
-        mapOf(SPEECH_LANGUAGE to 31) +
-        listOf("android.speak", "speak", "stopSpeaking", "agent", "android.translate", "translate", "translation", "location(\"precise\")").associateWith { 31 }
+        mapOf("launcher(\"lock\")" to 30)
 
 internal const val RTL_LEVEL = 27
 

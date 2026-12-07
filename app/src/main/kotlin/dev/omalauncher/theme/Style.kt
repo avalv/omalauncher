@@ -189,6 +189,7 @@ class Style(
                 true,
                 "The empty page after home's last, for new tiles; false shows it only while a tile is carried, to drop it on.",
             )
+        val PARALLAX = Setting.Flag("home.parallax", true, "The wallpaper slides a little as home's pages are swiped, the Android wallpaper too; false holds it still, centered.")
         val HOME_PAGE = Setting.Count("home.home-page", 1, -99..99, "The page home opens on and Home returns to: 1 is the first page of tiles, 0 the face left of it, -1 the one left of that. A number with no page of its own takes the first page after it, or the last page when it is past them all.")
         val COLUMNS = Setting.Count("home.columns", 6, 4..9, "Columns of home's grid. Fewer make bigger cells, and apps show their names under their icons once a cell is tall enough.")
         val SUBGRID = Setting.Count("home.subgrid", 1, 1..5, "Splits each of home's cells into this many by this many, for placing and sizing widgets more finely; apps and folders still take a whole cell.")
@@ -313,6 +314,13 @@ class Style(
                 "none",
                 "What swiping down on home opens: \"none\" nothing, \"notifications\" Android's notification shade, \"quick-settings\" its quick settings, or a panel's file name in ~/.config/omalauncher/widgets (\"my-panel.owl\"); one that's gone or doesn't compile opens nothing.",
             )
+        val DOUBLE_TAP =
+            Setting.Text(
+                "gestures.double-tap",
+                "none",
+                "What a double tap on home does where no tile or face takes the taps: \"none\" nothing, \"lock\" locks the screen (the launcher from GitHub and F-Droid, once its accessibility service is on in settings › gestures), or a panel's file name in ~/.config/omalauncher/widgets (\"my-panel.owl\") opens it; one that's gone or doesn't compile does nothing.",
+            )
+
         val SWIPE_UP_ZONES = SwipeZone.entries.associateWith { zone("swipe-up", it) }
         val SWIPE_DOWN_ZONES = SwipeZone.entries.associateWith { zone("swipe-down", it) }
 
@@ -370,9 +378,9 @@ object StyleFile {
 
     val ALL: List<Setting<*>> =
         with(Style) {
-            listOf(THEME, BACKGROUND, FONT, APP_TILES, LAYOUT_LOCK, ROTATION, RECENT_APPS, PROMPT_BAR, EMPTY_PAGE_LEFT, EMPTY_PAGE_RIGHT, HOME_PAGE, COLUMNS, SUBGRID, FORCE_SINGLE_PAGE, COVER_SCREEN, UNFOLDED_LAYOUT, UNFOLDED_COLUMNS, GAPS_IN, GAPS_OUT, TILE_OPACITY, TILE_FROST, TILE_BORDER_WIDTH, TILE_BORDER, TILE_BORDER_FOCUSED) +
+            listOf(THEME, BACKGROUND, FONT, APP_TILES, LAYOUT_LOCK, ROTATION, RECENT_APPS, PROMPT_BAR, EMPTY_PAGE_LEFT, EMPTY_PAGE_RIGHT, PARALLAX, HOME_PAGE, COLUMNS, SUBGRID, FORCE_SINGLE_PAGE, COVER_SCREEN, UNFOLDED_LAYOUT, UNFOLDED_COLUMNS, GAPS_IN, GAPS_OUT, TILE_OPACITY, TILE_FROST, TILE_BORDER_WIDTH, TILE_BORDER, TILE_BORDER_FOCUSED) +
                 listOf(SCREEN_GAPS_OUT, SCREEN_BORDER_WIDTH, KEYBAR_GAPS_OUT, KEYBAR_BORDER_WIDTH, MONOCHROME_ICONS, ICON_PACK) + FOLDERS + listOf(CORNER_SCALE) +
-                listOf(STATUS_BAR_SHOWN) + STATUS_BAR.all + NAVIGATION_BAR.all + listOf(TERMINAL_BUILT_IN, TERMINAL_FONT, TERMINAL_TEXT, TERMINAL_SUGGESTIONS, KEYBOARD_BUTTON, SWIPE_UP, SWIPE_DOWN) + SWIPE_UP_ZONES.values + SWIPE_DOWN_ZONES.values
+                listOf(STATUS_BAR_SHOWN) + STATUS_BAR.all + NAVIGATION_BAR.all + listOf(TERMINAL_BUILT_IN, TERMINAL_FONT, TERMINAL_TEXT, TERMINAL_SUGGESTIONS, KEYBOARD_BUTTON, SWIPE_UP, SWIPE_DOWN, DOUBLE_TAP) + SWIPE_UP_ZONES.values + SWIPE_DOWN_ZONES.values
         }
 
     private val byKey = ALL.associateBy { it.key }

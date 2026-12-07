@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.omalauncher.net.LocalNetwork
 import dev.omalauncher.R
+import dev.omalauncher.system.ScreenLock
 import dev.omalauncher.Runtime
 import dev.omalauncher.system.declares
 import dev.omalauncher.system.hasPermission
@@ -37,6 +38,7 @@ import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.appDetails
 import dev.omalauncher.ui.card
 import dev.omalauncher.ui.rememberAskPermission
+import dev.omalauncher.ui.rememberAskPermissions
 import dev.omalauncher.widgets.runtime.PhoneCalls
 import dev.omalauncher.widgets.runtime.VoipCalls
 
@@ -82,7 +84,7 @@ fun PermissionsScreen(
     val askCallLog = rememberAskPermission(Manifest.permission.READ_CALL_LOG, then = answered)
     val askContacts = rememberAskPermission(Manifest.permission.READ_CONTACTS, then = answered)
     val askCalling = rememberAskPermission(Manifest.permission.CALL_PHONE, then = answered)
-    val askSms = rememberAskPermission(Manifest.permission.READ_SMS, then = answered)
+    val askSms = rememberAskPermissions(listOf(Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS), then = answered)
 
     @SuppressLint("InlinedApi")
     val askBluetooth = rememberAskPermission(Manifest.permission.BLUETOOTH_CONNECT, then = answered)
@@ -133,9 +135,21 @@ fun PermissionsScreen(
                     Permission(
                         R.string.permissions_sms,
                         stringResource(R.string.permissions_sms_uses),
-                        context.hasPermission(Manifest.permission.READ_SMS),
+                        context.hasPermission(Manifest.permission.READ_SMS) && context.hasPermission(Manifest.permission.SEND_SMS),
                         askSms,
                         appDetails,
+                    )
+                } else {
+                    null
+                },
+                if (runtime.gestures.canLock) {
+                    val accessibility: () -> Unit = { runCatching { context.startActivity(ScreenLock.settings()) } }
+                    Permission(
+                        R.string.permissions_screen_lock,
+                        stringResource(R.string.permissions_screen_lock_uses),
+                        ScreenLock.on,
+                        accessibility,
+                        accessibility,
                     )
                 } else {
                     null
