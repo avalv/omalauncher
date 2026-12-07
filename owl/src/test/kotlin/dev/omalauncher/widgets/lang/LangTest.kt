@@ -68,8 +68,13 @@ class LangTest {
         override fun send(
             slot: Int,
             message: Value,
+            id: Value,
         ) {
-            actions += "send $slot $message"
+            actions += "send $slot $message" + (if (id != Null) " id $id" else "")
+        }
+
+        override fun interrupt(slot: Int) {
+            actions += "interrupt $slot"
         }
 
         var clipboard = ""
@@ -1461,6 +1466,17 @@ class LangTest {
         assertTrue(compileError(src.replace("source tr = agent(\"claude\", {model: \"haiku\", system: \"translate\"})", "source tr = agent(\"claude\") every 5s")).contains("takes no every"))
         assertTrue(compileError(src.replace("text: tr.busy ? tr.text : got", "text: agent(\"claude\")")).contains("is a source"))
         assertTrue(compileError(src.replace("send(tr, \"hi\")", "send(got, \"hi\")")).contains("ws(...) or agent(...) source"))
+    }
+
+    @Test fun aReplyComesBackWithItsIdAndCanBeInterrupted() {
+        val src = "widget {\n meta { owl: 30.1 }\n source tr = agent(\"claude\", {session: \"menu\"})\n state n = 7\n on n { send(tr, \"hi\", {bubble: n})\n interrupt(tr) }\n Text { text: tr.id } }"
+        val p = Compiler.compile(src)
+        val host = TestHost(p)
+        p.triggers.forEach { it.action.run(Env.root(host), emptyList()) }
+        assertEquals(listOf("send 0 hi id {bubble: 7}", "interrupt 0"), host.actions)
+        assertTrue(compileError(src.replace("interrupt(tr)", "interrupt(n)")).contains("interrupt's value is an agent(...) source"))
+        assertTrue(compileError(src.replace("interrupt(tr)", "interrupt()")).contains("interrupt(source) takes an agent"))
+        assertTrue(compileError("widget {\n meta { owl: 17 }\n source s = ws(\"wss://x.test/\")\n Text { text: 1; onTap: send(s, 1, 2) } }").contains("takes no id"))
     }
 
     @Test fun androidLocationAskedForOnATap() {

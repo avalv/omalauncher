@@ -822,7 +822,7 @@ class Compiler private constructor(
                 }
             }
             e is Expr.Call && e.name == "agent" -> {
-                if (e.args.size !in 1..2 || e.named.isNotEmpty()) fail("agent(\"claude\") takes the agent and optionally {model, system}", e.pos)
+                if (e.args.size !in 1..2 || e.named.isNotEmpty()) fail("agent(\"claude\") takes the agent and optionally {model, effort, system, session}", e.pos)
                 if (d.every != null || d.timeout != null || d.json || d.status || d.optional) fail("agent(...) answers what you send it; it takes no every, timeout, json, status or optional", d.pos)
                 since("agent", e.pos)
                 val agent = ((e.args[0] as? Expr.Lit)?.value as? Str)?.v
@@ -1370,6 +1370,7 @@ class Compiler private constructor(
                 val call = s.call as Expr.Call
                 if (call.name == "post") return post(call, scope, null)
                 if (call.name == "send") return send(call, scope)
+                if (call.name == "interrupt") return interrupt(call, scope)
                 if (call.name == "paste") fail("paste() puts the clipboard's text into a state: pasted = paste()", call.pos)
                 if (call.name == "shortcuts") fail("shortcuts(...) puts an app's shortcuts into a state, when they've loaded: menuShortcuts = shortcuts(a.key)", call.pos)
                 val arity = Builtins.actions[call.name] ?: fail("'${call.name}' isn't an action (${Builtins.actions.keys.joinToString()})", call.pos)
@@ -1525,16 +1526,28 @@ class Compiler private constructor(
         call: Expr.Call,
         scope: Scope,
     ): (Env) -> Unit {
-        if (call.args.size != 2 || call.named.isNotEmpty()) fail("send(source, message) takes a ws(...) or agent(...) source and a message", call.pos)
+        if (call.args.size !in 2..3 || call.named.isNotEmpty()) fail("send(source, message) takes a ws(...) or agent(...) source and a message", call.pos)
         since("send", call.pos)
         val slot = messageSlot(call.args[0], scope) ?: fail("send's first value is a ws(...) or agent(...) source, by its name: send(feed, {type: \"hello\"})", call.args[0].pos)
         if ((globals[slot] as Global.Source).kind == "agent") {
             val message = ex(call.args[1], scope)
-            return { env -> env.host.send(slot, message(env)) }
+            val id = call.args.getOrNull(2)?.let { ex(it, scope) }
+            return { env -> env.host.send(slot, message(env), id?.invoke(env) ?: Null) }
         }
+        if (call.args.size == 3) fail("send(feed, message) takes no id: an id comes back only from an agent(...) source", call.args[2].pos)
         val url = wsUrl(slot)
         val message = request(url, root) { withSecrets { ex(call.args[1], scope) } }
         return { env -> env.host.send(slot, message(env)) }
+    }
+
+    private fun interrupt(
+        call: Expr.Call,
+        scope: Scope,
+    ): (Env) -> Unit {
+        if (call.args.size != 1 || call.named.isNotEmpty()) fail("interrupt(source) takes an agent(...) source: interrupt(tr)", call.pos)
+        val slot = messageSlot(call.args[0], scope)?.takeIf { (globals[it] as Global.Source).kind == "agent" }
+            ?: fail("interrupt's value is an agent(...) source, by its name: interrupt(tr)", call.args[0].pos)
+        return { env -> env.host.interrupt(slot) }
     }
 
     private fun messageSlot(

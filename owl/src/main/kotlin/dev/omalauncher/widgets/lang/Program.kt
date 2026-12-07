@@ -44,7 +44,10 @@ interface Host {
     fun send(
         slot: Int,
         message: Value,
+        id: Value = Null,
     ) {}
+
+    fun interrupt(slot: Int) {}
 
     val budget: Budget
 

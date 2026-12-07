@@ -52,7 +52,8 @@ after it in its block (and blocks inside them), and needs a name not used for a 
 | `notify("title", "text")` | posts an Android notification (if the launcher may post them) |
 | `post("https://...", body, headers)` | sends an HTTP POST from Android: a map or list `body` goes as JSON, text as it is; `headers` is a map like `http(...)`'s. `x = post(...)` puts the answer into the state `x` when it arrives (of two sent into the same state, the last one's, even if the first answers later): `{code, ok, out, err}`, with `out` parsed when it's JSON and `err` why it failed (code -1 when no answer came: offline, a timeout, a redirect it didn't follow). `method: "PUT"`, `"PATCH"` or `"DELETE"` sends that instead (owl 12), and `pin:` trusts one certificate of a server of your own (owl 17). Never retried; a null URL sends nothing. When it succeeds, the widget's sources run again. See Sending (owl 8) |
 | `send(x, message)` | sends a message on the `ws(...)` source `x`'s connection: a map or list as JSON, anything else as its text. Dropped, with an error, while it isn't connected. See WebSockets (owl 17) |
-| `send(x, text)` on an `agent(...)` | says `text` to the agent; it answers after what it was asked before. `send(x, null)` forgets the conversation and starts a new one with the same `system`. See Agents (owl 30.1) |
+| `send(x, text)` on an `agent(...)` | says `text` to the agent; it answers after what it was asked before. `send(x, text, id)` tags the message with any value, a number or `{bubble: 3}`: while the agent answers it, and in `on x each` for its reply, `x.id` is that value, so a reply lands where it belongs however many wait in line. `send(x, null)` forgets the conversation and starts a new one with the same `system`. See Agents (owl 30.1) |
+| `interrupt(x)` on an `agent(...)` | stops the reply the agent is writing: `x.text` keeps what it wrote so far, `on x each` doesn't run for it, and the next message in line goes on. For a voice app, when the user starts talking again. See Agents (owl 30.1) |
 | `web("back")` | steers the file's `Browser`: `back`, `forward`, `reload` or `stop`. A file without a Browser doesn't compile with it. See docs/browser.md (owl 18) |
 | `url("https://...")` | opens in the Android browser. Other links open in the app that takes them: `tel:` the dialer, `geo:` maps, `mailto:` email |
 | `share(text)` | opens Android's share sheet with the text (owl 7) |
@@ -261,8 +262,15 @@ app "kitchen timer" {
 ## Agents
 
 `source x = agent("claude", {...})` talks to Claude Code, and `agent("codex", {...})` to OpenAI's Codex, in this
-Linux on the user's own subscription (owl 30.1). It starts when the widget shows and stays warm, so a reply takes a second or two, not a cold
-start each time. `system` is the whole system prompt: write the agent's job there, and how to read what
+Linux on the user's own subscription (owl 30.1). It starts when the widget shows, so the first reply takes about a second,
+not a cold start. After 3 minutes without a message, Claude goes to sleep and frees its memory; the next `send` wakes it,
+which adds under a second, and it carries on the same conversation. The conversation lasts while the widget is on the
+phone, through its screen closing and opening again, until `send(x, null)` or a change of `model`, `effort` or `system`.
+`session: "name"` keeps it longer: the same name picks it up tomorrow, after the launcher restarts too, for 30 days
+since its last message. Codex doesn't sleep: it stays up while the widget shows and starts over when it opens again.
+
+Tag each message with `send(x, text, id)` when replies go to different places, like one bubble per phrase: `x.id` is the
+id of the message being answered, and in `on x each` the one the reply is for. `interrupt(x)` stops a reply halfway. `system` is the whole system prompt: write the agent's job there, and how to read what
 you send. Send the user's words as data, so the model treats them as material for its job, not as a
 request to it: a translator that gets "Where is the station?" bare may answer the question instead. Read
 `sentences` aloud as they come, rather than the whole reply at the end, and the first words sound a second sooner.

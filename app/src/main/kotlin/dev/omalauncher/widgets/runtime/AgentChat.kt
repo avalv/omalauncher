@@ -18,6 +18,12 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import java.io.IOException
 
+data class AgentSession(
+    val id: String,
+    val kept: Boolean,
+    val forget: Boolean = false,
+)
+
 class AgentChat(
     private val proot: Proot,
 ) {
@@ -26,9 +32,10 @@ class AgentChat(
         model: String?,
         system: String?,
         effort: String?,
+        session: AgentSession?,
         input: ReceiveChannel<String>,
     ): Flow<String> {
-        val command = command(agent, model, system, effort)
+        val command = command(agent, model, system, effort, session)
         return callbackFlow {
             val process = proot.process(command).start()
             launch(Dispatchers.IO) {
@@ -73,6 +80,29 @@ class AgentChat(
 
         private val MODEL = Regex("[A-Za-z0-9._\\-\\[\\]]{1,80}")
 
+        private val SESSION_ID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+
+        const val KEPT_DAYS = 30
+
+        const val ONCE_MINUTES = 24 * 60
+
+        private fun sessionStart(session: AgentSession): String {
+            require(SESSION_ID.matches(session.id)) { "session id ${session.id} isn't a UUID" }
+            val kind = if (session.kept) "kept" else "once"
+            val id = session.id
+            val home = "\"${'$'}HOME\""
+            val projects = "$home/.claude/projects"
+            val stale =
+                "find $projects -path '*omalauncher-agents-once/*.jsonl' -mmin +$ONCE_MINUTES 2>/dev/null; " +
+                    "find $projects -path '*omalauncher-agents-kept/*.jsonl' -mtime +$KEPT_DAYS 2>/dev/null" +
+                    (if (session.forget) "; echo $projects/*omalauncher-agents-$kind/$id.jsonl" else "")
+            return "mkdir -p $home/.cache/omalauncher/agents/$kind && cd $home/.cache/omalauncher/agents/$kind || exit 1; " +
+                "for f in ${'$'}($stale); do s=${'$'}(basename \"${'$'}f\" .jsonl); " +
+                "[ -n \"${'$'}s\" ] && rm -rf \"${'$'}f\" $home/.claude/*/\"${'$'}s\"* $projects/*/\"${'$'}s\"*; done; " +
+                "set -- $projects/*omalauncher-agents-$kind/$id.jsonl; " +
+                "if [ -e \"${'$'}1\" ]; then S='--resume $id'; else S='--session-id $id'; fi; "
+        }
+
         fun link(
             agent: String,
             model: String?,
@@ -115,13 +145,16 @@ class AgentChat(
             model: String?,
             system: String?,
             effort: String? = null,
+            session: AgentSession? = null,
         ): String {
             require(agent in AGENTS) { "agent(\"$agent\") isn't one of ${AGENTS.joinToString()}" }
             require(model == null || MODEL.matches(model)) { "\"$model\" isn't a model name like haiku, sonnet or opus" }
             require(effort == null || effort in EFFORTS) { "effort \"$effort\" isn't one of ${EFFORTS.joinToString()}" }
             if (agent == "codex") return "exec codex app-server"
-            return "exec claude -p --input-format stream-json --output-format stream-json --verbose --include-partial-messages " +
-                "--tools '' --setting-sources '' --strict-mcp-config --disable-slash-commands --no-session-persistence" +
+            return (session?.let(::sessionStart) ?: "") +
+                "exec claude -p --input-format stream-json --output-format stream-json --verbose --include-partial-messages " +
+                "--tools '' --setting-sources '' --strict-mcp-config --disable-slash-commands" +
+                (if (session == null) " --no-session-persistence" else " ${'$'}S") +
                 (model?.let { " --model ${shellQuote(it)}" } ?: "") +
                 (effort?.let { " --effort $it" } ?: "") +
                 (system?.takeIf { it.isNotBlank() }?.let { " --system-prompt ${shellQuote(it)}" } ?: "")

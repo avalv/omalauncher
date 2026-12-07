@@ -204,6 +204,7 @@ interface Services {
         model: String?,
         system: String?,
         effort: String?,
+        session: AgentSession?,
         input: ReceiveChannel<String>,
     ): Flow<String> = emptyFlow()
 
@@ -256,6 +257,7 @@ class WidgetInstance(
     /** Snapshot state. */
     private val foreground: () -> Boolean = { false },
     private val onRetract: (String) -> Unit = {},
+    private val agentIdleMs: Long = AGENT_IDLE_MS,
 ) : Host {
     override val budget = Budget()
     val root = Env.root(this)
@@ -1061,7 +1063,20 @@ class WidgetInstance(
         }
     }
 
+    private class AgentTurn(
+        val text: String,
+        val id: Value,
+    )
+
     private val resets = java.util.concurrent.ConcurrentHashMap<Int, () -> Unit>()
+
+    private val askers = java.util.concurrent.ConcurrentHashMap<Int, (AgentTurn) -> Boolean>()
+
+    private val stoppers = java.util.concurrent.ConcurrentHashMap<Int, () -> Unit>()
+
+    private val agentSessions = java.util.concurrent.ConcurrentHashMap<Int, Pair<String, String>>()
+
+    private val forgetNext: MutableSet<Int> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
     private suspend fun converse(
         slot: Int,
@@ -1069,15 +1084,23 @@ class WidgetInstance(
     ) {
         val each = program.triggers.withIndex().filter { it.value.each == slot }
         val restarts = MutableStateFlow(0)
-        resets[slot] = { restarts.update { it + 1 } }
+        resets[slot] = {
+            forgetNext.add(slot)
+            agentSessions.remove(slot)
+            restarts.update { it + 1 }
+        }
         try {
             combine(snapshotFlow { eval(g.arg!!, root, g.name) to g.options?.let { eval(it, root, g.name) } }, restarts) { a, _ -> a }
                 .collectLatest { (agent, options) ->
                     val fields = (options as? Obj)?.fields.orEmpty()
+                    val model = fields["model"].textOrNull()
+                    val system = fields["system"].textOrNull()
+                    val effort = fields["effort"].textOrNull()
+                    val session = agentSession(slot, agent.toString(), fields["session"].textOrNull()?.takeIf { it.isNotBlank() }, "$model\n$system\n$effort")
                     var wait = WS_RETRY_MS
                     while (true) {
                         val began = System.currentTimeMillis()
-                        talk(slot, each, agent.toString(), fields["model"].textOrNull(), fields["system"].textOrNull(), fields["effort"].textOrNull())
+                        talk(slot, each, agent.toString(), model, system, effort, session)
                         if (System.currentTimeMillis() - began > WS_STEADY_MS) wait = WS_RETRY_MS
                         delay(wait)
                         wait = (wait * 2).coerceAtMost(WS_MAX_RETRY_MS)
@@ -1085,8 +1108,21 @@ class WidgetInstance(
                 }
         } finally {
             resets.remove(slot)
-            senders.remove(slot)
+            askers.remove(slot)
+            stoppers.remove(slot)
         }
+    }
+
+    private fun agentSession(
+        slot: Int,
+        agent: String,
+        named: String?,
+        setup: String,
+    ): AgentSession? {
+        if (agent != "claude") return null
+        if (named != null) return AgentSession(java.util.UUID.nameUUIDFromBytes("${program.name}\n$named".toByteArray()).toString(), kept = true)
+        val id = agentSessions.compute(slot) { _, old -> old?.takeIf { it.first == setup } ?: (setup to java.util.UUID.randomUUID().toString()) }!!.second
+        return AgentSession(id, kept = false)
     }
 
     private suspend fun talk(
@@ -1096,6 +1132,7 @@ class WidgetInstance(
         model: String?,
         system: String?,
         effort: String?,
+        session: AgentSession?,
     ) {
         val reply = StringBuilder()
         var ready = false
@@ -1105,6 +1142,7 @@ class WidgetInstance(
         var sentAt = 0L
         var firstMs: Long? = null
         var ms: Long? = null
+        var id: Value = Null
         fun num(v: Long?) = v?.let { Num(it.toDouble()) } ?: Null
         fun show() =
             write(
@@ -1118,115 +1156,162 @@ class WidgetInstance(
                         "error" to (error?.let(::Str) ?: Null),
                         "firstMs" to num(firstMs),
                         "ms" to num(ms),
+                        "id" to id,
                     ),
                 ),
             )
-        val input = Channel<String>(Channel.UNLIMITED)
-        val pending = Channel<String>(Channel.UNLIMITED)
-        val answered = Channel<Unit>(Channel.CONFLATED)
-        senders[slot] = { pending.trySend(it).isSuccess }
-        val link = AgentChat.link(agent, model, system) { input.trySend(it) }
-        val lines =
-            try {
-                services.converse(agent, model, system, effort, input)
-            } catch (e: IllegalArgumentException) {
-                error = e.message
+        val pending = Channel<AgentTurn>(Channel.UNLIMITED)
+        askers[slot] = { pending.trySend(it).isSuccess }
+        val recent = ArrayDeque<Long>()
+        val name = program.globals[slot].name
+
+        suspend fun live(first: AgentTurn?): Boolean {
+            val input = Channel<String>(Channel.UNLIMITED)
+            val answered = Channel<Unit>(Channel.CONFLATED)
+            val link = AgentChat.link(agent, model, system) { input.trySend(it) }
+            val lines = services.converse(agent, model, system, effort, session?.copy(forget = forgetNext.remove(slot)), input)
+            var interrupted = false
+            var slept = false
+            coroutineScope {
+                ready = LinkEvent.Ready in link.open(null) || ready
                 show()
-                try {
-                    awaitCancellation()
-                } finally {
-                    senders.remove(slot)
-                }
-            }
-        coroutineScope {
-            ready = LinkEvent.Ready in link.open(null)
-            show()
-            val turns =
-                launch {
-                    val recent = ArrayDeque<Long>()
-                    for (prompt in pending) {
-                        val now = System.currentTimeMillis()
-                        while (recent.isNotEmpty() && now - recent.first() > 60_000) recent.removeFirst()
-                        if (recent.size >= MAX_AGENT_TURNS_PER_MINUTE) {
-                            report("${program.globals[slot].name}: over $MAX_AGENT_TURNS_PER_MINUTE messages a minute to the agent; this one was skipped")
-                            continue
-                        }
-                        recent.addLast(now)
-                        lastTurnAt = android.os.SystemClock.elapsedRealtime()
-                        busy = true
-                        reply.setLength(0)
-                        sentAt = android.os.SystemClock.elapsedRealtime()
-                        firstMs = null
-                        ms = null
-                        show()
-                        link.prompt(prompt)
-                        answered.receive()
+                stoppers[slot] = {
+                    if (busy) {
+                        interrupted = true
+                        link.cancel()
                     }
                 }
-            try {
-                lines.collect { line ->
-                    if (!line.startsWith("{")) noise = line.takeIf { it.isNotBlank() } ?: noise
-                    for (ev in link.read(line)) {
-                        when (ev) {
-                            is LinkEvent.Text -> {
-                                if (firstMs == null) firstMs = android.os.SystemClock.elapsedRealtime() - sentAt
-                                reply.append(ev.text)
-                                error = null
-                                show()
+                val reading =
+                    launch {
+                        try {
+                            lines.collect { line ->
+                                if (!line.startsWith("{")) noise = line.takeIf { it.isNotBlank() } ?: noise
+                                for (ev in link.read(line)) {
+                                    when (ev) {
+                                        is LinkEvent.Text -> {
+                                            if (firstMs == null) firstMs = android.os.SystemClock.elapsedRealtime() - sentAt
+                                            reply.append(ev.text)
+                                            error = null
+                                            show()
+                                        }
+                                        is LinkEvent.Retrying -> {
+                                            error = ev.error
+                                            show()
+                                        }
+                                        is LinkEvent.Ready -> {
+                                            ready = true
+                                            show()
+                                        }
+                                        is LinkEvent.Failed -> {
+                                            android.util.Log.i("widgets", "${program.name}: $agent failed: ${ev.message}")
+                                            busy = false
+                                            error = if (interrupted) null else ev.message.ifEmpty { "$agent failed" }
+                                            show()
+                                            answered.trySend(Unit)
+                                        }
+                                        is LinkEvent.Ask -> link.answer(ev.id, allow = false, always = false, instead = null)
+                                        is LinkEvent.Done -> {
+                                            android.util.Log.i("widgets", "${program.name}: $agent answered in ${android.os.SystemClock.elapsedRealtime() - sentAt}ms${ev.error?.let { ", failing: $it" } ?: ""}${if (interrupted) ", interrupted" else ""}")
+                                            ms = android.os.SystemClock.elapsedRealtime() - sentAt
+                                            busy = false
+                                            error = if (interrupted) null else ev.error
+                                            show()
+                                            dev.omalauncher.linux.DebugLog.words("widgets") { "${program.name} ← $agent: $reply" }
+                                            if (ev.error == null && !interrupted) for ((i, t) in each) fire(i, t, listOf(Str(reply.toString()), Null))
+                                            answered.trySend(Unit)
+                                        }
+                                        else -> {}
+                                    }
+                                }
                             }
-                            is LinkEvent.Retrying -> {
-                                error = ev.error
-                                show()
-                            }
-                            is LinkEvent.Ready -> {
-                                ready = true
-                                show()
-                            }
-                            is LinkEvent.Failed -> {
-                                android.util.Log.i("widgets", "${program.name}: $agent failed: ${ev.message}")
-                                busy = false
-                                error = ev.message.ifEmpty { "$agent failed" }
-                                show()
-                                answered.trySend(Unit)
-                            }
-                            is LinkEvent.Ask -> link.answer(ev.id, allow = false, always = false, instead = null)
-                            is LinkEvent.Done -> {
-                                android.util.Log.i("widgets", "${program.name}: $agent answered in ${android.os.SystemClock.elapsedRealtime() - sentAt}ms${ev.error?.let { ", failing: $it" } ?: ""}")
-                                ms = android.os.SystemClock.elapsedRealtime() - sentAt
-                                busy = false
-                                error = ev.error
-                                show()
-                                dev.omalauncher.linux.DebugLog.words("widgets") { "${program.name} ← $agent: $reply" }
-                                if (ev.error == null) for ((i, t) in each) fire(i, t, listOf(Str(reply.toString()), Null))
-                                answered.trySend(Unit)
-                            }
-                            else -> {}
+                        } catch (e: java.io.IOException) {
+                            noise = e.message ?: noise
                         }
                     }
-                }
-            } catch (e: java.io.IOException) {
-                noise = e.message ?: noise
-            } finally {
+                val turns =
+                    launch {
+                        var next = first
+                        while (true) {
+                            val turn =
+                                next ?: if (session != null) {
+                                    withTimeoutOrNull(agentIdleMs) { pending.receive() }
+                                } else {
+                                    pending.receive()
+                                }
+                            next = null
+                            if (turn == null) {
+                                slept = true
+                                android.util.Log.i("widgets", "${program.name}: $name sleeps after ${agentIdleMs / 1000}s without a message")
+                                reading.cancel()
+                                break
+                            }
+                            val now = System.currentTimeMillis()
+                            while (recent.isNotEmpty() && now - recent.first() > 60_000) recent.removeFirst()
+                            if (recent.size >= MAX_AGENT_TURNS_PER_MINUTE) {
+                                report("$name: over $MAX_AGENT_TURNS_PER_MINUTE messages a minute to the agent; this one was skipped")
+                                continue
+                            }
+                            recent.addLast(now)
+                            lastTurnAt = android.os.SystemClock.elapsedRealtime()
+                            busy = true
+                            interrupted = false
+                            id = turn.id
+                            reply.setLength(0)
+                            sentAt = android.os.SystemClock.elapsedRealtime()
+                            firstMs = null
+                            ms = null
+                            error = null
+                            show()
+                            link.prompt(turn.text)
+                            answered.receive()
+                        }
+                    }
+                reading.join()
                 turns.cancel()
-                senders.remove(slot)
             }
-            ready = false
-            busy = false
-            error = if (noise?.contains("command not found") == true) "Claude Code isn't installed in this Linux" else noise ?: "$agent stopped"
-            show()
+            stoppers.remove(slot)
+            return slept
         }
+
+        try {
+            var first: AgentTurn? = null
+            while (true) {
+                val slept =
+                    try {
+                        live(first)
+                    } catch (e: IllegalArgumentException) {
+                        error = e.message
+                        show()
+                        awaitCancellation()
+                    }
+                if (!slept) break
+                first = pending.receive()
+                android.util.Log.i("widgets", "${program.name}: $name wakes for a message")
+            }
+        } finally {
+            askers.remove(slot)
+        }
+        ready = false
+        busy = false
+        error = if (noise?.contains("command not found") == true) "Claude Code isn't installed in this Linux" else noise ?: "$agent stopped"
+        show()
+    }
+
+    override fun interrupt(slot: Int) {
+        stoppers[slot]?.invoke()
     }
 
     override fun send(
         slot: Int,
         message: Value,
+        id: Value,
     ) {
         if ((program.globals[slot] as? Global.Source)?.kind == "agent") {
             if (message == Null) return resets[slot]?.invoke() ?: Unit
-            android.util.Log.i("widgets", "${program.name}: sends ${message.toString().length} chars to ${program.globals[slot].name}${if (senders[slot] == null) ", which isn't ready" else ""}")
+            android.util.Log.i("widgets", "${program.name}: sends ${message.toString().length} chars to ${program.globals[slot].name}${if (askers[slot] == null) ", which isn't ready" else ""}")
             dev.omalauncher.linux.DebugLog.words("widgets") { "${program.name} → ${program.globals[slot].name}: $message" }
-            val send = senders[slot] ?: return report("send: ${program.globals[slot].name} isn't ready")
-            if (!send(message.toString())) report("send: ${program.globals[slot].name} has stopped")
+            val ask = askers[slot] ?: return report("send: ${program.globals[slot].name} isn't ready")
+            if (!ask(AgentTurn(message.toString(), id))) report("send: ${program.globals[slot].name} has stopped")
             return
         }
         val text = if (message is Obj || message is Lst) Json.write(message, MAX_TEXT) ?: return report("send: a message with colors or functions in it isn't JSON") else message.toString()
@@ -1586,6 +1671,8 @@ class WidgetInstance(
         private const val RETRY_MS = 30_000L
 
         private const val MAX_AGENT_TURNS_PER_MINUTE = 20
+
+        const val AGENT_IDLE_MS = 3 * 60_000L
 
         private const val MIN_RATE = 0.25f
 

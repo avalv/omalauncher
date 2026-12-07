@@ -78,7 +78,7 @@ widget "translator" {
   let mode = said.error != null ? "error" : said.listening ? "listening" : talk.speaking ? "speaking" : tr.busy || len(queue) > 0 ? "translating" : "idle"
   let liveOther = match(said.partial, b.script) != null && match(said.partial, a.script) == null
   let liveMine = a.script == b.script ? split(said.language ?? "", "-")[0] != split(b.tag, "-")[0] : !liveOther
-  let head = find(queue, x => x.ai)
+  let head = find(queue, x => x.ai && x.id == tr.id)
   let aiDown = tr.error != null && !tr.busy
   let edited = editing == null ? null : find(entries, e => e.id == editing)
   let listenWith = {languages: [a.tag, b.tag], engine: engine, pause: pause, speakers: speakers && said.models.voices}
@@ -127,7 +127,7 @@ widget "translator" {
         nextId = nextId + 1
       }
       queue = flatten([queue, [{id: id, to: to, rate: mine ? rates[1] : rates[0], ai: !useOffline}]])
-      if useOffline { translate(p.text, {from: from, to: to, id: id}) } else { send(tr, "<say from=\"${from}\" to=\"${to}\">${p.text}</say>") }
+      if useOffline { translate(p.text, {from: from, to: to, id: id}) } else { send(tr, "<say from=\"${from}\" to=\"${to}\">${p.text}</say>", id) }
     }
   }
   on ol.last first {
@@ -145,7 +145,7 @@ widget "translator" {
       } else if done.error != null {
         if q != null && !q.ai {
           queue = flatten([queue.filter(x => x.id != done.id), [merge(q, {ai: true})]])
-          send(tr, "<say from=\"${done.from}\" to=\"${done.to}\">${done.source}</say>")
+          send(tr, "<say from=\"${done.from}\" to=\"${done.to}\">${done.source}</say>", done.id)
         }
       } else {
         entries = entries.map(e => e.id == done.id ? merge(e, {tr: done.text, first: done.ms, all: done.ms}) : e)
@@ -276,7 +276,7 @@ widget "translator" {
                 let from = e.mine ? a.tag : b.tag
                 let to = e.mine ? b.tag : a.tag
                 queue = flatten([queue.filter(x => x.id != e.id), [{id: e.id, to: to, rate: e.mine ? rates[1] : rates[0], ai: !useOffline}]])
-                if useOffline { translate(e.text, {from: from, to: to, id: e.id}) } else { send(tr, "<say from=\"${from}\" to=\"${to}\">${e.text}</say>") }
+                if useOffline { translate(e.text, {from: from, to: to, id: e.id}) } else { send(tr, "<say from=\"${from}\" to=\"${to}\">${e.text}</say>", e.id) }
               }
             }
             onLongPress: { editing = e.id; draft = e.text }
@@ -323,7 +323,7 @@ widget "translator" {
             entries = entries.map(e => e.id == edited.id ? merge(e, {text: value, tr: null}) : e)
             queue = flatten([queue, [{id: edited.id, to: to, rate: edited.mine ? rates[1] : rates[0], ai: !useOffline}]])
             let from = edited.mine ? a.tag : b.tag
-            if useOffline { translate(value, {from: from, to: to, id: edited.id}) } else { send(tr, "<say from=\"${from}\" to=\"${to}\">${value}</say>") }
+            if useOffline { translate(value, {from: from, to: to, id: edited.id}) } else { send(tr, "<say from=\"${from}\" to=\"${to}\">${value}</say>", edited.id) }
             editing = null
           }
         }
@@ -340,7 +340,7 @@ widget "translator" {
               entries = entries.map(e => e.id == edited.id ? merge(e, {text: draft, tr: null}) : e)
               queue = flatten([queue, [{id: edited.id, to: to, rate: edited.mine ? rates[1] : rates[0], ai: !useOffline}]])
               let from = edited.mine ? a.tag : b.tag
-              if useOffline { translate(draft, {from: from, to: to, id: edited.id}) } else { send(tr, "<say from=\"${from}\" to=\"${to}\">${draft}</say>") }
+              if useOffline { translate(draft, {from: from, to: to, id: edited.id}) } else { send(tr, "<say from=\"${from}\" to=\"${to}\">${draft}</say>", edited.id) }
               editing = null
             }
           }
@@ -380,7 +380,7 @@ widget "translator" {
           let typed = trim(value)
           let from = a.tag
           let to = b.tag
-          if useOffline { translate(typed, {from: from, to: to, id: nextId}) } else { send(tr, "<say from=\"${from}\" to=\"${to}\">${typed}</say>") }
+          if useOffline { translate(typed, {from: from, to: to, id: nextId}) } else { send(tr, "<say from=\"${from}\" to=\"${to}\">${typed}</say>", nextId) }
           nextId = nextId + 1
         }
       }

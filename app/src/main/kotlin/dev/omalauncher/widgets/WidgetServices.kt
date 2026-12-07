@@ -104,6 +104,7 @@ import dev.omalauncher.widgets.runtime.PhoneSms
 import dev.omalauncher.widgets.runtime.Services
 import dev.omalauncher.widgets.runtime.Sim
 import dev.omalauncher.widgets.runtime.AgentChat
+import dev.omalauncher.widgets.runtime.AgentSession
 import dev.omalauncher.widgets.runtime.Streams
 import dev.omalauncher.widgets.runtime.SystemPanels
 import dev.omalauncher.widgets.runtime.Volume
@@ -341,8 +342,9 @@ class WidgetServices(
         model: String?,
         system: String?,
         effort: String?,
+        session: AgentSession?,
         input: ReceiveChannel<String>,
-    ) = agentChat.open(agent, model, system, effort, input)
+    ) = agentChat.open(agent, model, system, effort, session, input)
 
     private fun profileKind(user: UserHandle): String? =
         if (user == Process.myUserHandle()) null else profileKind(context.getSystemService(UserManager::class.java).getSerialNumberForUser(user))

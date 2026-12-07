@@ -86,4 +86,50 @@ class AgentChatTest {
                 """{"type":"result","subtype":"success","is_error":false,"result":"這杯茶多少錢？","session_id":"s1"}""",
             )
     }
+
+    @Test fun aSessionResumesIsForgottenAndOldOnesAreSweptAway() {
+        val home = java.nio.file.Files.createTempDirectory("agent-home").toFile()
+        val bin = java.io.File(home, "bin").apply { mkdirs() }
+        java.io.File(bin, "claude").apply {
+            writeText("#!/bin/sh\necho \"${'$'}PWD ${'$'}*\"\n")
+            setExecutable(true)
+        }
+        val id = "0f8fad5b-d9cb-469f-a165-70867728950e"
+        val kept = AgentSession(id, kept = true)
+        fun run(session: AgentSession): String {
+            val p = ProcessBuilder("bash", "-c", AgentChat.command("claude", "opus", null, "low", session)).apply {
+                environment()["HOME"] = home.path
+                environment()["PATH"] = bin.path + ":" + System.getenv("PATH")
+            }.redirectErrorStream(true).start()
+            return p.inputStream.bufferedReader().readText().trim().also { p.waitFor() }
+        }
+        val project = java.io.File(home, ".claude/projects/-x--cache-omalauncher-agents-kept").apply { mkdirs() }
+        val once = java.io.File(home, ".claude/projects/-x--cache-omalauncher-agents-once").apply { mkdirs() }
+        val todos = java.io.File(home, ".claude/todos").apply { mkdirs() }
+
+        val first = run(kept)
+        assertTrue(first, first.startsWith(home.path + "/.cache/omalauncher/agents/kept "))
+        assertTrue(first, first.contains(" --session-id $id "))
+        assertFalse(first, "--no-session-persistence" in first)
+
+        java.io.File(project, "$id.jsonl").writeText("{}")
+        assertTrue(run(kept).contains(" --resume $id "))
+
+        val stale = "11111111-2222-4333-8444-555555555555"
+        val old = System.currentTimeMillis() - (AgentChat.ONCE_MINUTES + 5) * 60_000L
+        java.io.File(once, "$stale.jsonl").apply { writeText("{}") }.setLastModified(old)
+        java.io.File(todos, "$stale-agent.json").apply { writeText("[]") }
+        val fresh = java.io.File(once, "22222222-2222-4333-8444-555555555555.jsonl").apply { writeText("{}") }
+
+        assertTrue(run(kept.copy(forget = true)).contains(" --session-id $id "))
+        assertFalse(java.io.File(project, "$id.jsonl").exists())
+        assertFalse(java.io.File(once, "$stale.jsonl").exists())
+        assertFalse(java.io.File(todos, "$stale-agent.json").exists())
+        assertTrue(fresh.exists())
+
+        assertTrue(run(AgentSession(id, kept = false)).startsWith(home.path + "/.cache/omalauncher/agents/once "))
+        assertTrue(runCatching { AgentChat.command("claude", null, null, null, AgentSession("x; rm -rf ~", kept = true)) }.isFailure)
+        assertTrue(AgentChat.command("claude", null, null).contains("--no-session-persistence"))
+        home.deleteRecursively()
+    }
 }
