@@ -53,9 +53,7 @@ higher than the file needs only shuts out older launchers: a store widget at the
 ## This fork
 
 Omalauncher A, this fork of the launcher, numbers what it adds after the level it's built on: 30.1 comes after the
-author's 30 and before the author's next level, 31. A file written for the fork declares `owl: 30.1`; files that
-declare `owl: 31` from before this numbering read as 30.1 until the author's 31 is out. The author's launcher doesn't
-have these.
+author's 30 and before the author's next level, 31, where the fork's own level becomes 31.1. A file that uses
+anything below declares `owl: 30.1`. The author's launcher doesn't have these.
 
-- **30** (this fork): a widget's `tile: false`, a widget without the launcher's tile around it; `onLongPress` on a tile's nodes, which fires while the user has locked home's layout (`home.layout-lock`); before it, long-press on a tile was only home's
-- **30.1** (this fork): `speech("start", language)`, `speech("start", {languages, engine, pause, speakers})` and `android.speech`'s `phrases`, `partial`, `language` and `engine`; `speak` (`through: "phone"` too), `stopSpeaking` and `android.speak` (`headphones` too); `agent("claude")` (with `effort`) and `agent("codex")` with `send` and `on … each`; `translate`, `translation("download")` and `android.translate`; `location("precise")` and `android.location`'s `precise`; `speech("prepare", …)` and `speech("download", …)` with `android.speech`'s `ready`, `known`, `needs`, `downloading` and `progress`; a `screen { title: "" }` opens without the frame
+- **30.1** (this fork): a widget's `tile: false`, a widget without the launcher's tile around it; `onLongPress` on a tile's nodes, which fires while the user has locked home's layout (`home.layout-lock`); `speech("start", language)`, `speech("start", {languages, engine, pause, speakers})` and `android.speech`'s `phrases`, `partial`, `language` and `engine`; `speak` (`through: "phone"` too), `stopSpeaking` and `android.speak` (`headphones` too); `agent("claude")` (with `effort`) and `agent("codex")` with `send` and `on … each`; `translate`, `translation("download")` and `android.translate`; `location("precise")` and `android.location`'s `precise`; `speech("prepare", …)` and `speech("download", …)` with `android.speech`'s `ready`, `known`, `needs`, `downloading` and `progress`; a `screen { title: "" }` opens without the frame

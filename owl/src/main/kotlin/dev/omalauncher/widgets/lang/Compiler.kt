@@ -23,10 +23,9 @@ class Compiler private constructor(
         fun compile(
             src: String,
             language: String = phoneLanguage(),
-            levelAsWritten: Boolean = false,
         ): Program =
             try {
-                Compiler(Parser.parse(src), src, language).also { it.levelAsWritten = levelAsWritten }.program()
+                Compiler(Parser.parse(src), src, language).program()
             } catch (e: StackOverflowError) {
                 throw CompileError("too deeply nested", 0)
             }
@@ -216,7 +215,6 @@ class Compiler private constructor(
 
     private var owl = 1.0
 
-    private var levelAsWritten = false
 
     private fun since(
         feature: String,
@@ -236,7 +234,7 @@ class Compiler private constructor(
     private fun program(): Program {
         val body = ast.body
         val levelField = body.decls.filterIsInstance<Decl.Meta>().flatMap { it.fields }.firstOrNull { it.name == "owl" }
-        owl = (levelField?.let { constant(it.value, "meta values").num() ?: fail("owl: takes a number, like owl: 1", it.pos) } ?: 1.0).let { if (levelAsWritten) it else Fork.declared(it) }
+        owl = (levelField?.let { constant(it.value, "meta values").num() ?: fail("owl: takes a number, like owl: 1", it.pos) } ?: 1.0)
         val level = owl.toInt()
         if (owl > Fork.LEVEL + 1e-9) fail("this widget needs owl ${Fork.name(owl)}; the launcher supports up to ${Fork.name(Fork.LEVEL)}, so update the launcher", levelField!!.pos)
         if (body.animations.isNotEmpty()) fail("animate belongs inside a node", body.animations[0].pos)

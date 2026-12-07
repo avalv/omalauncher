@@ -31,7 +31,7 @@ class SpeakOnHomeTest {
             }
         }
 
-    private fun widget(how: String = "") = WidgetInstance(Compiler.compile("widget \"t\" {\n meta { owl: 31 }\n every frame { speak(\"hi\"$how) }\n Text { text: 1 } }"), services, { errors += it })
+    private fun widget(how: String = "") = WidgetInstance(Compiler.compile("widget \"t\" {\n meta { owl: 30.1 }\n every frame { speak(\"hi\"$how) }\n Text { text: 1 } }"), services, { errors += it })
 
     @Test fun aTileOnHomeSpeaksOnItsOwnOnlyWhileItsMicIsOn() {
         val w = widget()

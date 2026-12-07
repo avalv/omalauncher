@@ -228,7 +228,7 @@ class Shared(
         var p: Program? = null
         var e: String? = null
         try {
-            p = Compiler.compile(text, levelAsWritten = true)
+            p = Compiler.compile(text)
         } catch (x: CompileError) {
             e = "doesn't compile: " + Source(text).format(x)
         }

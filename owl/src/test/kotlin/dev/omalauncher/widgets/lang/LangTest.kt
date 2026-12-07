@@ -1694,12 +1694,12 @@ class LangTest {
     }
 
     @Test fun aWidgetCanDoWithoutItsTile() {
-        assertFalse(Compiler.compile("widget {\n meta { owl: 30 }\n tile: false\n padding: 0\n Box { radius: 16; background: accent\n Text { text: 1 } } }").tile)
-        assertTrue(Compiler.compile("widget {\n meta { owl: 30 }\n tile: true\n Text { text: 1 } }").tile)
+        assertFalse(Compiler.compile("widget {\n meta { owl: 30.1 }\n tile: false\n padding: 0\n Box { radius: 16; background: accent\n Text { text: 1 } } }").tile)
+        assertTrue(Compiler.compile("widget {\n meta { owl: 30.1 }\n tile: true\n Text { text: 1 } }").tile)
         assertTrue(Compiler.compile("widget {\n Text { text: 1 } }").tile)
-        assertTrue(compileError("widget {\n meta { owl: 29 }\n tile: false\n Text { text: 1 } }").contains("needs owl 30"))
-        assertTrue(compileError("widget {\n meta { owl: 30 }\n state t = false\n tile: t\n Text { text: 1 } }").contains("tile is true or false"))
-        assertTrue(compileError("face {\n meta { owl: 30 }\n tile: false\n Text { text: 1 } }").contains("unknown face property 'tile'"))
+        assertTrue(compileError("widget {\n meta { owl: 30 }\n tile: false\n Text { text: 1 } }").contains("needs owl 30.1"))
+        assertTrue(compileError("widget {\n meta { owl: 30.1 }\n state t = false\n tile: t\n Text { text: 1 } }").contains("tile is true or false"))
+        assertTrue(compileError("face {\n meta { owl: 30.1 }\n tile: false\n Text { text: 1 } }").contains("unknown face property 'tile'"))
     }
 
     @Test fun edgeFacesDrawUnderTheStatusBar() {
@@ -1721,8 +1721,8 @@ class LangTest {
         Compiler.compile("app {\n meta { owl: 10 }\n state n = 0\n Text { text: n; onLongPress: n = x } }")
         Compiler.compile("widget {\n meta { owl: 10 }\n Text { text: 1; onTap: screen() }\n screen { Text { text: 2; onLongPress: close() } } }")
         Compiler.compile("widget {\n meta { owl: 10 }\n component Hold() { Text { text: 1; onLongPress: run(\"true\") } }\n Hold { } }")
-        assertTrue(compileError("widget {\n meta { owl: 10 }\n Text { text: 1; onLongPress: run(\"true\") } }").contains("needs owl 30"))
-        Compiler.compile("widget {\n meta { owl: 30 }\n Column { onLongPress: run(\"true\")\n Text { text: 1 } } }")
+        assertTrue(compileError("widget {\n meta { owl: 10 }\n Text { text: 1; onLongPress: run(\"true\") } }").contains("needs owl 30.1"))
+        Compiler.compile("widget {\n meta { owl: 30.1 }\n Column { onLongPress: run(\"true\")\n Text { text: 1 } } }")
         assertTrue(compileError("app {\n meta { owl: 9 }\n Text { text: 1; onLongPress: close() } }").contains("onLongPress needs owl 10"))
     }
 
@@ -2562,14 +2562,13 @@ class LangTest {
         assertTrue(browserError("Browser { url: \"https://a.test/\"; onTap: web(\"back\", 2) }").contains("web takes 1-1 values"))
     }
 
-    @Test fun theForksLevelsComeAfterTheAuthorsAndOldFilesStillCompile() {
+    @Test fun theForksLevelsComeAfterTheAuthors() {
         val src = "widget {\n meta { owl: 30.1 }\n source talk = android.speak\n Text { text: \"say\"; onTap: speak(\"hi\") } }"
         assertEquals(30.1, Compiler.compile(src).owl, 1e-9)
         assertEquals(30, Compiler.compile(src).level)
-        assertEquals(30.1, Compiler.compile(src.replace("owl: 30.1", "owl: 31")).owl, 1e-9)
         assertTrue(compileError(src.replace("owl: 30.1", "owl: 30")).contains("needs owl 30.1: add meta { owl: 30.1 }"))
         assertTrue(compileError(src.replace("owl: 30.1", "owl: 30.2")).contains("supports up to 30.1"))
-        assertTrue(runCatching { Compiler.compile(src.replace("owl: 30.1", "owl: 31"), levelAsWritten = true) }.exceptionOrNull()!!.message!!.contains("update the launcher"))
+        assertTrue(compileError(src.replace("owl: 30.1", "owl: 31")).contains("update the launcher"))
     }
 }
 

@@ -52,7 +52,7 @@ class Review(
         if (size > MAX_BYTES) errors += "the file is ${size / 1024} KB; the limit is ${MAX_BYTES / 1024} KB"
         val p =
             try {
-                Compiler.compile(text, levelAsWritten = true)
+                Compiler.compile(text)
             } catch (e: CompileError) {
                 errors += "doesn't compile: " + Source(text).format(e)
                 return
@@ -94,7 +94,7 @@ class Review(
         // A later page has no version of its own: changing it needs face.owl's to go up, which the CLI checks.
         val before = previous
         if (before != null) {
-            val old = runCatching { Compiler.compile(before, levelAsWritten = true) }.getOrNull()
+            val old = runCatching { Compiler.compile(before) }.getOrNull()
             val oldVersion = Catalog.metaText(old?.meta?.get("version"))
             if (page == 1 && version != null && oldVersion != null && Catalog.compareVersions(version, oldVersion) <= 0) {
                 errors += "this changes an existing widget, so its version must go up (main has $oldVersion)"
