@@ -48,6 +48,7 @@ mkdir -p dist
 APK="dist/omalauncher-avalv-$VERSION.apk"
 cp app/build/outputs/apk/foss/release/app-foss-release.apk "$APK"
 (cd dist && sha256sum "$(basename "$APK")" > "$(basename "$APK").sha256")
+find dist -maxdepth 1 -name 'omalauncher-avalv-*' ! -name "omalauncher-avalv-$VERSION.apk*" -delete
 
 git push -q origin avalv
 gh release create "$TAG" -R "$REPO" --target "$(git rev-parse HEAD)" --title "Omalauncher A $VERSION" --notes-file "$BODY" "$APK" "$APK.sha256"
