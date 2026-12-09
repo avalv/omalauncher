@@ -21,6 +21,27 @@ object Scripts {
         return name.codePoints().filter(Character::isLetter).toArray().firstOrNull()?.let { family(UnicodeScript.of(it)) }
     }
 
+    private val UNKNOWN = Regex("(\\s*)<unk>(\\s*)")
+
+    fun fillUnknown(text: String): String {
+        if ("<unk>" !in text) return text
+        return UNKNOWN.replace(text) { m ->
+            val lead = m.groupValues[1]
+            val tail = m.groupValues[2]
+            val before = text.getOrNull(m.range.first - 1)
+            val after = text.getOrNull(m.range.last + 1)
+            val russian = listOf(before, after).any { it != null && UnicodeScript.of(it.code) == UnicodeScript.CYRILLIC }
+            when {
+                russian -> {
+                    val sentenceStart = text.substring(0, m.range.first).trimEnd().let { it.isEmpty() || it.last() in ".!?…" }
+                    lead + (if (sentenceStart && (before == null || !before.isLetter() || lead.isNotEmpty())) "Ё" else "ё") + tail
+                }
+                before == null || after == null || !after.isLetterOrDigit() -> ""
+                else -> if (lead.isEmpty() && tail.isEmpty()) "" else " "
+            }
+        }.trim()
+    }
+
     private fun family(script: UnicodeScript) =
         when (script) {
             UnicodeScript.HIRAGANA, UnicodeScript.KATAKANA -> UnicodeScript.HAN

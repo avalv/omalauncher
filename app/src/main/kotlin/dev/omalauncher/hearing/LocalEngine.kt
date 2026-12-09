@@ -294,7 +294,7 @@ private class LocalListening(
             val audio = samples.size * 1000L / AudioBus.RATE
             val said = if (BuildConfig.DEBUG) ": ${r.text}" else ", ${r.text.length} chars"
             Log.i(TAG, "${model.id} decoded ${audio}ms in ${ms}ms, language ${r.lang.ifEmpty { "?" }}$said")
-            return Result(r.text.trim(), LANGUAGE.find(r.lang)?.groupValues?.get(1)) to ms
+            return Result(Scripts.fillUnknown(r.text.trim()), LANGUAGE.find(r.lang)?.groupValues?.get(1)) to ms
         } finally {
             stream.release()
         }

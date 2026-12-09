@@ -76,4 +76,13 @@ class HearingTest {
         assertEquals("A", book.who(voice(1f, 0f, 0f), long = true))
         assertEquals("B", book.who(voice(0.4f, 0.92f, 0f), long = true))
     }
+
+    @Test fun anUnknownTokenInRussianIsTheLetterParakeetLacks() {
+        assertEquals("Ну и чё? Вот я говорю.", Scripts.fillUnknown("Ну и ч<unk>? Вот я говорю."))
+        assertEquals("Ёлка уже зелёная", Scripts.fillUnknown("<unk>лка уже зел<unk>ная"))
+        assertEquals("Он ещё здесь. Ёж пришёл", Scripts.fillUnknown("Он ещ<unk> здесь. <unk>ж приш<unk>л"))
+        assertEquals("hello, world", Scripts.fillUnknown("hello <unk>, world"))
+        assertEquals("hello world", Scripts.fillUnknown("hello <unk> world"))
+        assertEquals("plain", Scripts.fillUnknown("plain"))
+    }
 }
