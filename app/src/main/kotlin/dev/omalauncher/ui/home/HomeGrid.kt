@@ -10,10 +10,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.foundation.pager.PagerState
 import android.os.SystemClock
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.systemGestureExclusion
@@ -585,50 +582,13 @@ internal fun HomeGrid(
                         }
                     } == null
 
-                    suspend fun AwaitPointerEventScope.holdStill(
-                        downId: PointerId,
-                        start: Offset,
-                        until: Long,
-                    ): Boolean {
-                        if (currentEvent.changes.firstOrNull { it.id == downId }?.pressed != true) return false
-                        return withTimeoutOrNull((until - SystemClock.uptimeMillis()).coerceAtLeast(0)) {
-                            while (true) {
-                                val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == downId } ?: return@withTimeoutOrNull
-                                c.consume()
-                                if (!c.pressed || (c.position - start).getDistance() > viewConfiguration.touchSlop) return@withTimeoutOrNull
-                            }
-                        } == null
-                    }
-
                     suspend fun AwaitPointerEventScope.awaitUnlock(
                         downId: PointerId,
                         start: Offset,
                         since: Long,
-                    ): Boolean {
-                        if (!holdStill(downId, start, since + UNLOCK_HINT_MS)) return false
-                        unlockHint = start
-                        try {
-                            if (!holdStill(downId, start, since + UNLOCK_MS)) return false
-                        } finally {
-                            unlockHint = null
-                        }
-                        unlock()
-                        return true
-                    }
+                    ) = awaitHomeUnlock(downId, start, since, { unlockHint = it }) { unlock() }
 
-                    suspend fun AwaitPointerEventScope.claimed(downId: PointerId): Boolean {
-                        val held = SystemClock.uptimeMillis()
-                        withTimeoutOrNull(CLAIM_MS) {
-                            while (true) {
-                                val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == downId } ?: break
-                                if (!c.pressed) {
-                                    c.consume()
-                                    break
-                                }
-                            }
-                        }
-                        return claims.at >= held - viewConfiguration.longPressTimeoutMillis
-                    }
+                    suspend fun AwaitPointerEventScope.claimed(downId: PointerId) = claimedBy(claims, downId)
 
                     suspend fun AwaitPointerEventScope.trackUntilUp(
                         downId: PointerId,
@@ -891,53 +851,6 @@ private fun DropPreview(
             .frame(2.dp, Palette.accent, Palette.accent.copy(alpha = if (arrange.grouping) 0.35f else 0.12f)),
     )
 }
-
-@Composable
-private fun UnlockHint(at: Offset) {
-    val shown = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { shown.animateTo(1f, tween(150)) }
-    val density = LocalDensity.current
-    val size = 36.dp
-    val lift = with(density) { 64.dp.toPx() }
-    val half = with(density) { size.toPx() / 2 }
-    val lock = Palette.accent
-    Box(
-        Modifier
-            .offset { IntOffset((at.x - half).roundToInt(), (at.y - lift - half).roundToInt()) }
-            .size(size)
-            .zIndex(6f)
-            .graphicsLayer {
-                alpha = shown.value
-                scaleX = 0.8f + 0.2f * shown.value
-                scaleY = 0.8f + 0.2f * shown.value
-            }.frame(LauncherStyle.borderWidth, LauncherStyle.tileBorder, Palette.glass, radius = 12.dp),
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val w = this.size.width
-            val stroke = w * 0.07f
-            val bodyW = w * 0.42f
-            val bodyH = w * 0.32f
-            val left = (w - bodyW) / 2
-            val top = w * 0.48f
-            drawArc(
-                lock,
-                startAngle = 180f,
-                sweepAngle = 180f,
-                useCenter = false,
-                topLeft = Offset(left + bodyW * 0.18f, top - bodyW * 0.42f),
-                size = Size(bodyW * 0.64f, bodyW * 0.84f),
-                style = Stroke(stroke),
-            )
-            drawRoundRect(lock, Offset(left, top), Size(bodyW, bodyH), CornerRadius(stroke))
-        }
-    }
-}
-
-private const val CLAIM_MS = 100L
-
-private const val UNLOCK_HINT_MS = 1500L
-
-private const val UNLOCK_MS = 3000L
 
 private val DoubleTapSlop = 100.dp
 
