@@ -241,7 +241,7 @@ internal fun Modifier.homeSwipe(
                     val down = gestures.down(drag.zone)
                     drag.kind =
                         when {
-                            state.drawer.value > 0f && (dy > 0f || state.drawer.targetValue > 0f) -> HomeDrag.Drawer
+                            state.drawer.value > 0f -> HomeDrag.Drawer
                             dy < 0f && up == Gestures.NONE -> HomeDrag.Ignored
                             dy < 0f && Gestures.isSystem(up) -> {
                                 gestures.openSystem(up)

@@ -95,13 +95,15 @@ object Markdown {
 
     private fun tight(lines: List<String>): List<String> {
         val out = ArrayList<String>()
+        var after = 0
         for ((i, line) in lines.withIndex()) {
             if (line.isNotBlank()) {
                 out += line
                 continue
             }
             if (out.isEmpty() || out.last().isBlank()) continue
-            val next = lines.drop(i + 1).firstOrNull { it.isNotBlank() } ?: continue
+            if (after <= i) after = (i + 1 until lines.size).firstOrNull { lines[it].isNotBlank() } ?: lines.size
+            val next = lines.getOrNull(after) ?: continue
             if (isItem(out.last()) && isItem(next)) continue
             out += line
         }

@@ -57,8 +57,11 @@ class MicBridge(
 
     @Volatile private var wanted = false
 
+    private val wakes = Object()
+
     fun start() {
         wanted = true
+        synchronized(wakes) { wakes.notifyAll() }
         if (started) return
         started = true
         thread(name = "mic-bridge", isDaemon = true) { watch() }
@@ -73,10 +76,7 @@ class MicBridge(
     private fun watch() {
         var backoff = MIN_BACKOFF_MS
         while (true) {
-            if (!wanted) {
-                Thread.sleep(MIN_BACKOFF_MS)
-                continue
-            }
+            synchronized(wakes) { while (!wanted) wakes.wait() }
             run {
                 val began = System.currentTimeMillis()
                 runCatching {
