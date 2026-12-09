@@ -98,7 +98,14 @@ class WidgetSpeaker(
     ) {
         val settle = stoppedAt + Tuning.SPEAK_SETTLE_MS.value.toLong() - SystemClock.elapsedRealtime()
         if (settle > 0) {
-            main.postDelayed({ speak(owner, text, language, rate, voice, throughPhone) }, settle)
+            lateinit var later: Runnable
+            later =
+                Runnable {
+                    afterSettle.remove(later)
+                    speak(owner, text, language, rate, voice, throughPhone)
+                }
+            afterSettle[later] = owner
+            main.postDelayed(later, settle)
             return
         }
         if (this.owner !== owner) stopNow()
@@ -169,7 +176,13 @@ class WidgetSpeaker(
 
     fun spokeSince(since: Long) = !(echoCancelled && Tuning.MIC_MODE.int == Tuning.MIC_CALL) && !interrupted && since >= askedAt && (speaking || since <= quietAt + Tuning.ECHO_MS.value.toLong())
 
+    private val afterSettle = HashMap<Runnable, Any>()
+
     fun stop(owner: Any) {
+        afterSettle.filterValues { it === owner }.keys.forEach {
+            main.removeCallbacks(it)
+            afterSettle.remove(it)
+        }
         if (this.owner !== owner) return
         stopNow()
         this.owner = null

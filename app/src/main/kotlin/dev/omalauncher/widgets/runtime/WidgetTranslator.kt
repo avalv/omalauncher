@@ -42,7 +42,11 @@ class WidgetTranslator(
 
     private val keys = WeakHashMap<Any, String>()
 
-    private val holds = HashMap<Any, List<() -> Unit>>()
+    private class Hold {
+        var releases: List<() -> Unit> = emptyList()
+    }
+
+    private val holds = HashMap<Any, Hold>()
 
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "translation") }
 
@@ -149,17 +153,17 @@ class WidgetTranslator(
         keys[owner] = key
         if (hold && holds.containsKey(owner)) return
         val pair = saved.getString(key, null)?.split("|")?.takeIf { it.size == 2 } ?: return
-        if (hold) holds[owner] = emptyList()
+        val mine = if (hold) Hold().also { holds[owner] = it } else null
         worker.execute {
             val held = Translation.warm(context, pair[0], pair[1])
             main.post {
-                if (hold && holds.containsKey(owner)) holds[owner] = held else held.forEach { it() }
+                if (mine != null && holds[owner] === mine) mine.releases = held else held.forEach { it() }
             }
         }
     }
 
     fun cool(owner: Any) {
-        holds.remove(owner)?.forEach { it() }
+        holds.remove(owner)?.releases?.forEach { it() }
     }
 
     private companion object {

@@ -87,7 +87,16 @@ class PhoneVoice(
         make()
     }
 
+    private val release = Runnable { shutdown() }
+
+    private fun shutdown() {
+        tts?.shutdown()
+        tts = null
+        ready = false
+    }
+
     private fun start() {
+        main.removeCallbacks(release)
         if (tts != null) return
         tts =
             TextToSpeech(context.applicationContext) { status ->
@@ -96,6 +105,7 @@ class PhoneVoice(
                     if (!ready) {
                         Log.w(TAG, "text to speech didn't start: $status")
                         stop()
+                        shutdown()
                     } else {
                         make()
                     }
@@ -176,25 +186,36 @@ class PhoneVoice(
     }
 
     private fun finishIfIdle() {
-        if (player == null && making == null && waiting.isEmpty() && made.isEmpty()) speaking = false
+        if (player == null && making == null && waiting.isEmpty() && made.isEmpty()) idle()
+    }
+
+    private fun idle() {
+        speaking = false
+        main.removeCallbacks(release)
+        main.postDelayed(release, ENGINE_KEPT_IDLE_MS)
     }
 
     fun stop() {
         waiting.clear()
         made.forEach(File::delete)
         made.clear()
-        making?.let { tts?.stop() }
+        making?.let {
+            tts?.stop()
+            File(context.cacheDir, "${it.id}.wav").delete()
+        }
         making = null
         player?.let {
             runCatching { it.stop() }
             it.release()
         }
         player = null
-        speaking = false
+        idle()
     }
 
     private companion object {
         const val TAG = "speaker"
+
+        const val ENGINE_KEPT_IDLE_MS = 60_000L
 
         val HEADPHONES =
             setOf(
