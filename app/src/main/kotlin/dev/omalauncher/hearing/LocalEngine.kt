@@ -111,11 +111,7 @@ private class LocalListening(
 
     private val senseVoiceLanguage = asked.map { Locale.forLanguageTag(it).language }.filter { LocalModel.SENSE_VOICE.knows(it) }.distinct().singleOrNull() ?: ""
 
-    private fun nearestAsked(code: String): String? {
-        val east = asked.filter { Locale.forLanguageTag(it).language in EAST_ASIAN }
-        val rest = asked - east.toSet()
-        return (if (code in EAST_ASIAN) east else rest).singleOrNull()
-    }
+    private fun nearestAsked(code: String): String? = if (code in EAST_ASIAN) asked.singleOrNull { Locale.forLanguageTag(it).language in EAST_ASIAN } else null
 
     private val frames = LinkedBlockingQueue<Frame>(MAX_FRAMES)
 
