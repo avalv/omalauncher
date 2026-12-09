@@ -207,6 +207,8 @@ private class LocalListening(
             var partialEvery = Tuning.PARTIAL_MS.value.toLong()
             var lastText = ""
             var background = Float.NaN
+            var gap = 0
+            val gapFrames = (Tuning.SPLIT_GAP_MS.value / FRAME_MS).toInt().coerceAtLeast(1)
             while (!cancelled) {
                 val frame = frames.poll(POLL_MS, TimeUnit.MILLISECONDS)
                 if (frame == null) {
@@ -242,6 +244,20 @@ private class LocalListening(
                     val level = decibels(samples)
                     background = if (background.isNaN()) level else background + (level - background) * BACKGROUND_PULL
                 }
+                if (ask.turns && speaking) {
+                    gap = if (!background.isNaN() && decibels(samples) < background + Tuning.SPLIT_GAP_DB.value) gap + 1 else 0
+                    if (gap >= gapFrames && frame.at - startedAt >= Tuning.SPLIT_AFTER_S.value * 1000) {
+                        val keep = minOf(length, gap * samples.size)
+                        Log.i(TAG, "a long phrase ends at a short pause")
+                        say(router, phrase.copyOf(length - keep), startedAt, frame.at - gap * FRAME_MS.toLong(), "", background)
+                        System.arraycopy(phrase, length - keep, phrase, 0, keep)
+                        length = keep
+                        startedAt = frame.at
+                        lastText = ""
+                        lastPartial = 0
+                        gap = 0
+                    }
+                }
                 if (!speaking && length > KEEP) {
                     System.arraycopy(phrase, length - KEEP, phrase, 0, KEEP)
                     length = KEEP
@@ -259,6 +275,7 @@ private class LocalListening(
                     while (!vad.empty()) vad.pop()
                     say(router, phrase.copyOf(length), startedAt, lastVoice, lastText, background)
                     length = 0
+                    gap = 0
                     speaking = false
                     lastText = ""
                     partialEvery = Tuning.PARTIAL_MS.value.toLong()
@@ -359,6 +376,8 @@ private class LocalListening(
         private const val POLL_MS = 100L
 
         private const val ONSET_MS = 250L
+
+        private const val FRAME_MS = AudioBus.FRAME * 1000 / AudioBus.RATE
 
         private const val KEEP = AudioBus.RATE / 2
 

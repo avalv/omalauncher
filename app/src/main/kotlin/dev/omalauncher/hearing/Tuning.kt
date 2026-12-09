@@ -73,6 +73,12 @@ object Tuning {
 
     val BARGE_HOLD_FRAMES = knob("barge.hold_frames", 12f, "32 ms frames of voice before the phone stops")
 
+    val SPLIT_AFTER_S = knob("split.after_s", 5f, "when listening to people around, seconds of speech after which a phrase ends at the next short pause")
+
+    val SPLIT_GAP_MS = knob("split.gap_ms", 120f, "the shortest pause that ends such a long phrase")
+
+    val SPLIT_GAP_DB = knob("split.gap_db", 8f, "how close to the room's background a pause in such a phrase is")
+
     val TURN_WINDOW_S = knob("turns.window_s", 1.5f, "seconds of a phrase each voice print covers when it's split where the voice changes")
 
     val TURN_HOP_S = knob("turns.hop_s", 0.5f, "seconds between those voice prints")
