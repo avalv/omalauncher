@@ -41,12 +41,44 @@ class Dictation(
 
     var askMic: ((granted: (Boolean) -> Unit) -> Unit)? = null
 
+    private var shown = 0
+
     init {
+        (context.applicationContext as? android.app.Application)?.registerActivityLifecycleCallbacks(
+            object : android.app.Application.ActivityLifecycleCallbacks {
+                override fun onActivityStarted(activity: android.app.Activity) {
+                    shown++
+                }
+
+                override fun onActivityStopped(activity: android.app.Activity) {
+                    if (--shown <= 0 && !activity.isChangingConfigurations) {
+                        shown = 0
+                        Ears.hide()
+                    }
+                }
+
+                override fun onActivityCreated(
+                    activity: android.app.Activity,
+                    savedInstanceState: android.os.Bundle?,
+                ) {}
+
+                override fun onActivityResumed(activity: android.app.Activity) {}
+
+                override fun onActivityPaused(activity: android.app.Activity) {}
+
+                override fun onActivitySaveInstanceState(
+                    activity: android.app.Activity,
+                    outState: android.os.Bundle,
+                ) {}
+
+                override fun onActivityDestroyed(activity: android.app.Activity) {}
+            },
+        )
         context.registerComponentCallbacks(
             object : ComponentCallbacks2 {
                 override fun onTrimMemory(level: Int) {
                     @Suppress("DEPRECATION")
-                    if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) Ears.hide() else if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) Ears.trim()
+                    if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) Ears.trim()
                 }
 
                 override fun onConfigurationChanged(newConfig: Configuration) {}
