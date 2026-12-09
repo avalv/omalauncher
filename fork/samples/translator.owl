@@ -216,8 +216,8 @@ widget "translator" {
           gap: 0
           scroll: true
           height: 360
-          for x, i in langs {
-            Text { text: x.name; padding: [16, 10]; color: i == (side == 0 ? one : two) ? accent : foreground; onTap: { let next = side == 0 ? [x.tag, b.tag] : [a.tag, x.tag]; if said.listening { speech("start", {languages: next, engine: engine, pause: pause, speakers: speakers && said.models.voices}) }; if side == 0 { one = i } else { two = i }; picking = "" } }
+          for lang, i in langs {
+            Text { text: lang.name; padding: [16, 10]; color: i == (side == 0 ? one : two) ? accent : foreground; onTap: { let next = side == 0 ? [lang.tag, b.tag] : [a.tag, lang.tag]; if said.listening { speech("start", {languages: next, engine: engine, pause: pause, speakers: speakers && said.models.voices}) }; if side == 0 { one = i } else { two = i }; picking = "" } }
           }
         }
       }
@@ -250,8 +250,8 @@ widget "translator" {
           gap: 0
           scroll: true
           height: 420
-          for x, i in langs {
-            Text { text: x.name; padding: [16, 10]; color: i == (side == 0 ? one : two) ? accent : foreground; onTap: { let next = side == 0 ? [x.tag, b.tag] : [a.tag, x.tag]; if said.listening { speech("start", {languages: next, engine: engine, pause: pause, speakers: speakers && said.models.voices}) }; if side == 0 { one = i } else { two = i }; picking = "" } }
+          for lang, i in langs {
+            Text { text: lang.name; padding: [16, 10]; color: i == (side == 0 ? one : two) ? accent : foreground; onTap: { let next = side == 0 ? [lang.tag, b.tag] : [a.tag, lang.tag]; if said.listening { speech("start", {languages: next, engine: engine, pause: pause, speakers: speakers && said.models.voices}) }; if side == 0 { one = i } else { two = i }; picking = "" } }
           }
         }
       }
