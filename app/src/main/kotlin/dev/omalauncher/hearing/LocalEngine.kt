@@ -119,6 +119,12 @@ private class LocalListening(
 
     @Volatile private var micError: String? = null
 
+    @Volatile private var cutAt = 0L
+
+    override fun cut(at: Long) {
+        cutAt = at
+    }
+
     private var mic: AutoCloseable? = null
 
     fun start() {
@@ -212,6 +218,19 @@ private class LocalListening(
                 if (length + samples.size > phrase.size) phrase = phrase.copyOf(phrase.size * 2)
                 System.arraycopy(samples, 0, phrase, length, samples.size)
                 length += samples.size
+                val cut = cutAt
+                if (cut != 0L) {
+                    cutAt = 0L
+                    if (speaking && startedAt < cut) {
+                        val keep = minOf(length, ((frame.at - cut + ONSET_MS) * AudioBus.RATE / 1000).toInt().coerceAtLeast(0))
+                        System.arraycopy(phrase, length - keep, phrase, 0, keep)
+                        length = keep
+                        startedAt = cut - ONSET_MS
+                        lastText = ""
+                        lastPartial = 0
+                        Log.i(TAG, "phrase cut where the user spoke over the phone")
+                    }
+                }
                 if (vad.isSpeechDetected()) {
                     if (!speaking) {
                         speaking = true

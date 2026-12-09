@@ -178,6 +178,10 @@ class Dictation(
 
     fun listening(owner: Any) = session?.let { it.owner === owner && it.listening } == true
 
+    fun cut(at: Long) {
+        session?.listener?.cut(at)
+    }
+
     fun heard(owner: Any) = session?.takeIf { it.owner === owner }?.final?.takeIf { it.isNotEmpty() }
 
     fun updates(owner: Any): Flow<Value> =

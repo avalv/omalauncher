@@ -137,7 +137,7 @@ class Runtime(
 
     val widgetSpeaker = WidgetSpeaker(context, mic)
 
-    val dictation = Dictation(context, mic, widgetSpeaker::spokeSince)
+    val dictation = Dictation(context, mic, widgetSpeaker::spokeSince).also { d -> widgetSpeaker.onSpokenOver = d::cut }
 
     val widgetTranslator = WidgetTranslator(context)
 

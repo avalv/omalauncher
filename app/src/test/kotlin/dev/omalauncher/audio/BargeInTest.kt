@@ -27,4 +27,23 @@ class BargeInTest {
     @Test fun aBarsSteadyNoiseDoesNot() = assertEquals(0, fires(-30.0 to 400))
 
     @Test fun distantVoicesDoNot() = assertEquals(0, fires(-60.0 to 50, -44.0 to 60))
+
+    private fun firesOverItsOwnVoice(
+        echoDb: Double,
+        voiceDb: Double,
+    ): Int {
+        val b = BargeIn(null)
+        var n = 0
+        repeat(10) { b.add(frame(-60.0)) }
+        b.learning = true
+        repeat(20) { b.add(frame(echoDb)) }
+        b.learning = false
+        repeat(20) { if (b.add(frame(echoDb))) n++ }
+        repeat(40) { if (b.add(frame(voiceDb))) n++ }
+        return n
+    }
+
+    @Test fun thePhonesOwnLoudVoiceDoesNotStopIt() = assertEquals(0, firesOverItsOwnVoice(-25.0, -22.0))
+
+    @Test fun aVoiceWellOverThePhonesOwnStopsIt() = assertEquals(1, firesOverItsOwnVoice(-25.0, -14.0))
 }

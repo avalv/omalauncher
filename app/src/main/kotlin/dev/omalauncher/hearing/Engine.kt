@@ -42,6 +42,8 @@ interface Listening {
     fun stop()
 
     fun cancel()
+
+    fun cut(at: Long) {}
 }
 
 interface Engine {

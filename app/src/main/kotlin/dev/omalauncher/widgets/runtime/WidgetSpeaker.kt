@@ -41,11 +41,11 @@ class WidgetSpeaker(
 
     private val main = Handler(Looper.getMainLooper())
 
-    private var askedAt = 0L
+    @Volatile private var askedAt = 0L
 
     private var wordsAtAsk = 0
 
-    private var startedAt = 0L
+    @Volatile private var startedAt = 0L
 
     private var quietAt = 0L
 
@@ -125,23 +125,21 @@ class WidgetSpeaker(
         if (speaking) watch()
     }
 
-    @Volatile private var echoCancelled = false
-
     private fun watch() {
         main.removeCallbacks(stopWatching)
         if (watching != null || !bus.hearingSpeech) return
-        echoCancelled = false
         val voice = BargeIn(LocalModel.ALL.firstOrNull { it.ready(context) }?.vad(context))
         Log.i(TAG, "listening for a voice over the phone${if (voice.listensForSpeech) " with Silero" else ", by loudness alone"}")
         var loudest = -100.0
         var frames = 0
         val mic =
             bus.listen({ frame ->
-                if (bus.echoCancelled) echoCancelled = true
+                val began = startedAt
+                voice.learning = began <= askedAt || SystemClock.elapsedRealtime() - began < Tuning.BARGE_ECHO_LEARN_MS.value
                 val spoke = voice.add(frame)
                 loudest = maxOf(loudest, voice.level)
                 if (++frames % LOG_FRAMES == 0) {
-                    Log.i(TAG, "while speaking: loudest ${loudest.toInt()} dB over a floor of ${voice.floor.toInt()} dB")
+                    Log.i(TAG, "while speaking: loudest ${loudest.toInt()} dB over a floor of ${voice.floor.toInt()} dB, hearing itself at ${voice.echo.toInt()} dB")
                     loudest = -100.0
                 }
                 if (spoke) main.post(::interrupt)
@@ -162,6 +160,7 @@ class WidgetSpeaker(
     private fun interrupt() {
         if (!speaking) return
         Log.i(TAG, "the user spoke over the phone: it stops")
+        onSpokenOver?.invoke(SystemClock.elapsedRealtime() - Tuning.BARGE_HOLD_FRAMES.int * FRAME_MS - SPOKE_OVER_LEAD_MS)
         interrupted = true
         stopNow()
     }
@@ -174,7 +173,9 @@ class WidgetSpeaker(
         phone.stop()
     }
 
-    fun spokeSince(since: Long) = !(echoCancelled && Tuning.MIC_MODE.int == Tuning.MIC_CALL) && !interrupted && since >= askedAt && (speaking || since <= quietAt + Tuning.ECHO_MS.value.toLong())
+    var onSpokenOver: ((at: Long) -> Unit)? = null
+
+    fun spokeSince(since: Long) = !interrupted && since >= askedAt && (speaking || since <= quietAt + Tuning.ECHO_MS.value.toLong())
 
     private val afterSettle = HashMap<Runnable, Any>()
 
@@ -205,6 +206,10 @@ class WidgetSpeaker(
 
     private companion object {
         const val LOG_FRAMES = 31
+
+        const val FRAME_MS = 32L
+
+        const val SPOKE_OVER_LEAD_MS = 150L
 
         const val STALE_LOG_MS = 2000L
 

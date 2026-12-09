@@ -73,6 +73,10 @@ object Tuning {
 
     val BARGE_HOLD_FRAMES = knob("barge.hold_frames", 12f, "32 ms frames of voice before the phone stops")
 
+    val BARGE_ECHO_LEARN_MS = knob("barge.echo_learn_ms", 600f, "how long, once the phone starts speaking, it measures how loud it hears itself")
+
+    val BARGE_ECHO_MARGIN_DB = knob("barge.echo_margin_db", 6f, "how far above the phone's own voice, as the microphone hears it, a voice over the phone must be")
+
     @Synchronized
     fun load(file: File) {
         this.file = file
