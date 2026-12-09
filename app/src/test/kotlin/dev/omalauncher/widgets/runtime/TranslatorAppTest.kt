@@ -39,6 +39,10 @@ class TranslatorAppTest {
             ),
         )
 
+    private var claude: ((String) -> String)? = null
+
+    private val gate = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.UNLIMITED)
+
     private val said = MutableStateFlow<Value>(speech(emptyList()))
 
     private val tl =
@@ -60,6 +64,29 @@ class TranslatorAppTest {
 
             override fun translate(owner: Any, text: String, from: String, to: String, id: Value) {
                 log += "TRANSLATE $text $from>$to"
+            }
+
+            override fun converse(
+                agent: String,
+                model: String?,
+                system: String?,
+                effort: String?,
+                session: AgentSession?,
+                input: kotlinx.coroutines.channels.ReceiveChannel<String>,
+            ): Flow<String> {
+                val reply = claude ?: return base.converse(agent, model, system, effort, session, input)
+                return kotlinx.coroutines.flow.flow {
+                    for (message in input) {
+                        val m = org.json.JSONObject(message)
+                        if (m.optString("type") != "user") continue
+                        val said = m.getJSONObject("message").optString("content")
+                        log += "SEND $said"
+                        gate.receive()
+                        val text = reply(said)
+                        emit(org.json.JSONObject(mapOf("type" to "stream_event", "parent_tool_use_id" to org.json.JSONObject.NULL, "event" to org.json.JSONObject(mapOf("type" to "content_block_delta", "delta" to org.json.JSONObject(mapOf("type" to "text_delta", "text" to text)))))).toString())
+                        emit(org.json.JSONObject(mapOf("type" to "result", "subtype" to "success", "is_error" to false, "result" to text)).toString())
+                    }
+                }
             }
         }
 
@@ -157,5 +184,25 @@ class TranslatorAppTest {
             delay(300)
             assertEquals(Null, live(w))
         }
+
+    @Test fun inAutoTheOfflineDraftShowsFirstAndTheAiReplacesIt() {
+        claude = { "對，就是這樣" }
+        run(listOf("en", "ru", "zh-Hant")) { w ->
+            said.value = speech(listOf("Привет"))
+            delay(500)
+            assertEquals(listOf("TRANSLATE Привет ru-RU>zh-TW"), translations())
+            assertTrue(synchronized(log) { log.toList() }.toString(), synchronized(log) { log.any { it.startsWith("SEND <say from=\"ru-RU\" to=\"zh-TW\">Привет") } })
+            tl.value = Obj((tl.value as Obj).fields + ("last" to Obj(mapOf("id" to Num(0.0), "text" to Str("草稿"), "source" to Str("Привет"), "from" to Str("ru-RU"), "to" to Str("zh-TW"), "ms" to Num(9.0)))))
+            delay(300)
+            assertEquals(Str("草稿"), entry(w).fields["tr"])
+            gate.trySend(Unit)
+            delay(500)
+            assertEquals(Str("對，就是這樣"), entry(w).fields["tr"])
+            tl.value = Obj((tl.value as Obj).fields + ("last" to Obj(mapOf("id" to Num(0.0), "text" to Str("晚了"), "source" to Str("Привет"), "from" to Str("ru-RU"), "to" to Str("zh-TW"), "ms" to Num(9.0)))))
+            delay(300)
+            assertEquals(Str("對，就是這樣"), entry(w).fields["tr"])
+            assertEquals(0, (w.read(w.program.globals.indexOfFirst { it.name == "queue" }) as Lst).items.size)
+        }
+    }
 }
 
