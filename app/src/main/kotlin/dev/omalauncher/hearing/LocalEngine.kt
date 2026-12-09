@@ -249,7 +249,7 @@ private class LocalListening(
                     if (gap >= gapFrames && frame.at - startedAt >= Tuning.SPLIT_AFTER_S.value * 1000) {
                         val keep = minOf(length, gap * samples.size)
                         Log.i(TAG, "a long phrase ends at a short pause")
-                        say(router, phrase.copyOf(length - keep), startedAt, frame.at - gap * FRAME_MS.toLong(), "", background)
+                        say(router, phrase.copyOf(length - keep), startedAt, frame.at - gap * FRAME_MS.toLong(), "", background, more = true)
                         System.arraycopy(phrase, length - keep, phrase, 0, keep)
                         length = keep
                         startedAt = frame.at
@@ -296,6 +296,7 @@ private class LocalListening(
         lastVoice: Long,
         lastText: String,
         background: Float,
+        more: Boolean = false,
     ) {
         Log.i(TAG, "loudness: speech %.0f dB, background %.0f dB".format(decibels(samples), background))
         val voices = router.voices
@@ -308,12 +309,12 @@ private class LocalListening(
                 Log.i(TAG, "split into ${turns.size} turns where the voice changes")
                 for ((i, turn) in turns.withIndex()) {
                     val last = i == turns.lastIndex
-                    one(router, samples.copyOfRange(turn.first, turn.last + 1), startedAt + turn.first * 1000L / AudioBus.RATE, if (last) lastVoice else SystemClock.elapsedRealtime(), "")
+                    one(router, samples.copyOfRange(turn.first, turn.last + 1), startedAt + turn.first * 1000L / AudioBus.RATE, if (last) lastVoice else SystemClock.elapsedRealtime(), "", more && last)
                 }
                 return
             }
         }
-        one(router, samples, startedAt, lastVoice, lastText)
+        one(router, samples, startedAt, lastVoice, lastText, more)
     }
 
     @WorkerThread
@@ -323,6 +324,7 @@ private class LocalListening(
         startedAt: Long,
         lastVoice: Long,
         lastText: String,
+        more: Boolean = false,
     ) {
         router.route(samples)
         val (result, _) = decode(router.model, router.recognizer, samples)
@@ -331,7 +333,7 @@ private class LocalListening(
         val language = router.language ?: result.language?.let { l -> asked.firstOrNull { Locale.forLanguageTag(it).language == l } ?: l } ?: Scripts.languageOf(text, asked)
         val speaker = router.voices?.let { Voices.print(it, samples) }?.let { ask.speakers?.who(it, long = samples.size >= Tuning.VOICE_NEW_S.value * AudioBus.RATE) }
         ask.speakers?.let { Log.i(TAG, "voice ${speaker ?: "?"}: closest known one %.2f alike, ${it.size} known".format(it.lastScore)) }
-        val phrase = Phrase(text, language, startedAt, SystemClock.elapsedRealtime() - lastVoice, speaker)
+        val phrase = Phrase(text, language, startedAt, SystemClock.elapsedRealtime() - lastVoice, speaker, more)
         post { phrase(phrase) }
     }
 

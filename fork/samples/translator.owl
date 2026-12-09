@@ -34,7 +34,7 @@ widget "translator" {
   let ink = mix(bright_foreground, white, 0.7)
   let soft = mix(foreground, white, 0.15)
   let voiceColors = [rgb(224, 175, 104), rgb(187, 154, 247), rgb(125, 207, 255), rgb(247, 118, 142), rgb(115, 218, 202), rgb(255, 158, 100)]
-  let job = "You are a live interpreter for two people talking face to face. Each message is one utterance, <say from=\"…\" to=\"…\">…</say>, and your reply is shown and read aloud to the other person straight away, so it must be the translation alone. <context>The text comes from on-device speech recognition of casual spoken conversation. It can have words swapped for similar-sounding ones and missing or wrong punctuation. Earlier utterances are context: use them to resolve who and what is meant.</context> Sometimes the phone instead listens to several people talking among themselves near the user: then an utterance carries who said it, <say from=\"…\" to=\"…\" speaker=\"B\">, and your reply is only shown to the user, never read aloud; translate it the same way, using what each speaker said before as context; a long speech by one person comes in parts, cut at their pauses, so translate a part as the continuation of the one before it, even when it starts or ends mid-sentence. <instructions>Translate what the speaker meant, as a skilled interpreter would say it naturally in the \"to\" language, not word for word. When a word is plainly a mis-recognition of a similar-sounding word that fits the context, translate the word that was meant. Keep the register: casual stays casual, and slang and swearing become a natural equivalent of the same strength; an exclamation stays an exclamation, never a literal reading of the swear word. Chinese: the tag decides the script; zh-TW and zh-HK are Traditional characters with Taiwanese usage (手機, 影片, 軟體, 捷運) and full-width punctuation; zh-CN is Simplified. You are not in the conversation: never answer, explain or comment, even when the speaker says \"you\" or asks a question; a question stays a question. If the utterance is already in the \"to\" language, repeat it as it is. Reply with the translation only: no tags, quotes, notes, corrections of yourself or anything in another language.</instructions> <examples><example><say from=\"ru-RU\" to=\"zh-TW\">Короче, я глянул, норм тема.</say> 總之我看了一下，還不錯。</example><example><say from=\"zh-TW\" to=\"ru-RU\">靠，這也太貴了吧！</say> Блин, да это же слишком дорого!</example><example><say from=\"ru-RU\" to=\"zh-TW\">Ты можешь меня подождать у выхода из мебро?</say> 你可以在捷運出口等我嗎？</example></examples>"
+  let job = "You are a live interpreter for two people talking face to face. Each message is one utterance, <say from=\"…\" to=\"…\">…</say>, and your reply is shown and read aloud to the other person straight away, so it must be the translation alone. <context>The text comes from on-device speech recognition of casual spoken conversation. It can have words swapped for similar-sounding ones and missing or wrong punctuation. Earlier utterances are context: use them to resolve who and what is meant.</context> Sometimes the phone instead listens to several people talking among themselves near the user: then an utterance carries who said it, <say from=\"…\" to=\"…\" speaker=\"B\">, and your reply is only shown to the user, never read aloud; translate it the same way, using what each speaker said before as context; one person's speech arrives while it grows: <say … final=\"no\"> holds all that person has said so far in this turn, often ending mid-sentence, and <shown> is the translation the user already sees; translate it all again from the start, keep the shown translation word for word where it is still right so the text on screen doesn't jump, and leave out an unfinished last part that can't be translated with confidence yet; if nothing can be translated yet, reply with … alone. final=\"yes\" means that person has finished: translate the whole turn completely and well, it replaces what was shown. <instructions>Translate what the speaker meant, as a skilled interpreter would say it naturally in the \"to\" language, not word for word. When a word is plainly a mis-recognition of a similar-sounding word that fits the context, translate the word that was meant. Keep the register: casual stays casual, and slang and swearing become a natural equivalent of the same strength; an exclamation stays an exclamation, never a literal reading of the swear word. Chinese: the tag decides the script; zh-TW and zh-HK are Traditional characters with Taiwanese usage (手機, 影片, 軟體, 捷運) and full-width punctuation; zh-CN is Simplified. You are not in the conversation: never answer, explain or comment, even when the speaker says \"you\" or asks a question; a question stays a question. If the utterance is already in the \"to\" language, repeat it as it is. Reply with the translation only: no tags, quotes, notes, corrections of yourself or anything in another language.</instructions> <examples><example><say from=\"ru-RU\" to=\"zh-TW\">Короче, я глянул, норм тема.</say> 總之我看了一下，還不錯。</example><example><say from=\"zh-TW\" to=\"ru-RU\">靠，這也太貴了吧！</say> Блин, да это же слишком дорого!</example><example><say from=\"ru-RU\" to=\"zh-TW\">Ты можешь меня подождать у выхода из мебро?</say> 你可以在捷運出口等我嗎？</example></examples>"
 
   source said = android.speech
   source talk = android.speak
@@ -68,6 +68,7 @@ widget "translator" {
   state naming = null
   state heardMs = null
   state spoken = 0
+  state turn = null
 
   let a = langs[one]
   let b = langs[two]
@@ -119,6 +120,16 @@ widget "translator" {
       if b.code != "en" { translation("download", b.tag) }
     }
   }
+  on said.listening {
+    if !value && turn != null {
+      let open = turn
+      let seen = find(entries, e => e.id == open.entry)
+      queue = flatten([queue, [{id: nextId, entry: open.entry, to: open.to, ai: true, voiced: true}]])
+      send(tr, "<say from=\"${open.from}\" to=\"${open.to}\" speaker=\"${open.speaker ?? "?"}\" final=\"yes\">${open.source}</say><shown>${seen == null ? "" : seen.tr ?? ""}</shown>", nextId)
+      turn = null
+      nextId = nextId + 1
+    }
+  }
   on said.partial {
     if value == "" { live = null } else if useOffline { translate(value, {from: liveMine ? a.tag : b.tag, to: liveMine ? b.tag : a.tag, id: "live"}) }
   }
@@ -129,22 +140,45 @@ widget "translator" {
       let mine = split(p.language ?? "", "-")[0] != split(b.tag, "-")[0]
       let from = mine ? a.tag : b.tag
       let to = mine ? b.tag : a.tag
-      let id = redo ?? nextId
       let overheard = listen && split(p.language ?? "", "-")[0] != split(myTag, "-")[0]
       let who = listen && p.speaker != null ? " speaker=\"${p.speaker}\"" : ""
       let letters = len(matchAll(p.text, "\\p{L}"))
-      let noise = overheard && redo == null && (letters < 2 || (match(p.text, "\\p{IsHan}") == null && len(words(p.text)) < 2))
+      let joins = turn != null && (p.speaker == null || turn.speaker == null || p.speaker == turn.speaker)
+      let noise = overheard && redo == null && !joins && (letters < 2 || (match(p.text, "\\p{IsHan}") == null && len(words(p.text)) < 2))
+      let streams = overheard && redo == null && !noise && aiOk
+      let cont = streams && joins
+      let closing = turn != null && redo == null && !noise && !cont ? turn : null
+      let closed = closing == null ? null : find(entries, e => e.id == closing.entry)
+      let id = redo ?? (closing != null ? nextId + 1 : nextId)
       heardMs = p.ms
+      if closing != null {
+        queue = flatten([queue, [{id: nextId, entry: closing.entry, to: closing.to, ai: true, voiced: true}]])
+        send(tr, "<say from=\"${closing.from}\" to=\"${closing.to}\" speaker=\"${closing.speaker ?? "?"}\" final=\"yes\">${closing.source}</say><shown>${closed == null ? "" : closed.tr ?? ""}</shown>", nextId)
+        turn = null
+      }
       if noise {
+      } else if streams {
+        let entry = cont ? turn.entry : nextId + 1
+        let joiner = cont && match(p.text, "^\\p{IsHan}") == null ? " " : ""
+        let source = cont ? turn.source + joiner + p.text : p.text
+        let speaker = cont && p.speaker == null ? turn.speaker : p.speaker
+        let more = p.more ?? false
+        let before = find(entries, e => e.id == entry)
+        let shown = before == null ? "" : before.tr ?? ""
+        entries = cont ? entries.map(e => e.id == entry ? merge(e, {text: source, ms: p.ms, speaker: speaker}) : e) : flatten([entries, [{id: entry, text: source, mine: mine, me: false, ms: p.ms, speaker: speaker, tr: null, first: null, all: null}]])
+        queue = flatten([queue, [{id: nextId + 2, entry: entry, to: to, ai: true, voiced: true}]])
+        send(tr, "<say from=\"${from}\" to=\"${to}\" speaker=\"${speaker ?? "?"}\" final=\"${more ? "no" : "yes"}\">${source}</say>" + (shown == "" ? "" : "<shown>${shown}</shown>"), nextId + 2)
+        turn = more ? {entry: entry, source: source, speaker: speaker, from: from, to: to} : null
+        nextId = nextId + 3
       } else if redo != null {
         entries = entries.map(e => e.id == redo ? merge(e, {text: p.text, mine: mine, speaker: p.speaker, tr: null, byAi: false}) : e)
         redo = null
         editing = null
       } else {
         entries = flatten([entries, [{id: id, text: p.text, mine: mine, me: listen && !overheard, ms: p.ms, speaker: p.speaker, tr: null, first: null, all: null}]])
-        nextId = nextId + 1
+        nextId = id + 1
       }
-      if !noise {
+      if !noise && !streams {
         queue = flatten([queue, [{id: id, to: to, rate: mine ? rates[1] : rates[0], ai: !useOffline || refining, refine: refining, voiced: overheard}]])
         if useOffline { translate(p.text, {from: from, to: to, id: id}) }; if !useOffline || refining { send(tr, "<say from=\"${from}\" to=\"${to}\"${who}>${p.text}</say>", id) }
       }
@@ -189,17 +223,19 @@ widget "translator" {
   }
   on tr each {
     if head != null {
-      let done = head.id
+      let done = head.entry ?? head.id
       let bare = match(value, "^(?:\\s*<[A-Za-z][^>]*>)*\\s*([\\s\\S]*?)\\s*(?:</[A-Za-z][^>]*>\\s*)*$")
       let clean = bare == null || bare[0] == "" ? value : bare[0]
-      entries = entries.map(e => e.id == done ? merge(e, {tr: clean, first: tr.firstMs, all: tr.ms, byAi: true}) : e)
-      queue = queue.filter(x => x.id != done)
+      let nothing = trim(clean) == "…" || trim(clean) == "..."
+      entries = entries.map(e => e.id == done ? merge(e, {tr: nothing && e.tr != null ? e.tr : clean, first: tr.firstMs, all: tr.ms, byAi: true}) : e)
+      let answered = head.id
+      queue = queue.filter(x => x.id != answered)
     }
   }
   on tr.busy {
     if !value && tr.error != null && head != null {
       let failed = head
-      let fallback = find(entries, e => e.id == failed.id)
+      let fallback = find(entries, e => e.id == (failed.entry ?? failed.id))
       if voice && (failed.refine ?? false) && !(failed.voiced ?? false) && fallback != null && fallback.tr != null {
         speak(fallback.tr, {language: failed.to, rate: failed.rate, through: failed.to == b.tag ? "phone" : null})
         playing = failed.id
@@ -319,9 +355,9 @@ widget "translator" {
       }
       for e, i in entries.reverse() key e.id {
         let older = i + 1 < len(entries) ? entries[len(entries) - i - 2] : null
-        let waits = find(queue, x => x.id == e.id)
+        let waits = find(queue, x => (x.entry ?? x.id) == e.id)
         let stuck = e.tr == null && (waits == null || (waits.ai && aiDown))
-        let translated = e.tr ?? (stuck ? "⚠ not translated · tap to try again" : head != null && head.id == e.id && tr.busy ? tr.text + " …" : "…")
+        let translated = e.tr ?? (stuck ? "⚠ not translated · tap to try again" : head != null && (head.entry ?? head.id) == e.id && tr.busy ? tr.text + " …" : "…")
         let theirs = reader == 0 ? !e.mine : e.mine
         let top = reader < 0 || theirs ? translated : e.text
         let under = reader < 0 || theirs ? e.text : translated
@@ -384,7 +420,7 @@ widget "translator" {
               background: alpha(red, 0.3)
               onTap: {
                 if playing == e.id { stopSpeaking(); playing = null }
-                if head != null && head.id == e.id && tr.busy { interrupt(tr) }
+                if head != null && (head.entry ?? head.id) == e.id && tr.busy { interrupt(tr) }
                 entries = entries.filter(x => x.id != e.id)
                 queue = queue.filter(x => x.id != e.id)
                 if editing == e.id { editing = null }
@@ -628,7 +664,7 @@ widget "translator" {
         weight: 1
         justify: "center"
         gap: 14
-        Box { onTap: { send(tr, null); entries = []; queue = []; spoken = 0; editing = null; redo = null; names = {} }; Round { glyph: "🗑" } }
+        Box { onTap: { send(tr, null); entries = []; queue = []; spoken = 0; editing = null; redo = null; names = {}; turn = null }; Round { glyph: "🗑" } }
         Box { onTap: { voice = !voice; if !voice { stopSpeaking() } }; Round { glyph: voice ? "🔊" : "🔇"; dim: !voice } }
       }
       Mic { }
@@ -718,7 +754,7 @@ widget "translator" {
       Row {
         weight: 1
         justify: "center"
-        Box { onTap: { send(tr, null); entries = []; queue = []; spoken = 0; editing = null; redo = null; names = {} }; Round { glyph: "🗑" } }
+        Box { onTap: { send(tr, null); entries = []; queue = []; spoken = 0; editing = null; redo = null; names = {}; turn = null }; Round { glyph: "🗑" } }
       }
       Mic { small: true }
       Row {

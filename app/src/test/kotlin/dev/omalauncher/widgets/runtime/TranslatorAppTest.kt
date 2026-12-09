@@ -31,10 +31,11 @@ class TranslatorAppTest {
     private fun speech(
         phrases: List<String>,
         partial: String = "",
+        more: Boolean = false,
     ) = Obj(
             mapOf(
                 "available" to bool(true), "listening" to bool(true), "text" to Str(""), "partial" to Str(partial), "final" to Str(""), "error" to Null, "language" to Str("ru-RU"), "engine" to Str("parakeet"),
-                "phrases" to Lst(phrases.map { Obj(mapOf("text" to Str(it), "language" to Str("ru-RU"), "ms" to Num(200.0), "speaker" to Null)) }),
+                "phrases" to Lst(phrases.mapIndexed { i, it -> Obj(mapOf("text" to Str(it), "language" to Str("ru-RU"), "ms" to Num(200.0), "speaker" to Str("A"), "more" to bool(more && i == phrases.lastIndex))) }),
                 "models" to Obj(mapOf("voices" to bool(false), "parakeet" to bool(true))),
             ),
         )
@@ -103,7 +104,8 @@ class TranslatorAppTest {
         try {
             val until = System.currentTimeMillis() + 10_000
             val phrases = w.program.triggers.indexOfFirst { src.startsWith("on said.phrases", it.pos) }
-            while ((synchronized(log) { log.none { it.startsWith("speech") } } || !w.watching(phrases)) && System.currentTimeMillis() < until) delay(20)
+            val offline = languages.isNotEmpty()
+            while ((synchronized(log) { log.none { it.startsWith("speech") } || (offline && log.none { it.startsWith("downloadLanguage") }) } || !w.watching(phrases)) && System.currentTimeMillis() < until) delay(20)
             delay(100)
             steps(w)
         } finally {
@@ -211,25 +213,24 @@ class TranslatorAppTest {
         on: Boolean = true,
     ) = Snapshot.withMutableSnapshot { w.write(w.program.globals.indexOfFirst { it.name == "listen" }, bool(on)) }
 
-    private fun translatedLast(text: String) {
-        tl.value = Obj((tl.value as Obj).fields + ("last" to Obj(mapOf("id" to Num(0.0), "text" to Str(text), "source" to Str("x"), "from" to Str("ru-RU"), "to" to Str("zh-TW"), "ms" to Num(9.0)))))
-    }
-
     private fun queued(w: WidgetInstance) = ((w.read(w.program.globals.indexOfFirst { it.name == "queue" }) as Lst).items.single() as Obj).fields
 
-    @Test fun listeningToPeopleAroundShowsTheirWordsWithoutReadingThemAloud() =
+    @Test fun listeningToPeopleAroundShowsTheirWordsWithoutReadingThemAloud() {
+        claude = { "好" }
         run(listOf("en", "ru", "zh-Hant")) { w ->
             listening(w)
             delay(300)
             said.value = speech(listOf("Так, говорю на русском"))
             delay(500)
             assertEquals(bool(true), queued(w)["voiced"])
-            translatedLast("好")
+            gate.trySend(Unit)
             delay(500)
             val entries = w.read(w.program.globals.indexOfFirst { it.name == "entries" }) as Lst
             assertEquals(Str("好"), (entries.items[0] as Obj).fields["tr"])
+            assertTrue(translations().isEmpty())
             assertTrue(synchronized(log) { log.none { it.startsWith("speak ") } })
         }
+    }
 
     @Test fun inADialogTheSameWordsAreToBeReadAloud() =
         run(listOf("en", "ru", "zh-Hant")) { w ->
@@ -239,4 +240,42 @@ class TranslatorAppTest {
             delay(500)
             assertEquals(bool(false), queued(w)["voiced"])
         }
+
+    private fun entries(w: WidgetInstance) = (w.read(w.program.globals.indexOfFirst { it.name == "entries" }) as Lst).items.map { it as Obj }
+
+    private fun sends() = synchronized(log) { log.filter { it.startsWith("SEND") } }
+
+    private suspend fun await(what: () -> Boolean) {
+        val until = System.currentTimeMillis() + 10_000
+        while (!what() && System.currentTimeMillis() < until) delay(20)
+    }
+
+    @Test fun onePersonsLongSpeechGrowsInOneBubbleAndIsTranslatedWholeWhenTheyStop() {
+        claude = { said -> if ("final=\"no\"" in said) "Первая часть" else "Первая часть и вторая, целиком" }
+        run(listOf("en", "ru", "zh-Hant")) { w ->
+            listening(w)
+            await { ((w.read(w.program.globals.indexOfFirst { it.name == "tr" }) as? Obj)?.fields?.get("ready")) == bool(true) }
+            said.value = speech(listOf("Первая часть"), more = true)
+            await { sends().size == 1 }
+            gate.trySend(Unit)
+            await { entries(w).firstOrNull()?.fields?.get("tr") == Str("Первая часть") }
+            said.value = speech(listOf("Первая часть", "и вторая"), more = true)
+            await { sends().size == 2 }
+            gate.trySend(Unit)
+            said.value = speech(listOf("Первая часть", "и вторая", "целиком"))
+            await { sends().size == 3 }
+            gate.trySend(Unit)
+            await { entries(w).firstOrNull()?.fields?.get("tr") == Str("Первая часть и вторая, целиком") }
+            val sent = sends()
+            assertEquals(sent.toString(), 3, sent.size)
+            assertTrue(sent[1], sent[1].contains("final=\"no\">Первая часть и вторая</say><shown>Первая часть</shown>"))
+            assertTrue(sent[2], sent[2].contains("final=\"yes\">Первая часть и вторая целиком</say>"))
+            val entries = w.read(w.program.globals.indexOfFirst { it.name == "entries" }) as Lst
+            assertEquals(1, entries.items.size)
+            assertEquals(Str("Первая часть и вторая целиком"), entry(w).fields["text"])
+            assertEquals(Str("Первая часть и вторая, целиком"), entry(w).fields["tr"])
+            assertTrue(translations().isEmpty())
+            assertTrue(synchronized(log) { log.none { it.startsWith("speak ") } })
+        }
+    }
 }

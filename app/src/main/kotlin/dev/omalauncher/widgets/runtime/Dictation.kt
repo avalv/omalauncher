@@ -200,7 +200,7 @@ class Dictation(
                     "final" to Str(final),
                     "error" to (error?.let(::Str) ?: Null),
                     "language" to ((phrases.lastOrNull()?.language ?: asked.firstOrNull()?.toLanguageTag())?.let(::Str) ?: Null),
-                    "phrases" to Lst(phrases.map { Obj(mapOf("text" to Str(it.text), "language" to (it.language?.let(::Str) ?: Null), "ms" to Num(it.ms.toDouble()), "speaker" to (it.speaker?.let(::Str) ?: Null))) }),
+                    "phrases" to Lst(phrases.map { Obj(mapOf("text" to Str(it.text), "language" to (it.language?.let(::Str) ?: Null), "ms" to Num(it.ms.toDouble()), "speaker" to (it.speaker?.let(::Str) ?: Null), "more" to bool(it.more))) }),
                     "engine" to (engine?.let(::Str) ?: Null),
                 ),
             )

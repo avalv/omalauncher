@@ -11,6 +11,7 @@ data class Phrase(
     val startedAt: Long,
     val ms: Long,
     val speaker: String? = null,
+    val more: Boolean = false,
 )
 
 class Ask(
