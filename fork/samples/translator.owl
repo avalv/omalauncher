@@ -132,8 +132,11 @@ widget "translator" {
       let id = redo ?? nextId
       let overheard = listen && split(p.language ?? "", "-")[0] != split(myTag, "-")[0]
       let who = listen && p.speaker != null ? " speaker=\"${p.speaker}\"" : ""
+      let letters = len(matchAll(p.text, "\\p{L}"))
+      let noise = overheard && redo == null && (letters < 2 || (match(p.text, "\\p{IsHan}") == null && len(words(p.text)) < 2))
       heardMs = p.ms
-      if redo != null {
+      if noise {
+      } else if redo != null {
         entries = entries.map(e => e.id == redo ? merge(e, {text: p.text, mine: mine, speaker: p.speaker, tr: null, byAi: false}) : e)
         redo = null
         editing = null
@@ -141,8 +144,10 @@ widget "translator" {
         entries = flatten([entries, [{id: id, text: p.text, mine: mine, me: listen && !overheard, ms: p.ms, speaker: p.speaker, tr: null, first: null, all: null}]])
         nextId = nextId + 1
       }
-      queue = flatten([queue, [{id: id, to: to, rate: mine ? rates[1] : rates[0], ai: !useOffline || refining, refine: refining, voiced: overheard}]])
-      if useOffline { translate(p.text, {from: from, to: to, id: id}) }; if !useOffline || refining { send(tr, "<say from=\"${from}\" to=\"${to}\"${who}>${p.text}</say>", id) }
+      if !noise {
+        queue = flatten([queue, [{id: id, to: to, rate: mine ? rates[1] : rates[0], ai: !useOffline || refining, refine: refining, voiced: overheard}]])
+        if useOffline { translate(p.text, {from: from, to: to, id: id}) }; if !useOffline || refining { send(tr, "<say from=\"${from}\" to=\"${to}\"${who}>${p.text}</say>", id) }
+      }
     }
   }
   on ol.last first {
@@ -185,7 +190,9 @@ widget "translator" {
   on tr each {
     if head != null {
       let done = head.id
-      entries = entries.map(e => e.id == done ? merge(e, {tr: value, first: tr.firstMs, all: tr.ms, byAi: true}) : e)
+      let bare = match(value, "^(?:\\s*<[A-Za-z][^>]*>)*\\s*([\\s\\S]*?)\\s*(?:</[A-Za-z][^>]*>\\s*)*$")
+      let clean = bare == null || bare[0] == "" ? value : bare[0]
+      entries = entries.map(e => e.id == done ? merge(e, {tr: clean, first: tr.firstMs, all: tr.ms, byAi: true}) : e)
       queue = queue.filter(x => x.id != done)
     }
   }
