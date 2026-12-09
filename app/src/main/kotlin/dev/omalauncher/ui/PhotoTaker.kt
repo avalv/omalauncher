@@ -43,15 +43,22 @@ class PhotoTaker(
         val r = request()
         r.waiting?.invoke(null)
         r.waiting = done
-        if (fromGallery) {
-            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            return
+        try {
+            if (fromGallery) {
+                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                return
+            }
+            dir.mkdirs()
+            val file = File(dir, "photo-${LocalDateTime.now().format(NAME_TIME)}.jpg")
+            r.shot = file
+            android.util.Log.i(TAG, "camera for ${file.name}")
+            camera.launch(FileProvider.getUriForFile(activity, "${activity.packageName}.files", file))
+        } catch (e: android.content.ActivityNotFoundException) {
+            android.util.Log.w(TAG, "no app takes ${if (fromGallery) "a pick from the gallery" else "a photo"}", e)
+            r.shot?.delete()
+            r.shot = null
+            finish(null)
         }
-        dir.mkdirs()
-        val file = File(dir, "photo-${LocalDateTime.now().format(NAME_TIME)}.jpg")
-        r.shot = file
-        android.util.Log.i(TAG, "camera for ${file.name}")
-        camera.launch(FileProvider.getUriForFile(activity, "${activity.packageName}.files", file))
     }
 
     private fun tookPhoto(taken: Boolean) {
