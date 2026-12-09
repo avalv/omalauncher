@@ -272,9 +272,10 @@ class Dictation(
         engine: String = Ears.AUTO,
         pauseMs: Int? = null,
         speakers: Boolean = false,
+        turns: Boolean = false,
     ) {
         val mine = session?.takeIf { it.owner === owner && it.listening }
-        val ask = { Ask(languages, engine, pauseMs ?: Ask.DEFAULT_PAUSE_MS, if (speakers) book(owner) else null) }
+        val ask = { Ask(languages, engine, pauseMs ?: Ask.DEFAULT_PAUSE_MS, if (speakers || turns) book(owner) else null, turns) }
         when (word) {
             "start" -> start(owner, ask().also { remember(owner, it) })
             "toggle" -> if (mine != null) mine.listener?.stop() else start(owner, ask().also { remember(owner, it) })

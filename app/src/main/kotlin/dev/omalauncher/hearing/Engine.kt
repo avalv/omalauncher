@@ -18,6 +18,7 @@ class Ask(
     val engine: String = Ears.AUTO,
     val pauseMs: Int = DEFAULT_PAUSE_MS,
     val speakers: SpeakerBook? = null,
+    val turns: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_PAUSE_MS = 500

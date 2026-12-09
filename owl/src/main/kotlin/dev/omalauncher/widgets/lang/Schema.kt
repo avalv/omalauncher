@@ -276,7 +276,7 @@ internal const val SPEECH_LANGUAGE = "speech(…, language)"
 
 val SPEECH_ENGINES = setOf("auto", "parakeet", "sensevoice", "dolphin", "omnilingual")
 
-val SPEECH_OPTIONS = setOf("language", "languages", "engine", "pause", "speakers")
+val SPEECH_OPTIONS = setOf("language", "languages", "engine", "pause", "speakers", "turns")
 
 val SPEECH_PAUSE_MS = 200..3000
 

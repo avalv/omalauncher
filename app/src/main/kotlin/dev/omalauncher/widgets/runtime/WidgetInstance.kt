@@ -153,6 +153,7 @@ interface Services {
         engine: String = "auto",
         pauseMs: Int? = null,
         speakers: Boolean = false,
+        turns: Boolean = false,
     ) {}
 
     fun heard(owner: Any): String? = null
@@ -684,7 +685,7 @@ class WidgetInstance(
             if (engine !in SPEECH_ENGINES) return report("speech(…, {engine: \"$engine\"}): the engines are ${SPEECH_ENGINES.joinToString()}")
             val pause = options["pause"]?.let { (it as? Num)?.v?.toInt() ?: return report("speech(…, {pause: …}): pause is milliseconds, a number") }
             if (pause != null && pause !in SPEECH_PAUSE_MS) return report("speech(…, {pause: $pause}): pause is from ${SPEECH_PAUSE_MS.first} to ${SPEECH_PAUSE_MS.last} ms")
-            return key?.let { services.speech(this, it, languages, engine, pause, options["speakers"]?.truthy == true) } ?: Unit
+            return key?.let { services.speech(this, it, languages, engine, pause, options["speakers"]?.truthy == true, options["turns"]?.truthy == true) } ?: Unit
         }
         if (name == "pressKey" && key != null && KeyNames.combo(key) == null) return report("pressKey(\"$key\") names no key; ${KeyNames.help}")
         if (name == "latch" && key != null && key !in KeyNames.latches) return report("latch(\"$key\"): latch takes ${KeyNames.latches.joinToString()}")

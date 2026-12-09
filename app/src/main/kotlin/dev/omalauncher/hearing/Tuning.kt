@@ -73,6 +73,14 @@ object Tuning {
 
     val BARGE_HOLD_FRAMES = knob("barge.hold_frames", 12f, "32 ms frames of voice before the phone stops")
 
+    val TURN_WINDOW_S = knob("turns.window_s", 1.5f, "seconds of a phrase each voice print covers when it's split where the voice changes")
+
+    val TURN_HOP_S = knob("turns.hop_s", 0.5f, "seconds between those voice prints")
+
+    val TURN_SPLIT = knob("turns.split", 0.45f, "cosine below which a voice print belongs to someone else, starting a new turn")
+
+    val TURN_MIN_S = knob("turns.min_s", 0.8f, "shortest turn in seconds; shorter ones join the turn before")
+
     val BARGE_ECHO_LEARN_MS = knob("barge.echo_learn_ms", 600f, "how long, once the phone starts speaking, it measures how loud it hears itself")
 
     val BARGE_ECHO_MARGIN_DB = knob("barge.echo_margin_db", 6f, "how far above the phone's own voice, as the microphone hears it, a voice over the phone must be")

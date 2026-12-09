@@ -281,6 +281,32 @@ private class LocalListening(
         background: Float,
     ) {
         Log.i(TAG, "loudness: speech %.0f dB, background %.0f dB".format(decibels(samples), background))
+        val voices = router.voices
+        val window = (Tuning.TURN_WINDOW_S.value * AudioBus.RATE).toInt()
+        if (ask.turns && voices != null && samples.size >= 2 * window) {
+            val hop = (Tuning.TURN_HOP_S.value * AudioBus.RATE).toInt()
+            val prints = (0..(samples.size - window) / hop).map { k -> Voices.print(voices, samples.copyOfRange(k * hop, k * hop + window)) }
+            val turns = Turns.split(prints, hop, window, samples.size, (Tuning.TURN_MIN_S.value * AudioBus.RATE).toInt(), Tuning.TURN_SPLIT.value)
+            if (turns.size > 1) {
+                Log.i(TAG, "split into ${turns.size} turns where the voice changes")
+                for ((i, turn) in turns.withIndex()) {
+                    val last = i == turns.lastIndex
+                    one(router, samples.copyOfRange(turn.first, turn.last + 1), startedAt + turn.first * 1000L / AudioBus.RATE, if (last) lastVoice else SystemClock.elapsedRealtime(), "")
+                }
+                return
+            }
+        }
+        one(router, samples, startedAt, lastVoice, lastText)
+    }
+
+    @WorkerThread
+    private fun one(
+        router: Router,
+        samples: FloatArray,
+        startedAt: Long,
+        lastVoice: Long,
+        lastText: String,
+    ) {
         router.route(samples)
         val (result, _) = decode(router.model, router.recognizer, samples)
         val text = result.text.ifBlank { lastText }.trim()

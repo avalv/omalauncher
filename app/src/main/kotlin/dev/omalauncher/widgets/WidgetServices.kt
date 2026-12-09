@@ -285,7 +285,8 @@ class WidgetServices(
         engine: String,
         pauseMs: Int?,
         speakers: Boolean,
-    ) = runtime.dictation.act(owner, word, languages.map(Locale::forLanguageTag), engine, pauseMs, speakers)
+        turns: Boolean,
+    ) = runtime.dictation.act(owner, word, languages.map(Locale::forLanguageTag), engine, pauseMs, speakers, turns)
 
     override fun heard(owner: Any) = runtime.dictation.heard(owner)
 

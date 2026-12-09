@@ -85,4 +85,30 @@ class HearingTest {
         assertEquals("hello world", Scripts.fillUnknown("hello <unk> world"))
         assertEquals("plain", Scripts.fillUnknown("plain"))
     }
+
+    private val a = floatArrayOf(1f, 0f, 0.1f)
+
+    private val b = floatArrayOf(0f, 1f, 0.1f)
+
+    private fun turns(
+        vararg prints: FloatArray?,
+        shortest: Int = 12800,
+    ) = Turns.split(prints.toList(), hop = 8000, window = 24000, total = 8000 * (prints.size - 1) + 24000, shortest = shortest, apart = 0.45f)
+
+    @Test fun aPhraseSplitsWhereTheVoiceChanges() {
+        val t = turns(a, a, a, a, b, b, b, b)
+        assertEquals(2, t.size)
+        assertEquals(0, t[0].first)
+        assertEquals(t[0].last + 1, t[1].first)
+        assertEquals(8000 * 4 + 8000, t[1].first)
+    }
+
+    @Test fun oneOddPrintDoesNotSplitAPhrase() = assertEquals(1, turns(a, a, a, b, a, a, a).size)
+
+    @Test fun aVoiceTooShortJoinsTheTurnBefore() {
+        assertEquals(2, turns(a, a, a, a, a, a, b, b).size)
+        assertEquals(1, turns(a, a, a, a, a, a, b, b, shortest = 40000).size)
+    }
+
+    @Test fun threeVoicesMakeThreeTurns() = assertEquals(3, turns(a, a, a, a, b, b, b, b, floatArrayOf(0f, 0f, 1f), floatArrayOf(0f, 0f, 1f), floatArrayOf(0f, 0f, 1f), floatArrayOf(0f, 0f, 1f)).size)
 }
