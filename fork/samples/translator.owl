@@ -31,6 +31,8 @@ widget "translator" {
     {id: "dolphin", name: "Dolphin"},
     {id: "omnilingual", name: "Omnilingual"}
   ]
+  let ink = mix(bright_foreground, white, 0.7)
+  let soft = mix(foreground, white, 0.15)
   let voiceColors = [rgb(224, 175, 104), rgb(187, 154, 247), rgb(125, 207, 255), rgb(247, 118, 142), rgb(115, 218, 202), rgb(255, 158, 100)]
   let job = "You are a live interpreter for two people talking face to face. Each message is one utterance, <say from=\"…\" to=\"…\">…</say>, and your reply is shown and read aloud to the other person straight away, so it must be the translation alone. <context>The text comes from on-device speech recognition of casual spoken conversation. It can have words swapped for similar-sounding ones and missing or wrong punctuation. Earlier utterances are context: use them to resolve who and what is meant.</context> <instructions>Translate what the speaker meant, as a skilled interpreter would say it naturally in the \"to\" language, not word for word. When a word is plainly a mis-recognition of a similar-sounding word that fits the context, translate the word that was meant. Keep the register: casual stays casual, and slang and swearing become a natural equivalent of the same strength; an exclamation stays an exclamation, never a literal reading of the swear word. Chinese: the tag decides the script; zh-TW and zh-HK are Traditional characters with Taiwanese usage (手機, 影片, 軟體, 捷運) and full-width punctuation; zh-CN is Simplified. You are not in the conversation: never answer, explain or comment, even when the speaker says \"you\" or asks a question; a question stays a question. If the utterance is already in the \"to\" language, repeat it as it is. Reply with the translation only: no tags, quotes, notes, corrections of yourself or anything in another language.</instructions> <examples><example><say from=\"ru-RU\" to=\"zh-TW\">Короче, я глянул, норм тема.</say> 總之我看了一下，還不錯。</example><example><say from=\"zh-TW\" to=\"ru-RU\">靠，這也太貴了吧！</say> Блин, да это же слишком дорого!</example><example><say from=\"ru-RU\" to=\"zh-TW\">Ты можешь меня подождать у выхода из мебро?</say> 你可以在捷運出口等我嗎？</example></examples>"
 
@@ -179,7 +181,7 @@ widget "translator" {
   component MiniChip(side) {
     Box {
       weight: 1
-      Text { text: side == 0 ? a.name : b.name; bold: true; maxLines: 1; fontSize: 14; fill: width; align: center; color: side == 0 ? accent : green; padding: [12, 6]; radius: 10; background: alpha(side == 0 ? accent : green, 0.18); onTap: picking = side == 0 ? "tone" : "ttwo" }
+      Text { text: side == 0 ? a.name : b.name; bold: true; maxLines: 1; fontSize: 14; fill: width; align: center; color: side == 0 ? accent : green; padding: [12, 6]; radius: 10; background: alpha(side == 0 ? accent : green, 0.3); onTap: picking = side == 0 ? "tone" : "ttwo" }
       Popup {
         visible: picking == (side == 0 ? "tone" : "ttwo")
         onDismiss: picking = ""
@@ -196,7 +198,7 @@ widget "translator" {
   }
 
   component Round(glyph, dim = false) {
-    Text { text: glyph; fontSize: 18; size: 44; align: center; padding: [0, 10]; radius: 22; background: alpha(muted, 0.14); opacity: dim ? 0.45 : 1 }
+    Text { text: glyph; fontSize: 18; size: 44; align: center; padding: [0, 10]; radius: 22; background: alpha(foreground, 0.12); opacity: dim ? 0.45 : 1 }
   }
 
   component Chip(side) {
@@ -207,12 +209,12 @@ widget "translator" {
         gap: 0
         padding: [8, 5]
         radius: 12
-        background: alpha(side == 0 ? accent : green, 0.18)
+        background: alpha(side == 0 ? accent : green, 0.3)
         border: 1
         borderColor: alpha(side == 0 ? accent : green, 0.5)
         onTap: picking = side == 0 ? "one" : "two"
         Text { text: side == 0 ? a.name : b.name; fontSize: 15; bold: true; maxLines: 1; align: center }
-        Text { text: "🔊 ${fixed(rates[side], 2)}×"; font: mono; fontSize: 10; color: muted; align: center }
+        Text { text: "🔊 ${fixed(rates[side], 2)}×"; font: mono; fontSize: 10; color: soft; align: center }
       }
       Popup {
         visible: picking == (side == 0 ? "one" : "two")
@@ -245,9 +247,9 @@ widget "translator" {
             border: 1
             borderColor: alpha(muted, 0.4)
             if live != null && useOffline {
-              Text { spans: [{text: live.stable, bold: true}, {text: (live.stable != "" && live.rest != "" ? " " : "") + live.rest, color: muted}]; fontSize: big ? 19 : compact ? 14 : 16; maxLines: compact ? 2 : null }
+              Text { spans: [{text: live.stable, bold: true}, {text: (live.stable != "" && live.rest != "" ? " " : "") + live.rest, color: soft}]; fontSize: big ? 19 : compact ? 14 : 16; maxLines: compact ? 2 : null }
             }
-            Text { text: said.partial; fontSize: big ? 15 : compact ? 11 : 12; color: muted; maxLines: compact ? 1 : null }
+            Text { text: said.partial; fontSize: big ? 15 : compact ? 11 : 12; color: soft; maxLines: compact ? 1 : null }
           }
         }
       }
@@ -259,7 +261,7 @@ widget "translator" {
         let theirs = reader == 0 ? !e.mine : e.mine
         let top = reader < 0 || theirs ? translated : e.text
         let under = reader < 0 || theirs ? e.text : translated
-        let voiceColor = e.speaker == null ? muted : voiceColors[max(0, indexOf(["A", "B", "C", "D", "E", "F"], e.speaker))]
+        let voiceColor = e.speaker == null ? soft : voiceColors[max(0, indexOf(["A", "B", "C", "D", "E", "F"], e.speaker))]
         let sounding = playing == e.id && talk.speaking
         let labelled = speakers && e.speaker != null && (older == null || older.speaker != e.speaker)
         Row {
@@ -269,8 +271,8 @@ widget "translator" {
             gap: 1
             padding: compact ? [8, 4] : [10, 6]
             radius: compact ? 10 : 14
-            opacity: compact && i > 0 && !sounding ? 0.6 : 1
-            background: alpha(e.mine ? accent : green, 0.15)
+            opacity: compact && i > 0 && !sounding ? 0.8 : 1
+            background: mix(background, e.mine ? accent : green, 0.38)
             border: 1.5
             borderColor: sounding ? green : editing == e.id ? accent : transparent
             weight: swiped == e.id && !compact ? 1 : null
@@ -306,10 +308,10 @@ widget "translator" {
                 Text { text: get(names, e.speaker, e.speaker); fontSize: 11; bold: true; color: voiceColor; maxLines: 1; weight: 1; onTap: { naming = e.speaker } }
               }
             }
-            Text { text: top; fontSize: big ? 19 : compact ? 14 : 16; bold: true; maxLines: compact ? 2 : null; color: stuck && top == translated ? red : foreground }
-            Text { text: under; color: stuck && under == translated ? red : muted; fontSize: compact ? 11 : 12; maxLines: compact ? 1 : null }
+            Text { text: top; fontSize: big ? 19 : compact ? 14 : 16; bold: true; maxLines: compact ? 2 : null; color: stuck && top == translated ? red : ink }
+            Text { text: under; color: stuck && under == translated ? red : mix(soft, e.mine ? accent : green, 0.3); font: sans; italic: true; fontSize: compact ? 11 : 13; padding: [0, compact ? 2 : 6, 0, 0]; maxLines: compact ? 1 : null }
             if timings && reader < 0 && e.tr != null {
-              Text { text: "🎤 ${fixed((e.ms ?? 0) / 1000, 1)} · 🤖 ${[e.first, e.all].map(ms => ms == null ? "–" : fixed(ms / 1000, 1)).join(" / ")} s"; font: mono; fontSize: 9; color: muted; opacity: 0.6 }
+              Text { text: "🎤 ${fixed((e.ms ?? 0) / 1000, 1)} · 🤖 ${[e.first, e.all].map(ms => ms == null ? "–" : fixed(ms / 1000, 1)).join(" / ")} s"; font: mono; fontSize: 9; color: soft; opacity: 0.85 }
             }
           }
           if swiped == e.id && !compact {
@@ -346,7 +348,7 @@ widget "translator" {
         Row {
           align: center
           Text { text: redo != null ? "Say it again…" : "Fix the phrase"; bold: true; weight: 1 }
-          Text { text: "✕"; padding: [8, 2]; color: muted; onTap: { editing = null; redo = null } }
+          Text { text: "✕"; padding: [8, 2]; color: soft; onTap: { editing = null; redo = null } }
         }
         Input {
           text: draft
@@ -368,7 +370,7 @@ widget "translator" {
             text: "✓ translate"
             padding: [12, 6]
             radius: 10
-            background: alpha(accent, 0.3)
+            background: alpha(accent, 0.5)
             onTap: {
               let to = edited.mine ? b.tag : a.tag
               entries = entries.map(e => e.id == edited.id ? merge(e, {text: draft, tr: null}) : e)
@@ -395,7 +397,7 @@ widget "translator" {
         Row {
           align: center
           Text { text: "Name voice ${naming}"; bold: true; weight: 1 }
-          Text { text: "✕"; padding: [8, 2]; color: muted; onTap: naming = null }
+          Text { text: "✕"; padding: [8, 2]; color: soft; onTap: naming = null }
         }
         Input { text: get(names, naming, ""); placeholder: naming; onSubmit: { names = set(names, naming, trim(value) != "" ? trim(value) : naming); naming = null } }
       }
@@ -423,7 +425,7 @@ widget "translator" {
 
   component Setup(small = false) {
     if said.known == false {
-      Text { text: "no speech model on the phone knows ${a.name} or ${b.name} yet"; color: muted; align: center; fontSize: small ? 11 : 13 }
+      Text { text: "no speech model on the phone knows ${a.name} or ${b.name} yet"; color: soft; align: center; fontSize: small ? 11 : 13 }
     } else if !canHear {
       Column {
         gap: small ? 4 : 8
@@ -431,12 +433,12 @@ widget "translator" {
         padding: small ? [0, 0] : [18, 16]
         radius: 16
         background: alpha(accent, small ? 0 : 0.1)
-        if !small { Text { text: "To hear ${a.name} and ${b.name}, the phone needs"; color: muted; align: center; fontSize: 13 } }
+        if !small { Text { text: "To hear ${a.name} and ${b.name}, the phone needs"; color: soft; align: center; fontSize: 13 } }
         Text { text: said.downloading ? "📥 ${hearNames} · ${round(100 * said.progress)}%" : "🎤 ${hearNames} · ${hearMb} MB"; bold: true; align: center; fontSize: small ? 12 : 15; maxLines: 2 }
         if !said.downloading {
-          Text { text: ol.metered ? "download over mobile data" : "download"; padding: [18, 8]; radius: 12; background: alpha(accent, 0.3); fontSize: small ? 12 : 14; onTap: speech("download", {languages: [a.tag, b.tag]}) }
+          Text { text: ol.metered ? "download over mobile data" : "download"; padding: [18, 8]; radius: 12; background: alpha(accent, 0.5); fontSize: small ? 12 : 14; onTap: speech("download", {languages: [a.tag, b.tag]}) }
         }
-        if !small { Text { text: "once; then it listens without the internet"; fontSize: 11; color: muted; align: center } }
+        if !small { Text { text: "once; then it listens without the internet"; fontSize: 11; color: soft; align: center } }
       }
     }
   }
@@ -453,12 +455,12 @@ widget "translator" {
         padding: [0, small ? 12 : 16]
         radius: small ? 26 : 34
         color: mode == "listening" ? background : foreground
-        background: mode == "listening" ? red : mode == "speaking" ? alpha(green, 0.5) : mode == "error" ? alpha(red, 0.3) : alpha(accent, 0.3)
+        background: mode == "listening" ? red : mode == "speaking" ? alpha(green, 0.5) : mode == "error" ? alpha(red, 0.3) : alpha(accent, 0.5)
         animate background: tween(200ms, "ease")
         opacity: canHear ? 1 : 0.35
         onTap: { if canHear { speech("toggle", listenWith) } }
       }
-      if !small { Text { text: (said.listening ? "listening · ${a.short} / ${b.short}" : "tap to listen") + (talk.headphones ? " · 🎧 ${a.short} in your ears, ${b.short} from the phone" : ""); fontSize: 10; color: muted; align: center } }
+      if !small { Text { text: (said.listening ? "listening · ${a.short} / ${b.short}" : "tap to listen") + (talk.headphones ? " · 🎧 ${a.short} in your ears, ${b.short} from the phone" : ""); fontSize: 10; color: soft; align: center } }
     }
   }
 
@@ -476,20 +478,20 @@ widget "translator" {
       Section { title: "Translation" }
       Row {
         gap: 6
-        Text { text: "✨ auto"; fontSize: 12; padding: [10, 6]; radius: 10; background: !aiOnly ? alpha(accent, 0.3) : alpha(muted, 0.14); onTap: aiOnly = false }
-        Text { text: "AI only"; fontSize: 12; padding: [10, 6]; radius: 10; background: aiOnly ? alpha(accent, 0.3) : alpha(muted, 0.14); onTap: aiOnly = true }
+        Text { text: "✨ auto"; fontSize: 12; padding: [10, 6]; radius: 10; background: !aiOnly ? alpha(accent, 0.5) : alpha(foreground, 0.12); onTap: aiOnly = false }
+        Text { text: "AI only"; fontSize: 12; padding: [10, 6]; radius: 10; background: aiOnly ? alpha(accent, 0.5) : alpha(foreground, 0.12); onTap: aiOnly = true }
       }
-      Text { text: !aiOnly ? (useOffline ? "on the phone now: instant, no internet" : "AI until both languages are on the phone") : "always AI, over the internet"; fontSize: 10; color: muted }
-      Text { text: "AI model"; fontSize: 11; color: muted }
+      Text { text: !aiOnly ? (useOffline ? "on the phone now: instant, no internet" : "AI until both languages are on the phone") : "always AI, over the internet"; fontSize: 10; color: soft }
+      Text { text: "AI model"; fontSize: 11; color: soft }
       Row {
         gap: 6
         for m in models {
-          Text { text: m.name; fontSize: 12; padding: [10, 6]; radius: 10; background: aiModel == m.id ? alpha(accent, 0.3) : alpha(muted, 0.14); onTap: aiModel = m.id }
+          Text { text: m.name; fontSize: 12; padding: [10, 6]; radius: 10; background: aiModel == m.id ? alpha(accent, 0.5) : alpha(foreground, 0.12); onTap: aiModel = m.id }
         }
       }
-      Text { text: find(models, m => m.id == aiModel).about; fontSize: 10; color: muted }
+      Text { text: find(models, m => m.id == aiModel).about; fontSize: 10; color: soft }
       Section { title: "Voice" }
-      Text { text: "Reading speed"; fontSize: 11; color: muted }
+      Text { text: "Reading speed"; fontSize: 11; color: soft }
       for side in [0, 1] {
         Row {
           align: center
@@ -500,7 +502,7 @@ widget "translator" {
         }
       }
       Section { title: "Listening" }
-      Text { text: "Phrase ends after a pause of"; fontSize: 11; color: muted }
+      Text { text: "Phrase ends after a pause of"; fontSize: 11; color: soft }
       Row {
         align: center
         gap: 8
@@ -515,12 +517,12 @@ widget "translator" {
           padding: [10, 6]
           radius: 10
           opacity: said.models.voices ? 1 : 0.45
-          background: speakers && said.models.voices ? alpha(accent, 0.3) : alpha(muted, 0.14)
+          background: speakers && said.models.voices ? alpha(accent, 0.5) : alpha(foreground, 0.12)
           onTap: { if said.models.voices { let on = !speakers; speakers = on; if said.listening { speech("start", {languages: [a.tag, b.tag], engine: engine, pause: pause, speakers: on}) } } }
         }
-        Text { text: "⏱ timings"; fontSize: 12; padding: [10, 6]; radius: 10; background: timings ? alpha(accent, 0.3) : alpha(muted, 0.14); onTap: timings = !timings }
+        Text { text: "⏱ timings"; fontSize: 12; padding: [10, 6]; radius: 10; background: timings ? alpha(accent, 0.5) : alpha(foreground, 0.12); onTap: timings = !timings }
       }
-      Text { text: "Recognition"; fontSize: 11; color: muted }
+      Text { text: "Recognition"; fontSize: 11; color: soft }
       Flow {
         gap: 6
         for e in engines {
@@ -531,13 +533,13 @@ widget "translator" {
             padding: [10, 6]
             radius: 10
             opacity: there ? 1 : 0.4
-            background: engine == e.id ? alpha(accent, 0.3) : alpha(muted, 0.14)
+            background: engine == e.id ? alpha(accent, 0.5) : alpha(foreground, 0.12)
             onTap: { if there { engine = e.id; if said.listening { speech("start", {languages: [a.tag, b.tag], engine: e.id, pause: pause, speakers: speakers && said.models.voices}) } } }
           }
         }
       }
       if !said.models.voices || !said.models.languages || !said.models.dolphin || !said.models.omnilingual {
-        Text { text: "Greyed out: not downloaded · Settings → speech recognition${said.models.languages ? "" : " · two languages from different models need the language detector"}"; fontSize: 10; color: muted }
+        Text { text: "Greyed out: not downloaded · Settings → speech recognition${said.models.languages ? "" : " · two languages from different models need the language detector"}"; fontSize: 10; color: soft }
       }
     }
   }
@@ -579,7 +581,7 @@ widget "translator" {
         align: center
         font: mono
         fontSize: 9
-        color: muted
+        color: soft
         opacity: 0.55
         maxLines: 1
         text: "${said.engine ?? engine} · ${said.language ?? "–"} · 🎤 ${times[0]} · 🤖 ${times[1]}/${times[2]} · 🔊 ${times[3]}/${times[4]}${tr.ready ? "" : " · Claude starting"}"
@@ -592,7 +594,7 @@ widget "translator" {
       Text {
         text: len(fetching) > 0 ? "📥 ${missing.map(l => l.name).join(", ")} for offline · ${fetchPct}%" + (small ? "" : " · AI translates meanwhile") : "📴 ${missing.map(l => l.name).join(", ")} offline · ${fetchMb} MB" + (small ? "" : " · tap to download")
         fontSize: small ? 10 : 12
-        color: muted
+        color: soft
         align: center
         maxLines: 1
         onTap: { if a.code != "en" { translation("download", a.tag) }; if b.code != "en" { translation("download", b.tag) } }
@@ -616,9 +618,9 @@ widget "translator" {
       align: center
       gap: 6
       MiniChip { side: 0 }
-      Text { text: "⇄"; fontSize: 20; padding: [6, 4]; color: muted; onTap: { let pair = [b.tag, a.tag]; let t = one; one = two; two = t; rates = [rates[1], rates[0]]; if said.listening { speech("start", {languages: pair, engine: engine, pause: pause, speakers: speakers && said.models.voices}) } } }
+      Text { text: "⇄"; fontSize: 20; padding: [6, 4]; color: soft; onTap: { let pair = [b.tag, a.tag]; let t = one; one = two; two = t; rates = [rates[1], rates[0]]; if said.listening { speech("start", {languages: pair, engine: engine, pause: pause, speakers: speakers && said.models.voices}) } } }
       MiniChip { side: 1 }
-      Text { text: "⛶"; fontSize: 18; padding: [10, 4]; radius: 10; background: alpha(muted, 0.14); onTap: screen() }
+      Text { text: "⛶"; fontSize: 18; padding: [10, 4]; radius: 10; background: alpha(foreground, 0.12); onTap: screen() }
     }
     Column {
       weight: 1
@@ -630,7 +632,7 @@ widget "translator" {
       } else if len(entries) > 0 || (said.listening && said.partial != "") {
         Talk { reader: -1; compact: true }
       } else {
-        if canHear { Text { text: "Speak ${a.name} or ${b.name}"; color: muted; align: center; fontSize: 13 } } else { Setup { small: true } }
+        if canHear { Text { text: "Speak ${a.name} or ${b.name}"; color: soft; align: center; fontSize: 13 } } else { Setup { small: true } }
       }
     }
     Row {
@@ -680,15 +682,15 @@ widget "translator" {
           align: center
           gap: 6
           Chip { side: 0 }
-          Text { text: "⇄"; fontSize: 20; padding: [6, 8]; color: muted; onTap: { let pair = [b.tag, a.tag]; let t = one; one = two; two = t; rates = [rates[1], rates[0]]; if said.listening { speech("start", {languages: pair, engine: engine, pause: pause, speakers: speakers && said.models.voices}) } } }
+          Text { text: "⇄"; fontSize: 20; padding: [6, 8]; color: soft; onTap: { let pair = [b.tag, a.tag]; let t = one; one = two; two = t; rates = [rates[1], rates[0]]; if said.listening { speech("start", {languages: pair, engine: engine, pause: pause, speakers: speakers && said.models.voices}) } } }
           Chip { side: 1 }
         }
         if len(entries) == 0 && !said.listening {
           Column {
             weight: 1
             justify: center
-            if canHear { Text { text: "Speak ${a.name} or ${b.name}"; style: title; align: center; color: muted } } else { Setup { } }
-            Text { text: "each phrase comes out in the other one · hold a bubble to fix it"; align: center; color: muted; fontSize: 13 }
+            if canHear { Text { text: "Speak ${a.name} or ${b.name}"; style: title; align: center; color: soft } } else { Setup { } }
+            Text { text: "each phrase comes out in the other one · hold a bubble to fix it"; align: center; color: soft; fontSize: 13 }
           }
         } else {
           Talk { reader: -1 }
