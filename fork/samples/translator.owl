@@ -266,24 +266,24 @@ widget "translator" {
   }
 
   component Live(compact = false) {
-    let lines = compact ? 2 : 3
     let heard = live != null && useOffline ? live.stable + (live.stable != "" && live.rest != "" ? " " : "") + live.rest : ""
-    Column {
-      fill: width
-      height: compact ? 44 : 96
-      gap: 1
-      padding: compact ? [8, 4] : [10, 6]
-      radius: 14
-      border: 1
-      borderColor: said.listening && said.partial != "" ? alpha(muted, 0.4) : transparent
-      justify: end
-      if said.listening && said.partial != "" {
-        if heard != "" {
-          let room = compact ? 34 : 76
-          Text { text: len(heard) > room ? "…" + drop(heard, len(heard) - room) : heard; bold: true; fontSize: compact ? 13 : 16; maxLines: lines - 1; color: ink }
+    if said.listening {
+      Column {
+        fill: width
+        height: compact ? 36 : 62
+        gap: 1
+        padding: [12, 2]
+        justify: end
+        if said.partial != "" {
+          if heard != "" {
+            let room = compact ? 34 : 76
+            Text { text: len(heard) > room ? "…" + drop(heard, len(heard) - room) : heard; fontSize: compact ? 12 : 15; maxLines: compact ? 1 : 2; color: ink }
+          }
+          let source = heard == "" ? (compact ? 40 : 60) : (compact ? 18 : 30)
+          Text { text: len(said.partial) > source ? "…" + drop(said.partial, len(said.partial) - source) : said.partial; fontSize: compact ? 10 : 12; color: soft; italic: true; font: sans; maxLines: heard == "" ? 2 : 1 }
+        } else {
+          Text { text: "…"; fontSize: compact ? 12 : 15; color: alpha(soft, 0.5) }
         }
-        let source = heard == "" ? (compact ? 40 : 60) : (compact ? 18 : 30)
-        Text { text: len(said.partial) > source ? "…" + drop(said.partial, len(said.partial) - source) : said.partial; fontSize: compact ? 11 : 12; color: soft; maxLines: heard == "" ? lines : 1 }
       }
     }
   }
