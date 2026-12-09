@@ -2611,5 +2611,14 @@ class LangTest {
         assertTrue(compileError(src.replace("owl: 30.1", "owl: 30")).contains("needs owl 30.1"))
         assertTrue(compileError(src.replace("fontSize: 14", "bold: true")).contains("bold"))
     }
-}
 
+    @Test fun aHandlersOwnValueMayNotHideALoopValue() {
+        val src = "widget {\n meta { owl: 30.1 }\n state pick = \"\"\n Column { for x in [{tag: \"en-US\"}] { Text { text: x.tag; onTap: pick = x.tag } } } }"
+        val error = compileError(src)
+        assertTrue(error, error.contains("onTap gives its own 'x' (where the touch is)") && error.contains("for item in"))
+        Compiler.compile(src.replace("owl: 30.1", "owl: 30"))
+        Compiler.compile(src.replace("for x in", "for lang in").replace("x.tag", "lang.tag"))
+        val component = "widget {\n meta { owl: 30.1 }\n state text = \"\"\n component Field(value) { Input { text: value; onChange: text = value } }\n Field(\"a\") }"
+        assertTrue(compileError(component).contains("onChange gives its own 'value' (the new value)"))
+    }
+}

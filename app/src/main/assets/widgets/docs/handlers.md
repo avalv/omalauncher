@@ -9,6 +9,13 @@ the widget that ran it refreshes its sources (not after `pressKey`, `typeText`, 
 only when it got a 2xx answer); other widgets keep their own intervals:
 `onTap: { count = count + 1; run("notify-send hi") }`
 
+A handler that's given values names them itself: `onTap` and `onLongPress` give `x` and `y`, where the touch is,
+`onPress` `x`, `y` and `repeat`, `onDrag` `dx`, `dy`, `x` and `y`, `onDragEnd` `vx` and `vy`, `onTouch` `touches`,
+and `onChange`, `onSubmit`, `onKey`, `onNavigate`, `onTitle` and `onProgress` `value`. Inside the handler these
+names mean the handler's values, never a `for`, `let` or component value of the same name around it. Since owl 30.1
+that is a compile error, so name loop values for what they are: `for lang in langs { Text { text: lang.name; onTap: pick = lang.tag } }`,
+not `for x in langs`.
+
 Since owl 9 a handler can also choose with `if`, and name a value with `let` for the statements after it:
 
 ```owl

@@ -224,6 +224,19 @@ internal const val HANDLER_LET = "let in a handler"
 /** Names end up in a shell command, so the pattern is strict. */
 internal val MANAGERS = mapOf("pacman" to Regex("[a-z0-9@_+][a-z0-9@._+-]*"))
 
+internal val HANDLER_PARAM_MEANING =
+    mapOf(
+        "x" to "where the touch is",
+        "y" to "where the touch is",
+        "dx" to "how far it moved",
+        "dy" to "how far it moved",
+        "vx" to "how fast it moved",
+        "vy" to "how fast it moved",
+        "repeat" to "how many times it repeated",
+        "touches" to "the fingers down",
+        "value" to "the new value",
+    )
+
 internal val HANDLER_PARAMS =
     mapOf(
         "onTap" to listOf("x", "y"),
