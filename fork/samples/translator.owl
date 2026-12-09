@@ -297,20 +297,17 @@ widget "translator" {
           Column {
             gap: 1
             padding: compact ? [8, 4] : [10, 6]
-            radius: compact ? 10 : 14
-            opacity: compact && i > 0 && !sounding ? 0.8 : 1
+            radius: 14
             background: mix(background, e.mine ? accent : green, 0.38)
             border: 1.5
             borderColor: sounding ? green : editing == e.id ? accent : transparent
-            weight: swiped == e.id && !compact ? 1 : null
+            weight: swiped == e.id ? 1 : null
             offset: [dragging == e.id ? max(-90, min(0, dragX)) : 0, 0]
             animate offset: spring(0.8, 400)
             drag: horizontal
             onDrag: {
-              if !compact {
-                dragX = dragging == e.id ? dragX + dx : dx
-                dragging = e.id
-              }
+              dragX = dragging == e.id ? dragX + dx : dx
+              dragging = e.id
             }
             onDragEnd: {
               if dragging == e.id { swiped = dragX < -40 ? e.id : (dragX > 40 && swiped == e.id ? null : swiped) }
@@ -328,7 +325,7 @@ widget "translator" {
                 if useOffline { translate(e.text, {from: from, to: to, id: e.id}) }; if !useOffline || refining { send(tr, "<say from=\"${from}\" to=\"${to}\">${e.text}</say>", e.id) }
               }
             }
-            onLongPress: { editing = e.id; draft = e.text }
+            onLongPress: { if !compact { editing = e.id; draft = e.text } }
             if labelled {
               Row {
                 align: center
@@ -341,11 +338,11 @@ widget "translator" {
               Text { text: "🎤 ${fixed((e.ms ?? 0) / 1000, 1)} · 🤖 ${[e.first, e.all].map(ms => ms == null ? "–" : fixed(ms / 1000, 1)).join(" / ")} s"; font: mono; fontSize: 9; color: soft; opacity: 0.85 }
             }
           }
-          if swiped == e.id && !compact {
+          if swiped == e.id {
             Text {
               text: "🗑"
-              fontSize: 18
-              padding: [16, 14]
+              fontSize: compact ? 16 : 18
+              padding: compact ? [12, 8] : [16, 14]
               radius: 14
               background: alpha(red, 0.3)
               onTap: {
