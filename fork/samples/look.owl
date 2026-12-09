@@ -1,105 +1,115 @@
 widget "look" {
-  meta { owl: 30.1; description: "Сфотографируй что угодно и спроси Claude про фото: проба камеры и агента вместе" }
-  let job = "Ты смотришь на фото с телефона пользователя и отвечаешь на вопросы про него коротко, двумя-тремя предложениями, на языке вопроса. Без конкретного вопроса скажи, что на фото и что стоит знать; текст на другом языке, который можно прочитать, переведи."
+  meta { owl: 30.1; description: "Чат с Claude, где к сообщению можно приложить фото с камеры или из галереи: проба камеры и агента вместе" }
+  let job = "Ты в чате с пользователем телефона. Он может присылать фото и вопросы про них. Отвечай коротко и по делу, на языке вопроса; можно Markdown. Фото без вопроса: скажи, что на нём и что стоит знать; текст на другом языке переведи. Помни прошлые сообщения и фото этого диалога."
   source ag = agent("claude", {system: job})
-  state shot = null
-  state sentShot = null
   state chat = []
+  state pending = null
   state draft = ""
-  on ag each { chat = flatten([chat, [{mine: false, text: value}]]) }
 
-  component Ask() {
+  component Header(full = false) {
     Row {
-      gap: 8
-      align: center
-      Input {
-        text: draft
-        placeholder: "Вопрос про фото (можно пустым)"
-        weight: 1
-        onChange: draft = value
-        onSubmit: {
-          let q = trim(value) == "" ? "Что на фото?" : trim(value)
-          chat = flatten([chat, [{mine: true, text: q}]])
-          send(ag, {text: q, images: shot != sentShot ? [shot] : []})
-          sentShot = shot
-          draft = ""
-        }
-      }
-      Button {
-        text: "➤"
-        onTap: {
-          let q = trim(draft) == "" ? "Что на фото?" : trim(draft)
-          chat = flatten([chat, [{mine: true, text: q}]])
-          send(ag, {text: q, images: shot != sentShot ? [shot] : []})
-          sentShot = shot
-          draft = ""
-        }
-      }
-    }
-  }
-
-  component Chat(size = 14) {
-    for m in chat {
-      Text { text: m.text; fontSize: size; color: m.mine ? accent : foreground; align: m.mine ? "end" : "start" }
-    }
-    if ag.busy { Text { text: ag.text == "" ? "Claude смотрит…" : ag.text + " …"; fontSize: size; color: muted } }
-    if ag.error != null { Text { text: "⚠ " + ag.error; fontSize: size; color: red } }
-  }
-
-  component Actions() {
-    Row {
-      gap: 8
-      Button { text: "📷 Новое"; weight: 1; onTap: { shot = photo(); chat = [] } }
-      Button { text: "🖼 Галерея"; weight: 1; onTap: { shot = photo("gallery"); chat = [] } }
-      Button { text: "↺ Сброс"; weight: 1; onTap: { shot = null; sentShot = null; chat = []; draft = ""; send(ag, null) } }
-    }
-  }
-
-  if shot == null {
-    Column {
-      fill: true
-      justify: center
       align: center
       gap: 6
-      padding: 10
-      onTap: shot = photo()
-      Text { text: "📷"; fontSize: 34; align: center }
-      Text { text: "Сфотографируй и спроси Claude, что на фото"; fontSize: 15; align: center; color: foreground }
-      Text { text: "или выбери из галереи"; fontSize: 13; align: center; color: accent; onTap: shot = photo("gallery") }
+      Text { text: "Фото и Claude"; fontSize: 12; color: muted; weight: 1 }
+      if !full { Text { text: "⛶"; fontSize: 14; padding: [8, 3]; radius: 8; border: 1; borderColor: alpha(foreground, 0.25); onTap: screen() } }
+      Text { text: "↺ новый"; fontSize: 12; padding: [8, 3]; radius: 8; border: 1; borderColor: alpha(foreground, 0.25); onTap: { chat = []; pending = null; draft = ""; send(ag, null) } }
     }
-  } else {
+  }
+
+  component Feed(size = 14) {
     Column {
-      fill: true
-      gap: 8
-      padding: 10
-      Image { src: shot; weight: 1; fill: width; fit: cover; radius: 10; onTap: screen() }
-      Column {
-        weight: 1
-        scroll: true
-        gap: 6
-        Chat { }
+      weight: 1
+      scroll: true
+      follow: true
+      gap: 10
+      if len(chat) == 0 && !ag.busy {
+        Text { text: "Сфотографируй 📷 или выбери фото 🖼 и спроси Claude. Можно и просто написать."; fontSize: size; color: foreground }
       }
-      Ask { }
-      Actions { }
+      for m in chat {
+        if m.mine {
+          Column {
+            gap: 4
+            align: end
+            if m.image != null { Image { src: m.image; width: 160; height: 120; fit: cover; radius: 10 } }
+            if m.text != "" { Text { text: m.text; fontSize: size; color: background; padding: [10, 6]; radius: 12; background: accent } }
+          }
+        } else {
+          Markdown { text: m.text; fontSize: size }
+        }
+      }
+      if ag.busy { Markdown { text: ag.text == "" ? "_Claude думает…_" : ag.text; fontSize: size } }
+      if ag.error != null { Text { text: "⚠ " + ag.error; fontSize: size; color: red } }
     }
+  }
+
+  component Composer() {
+    Column {
+      gap: 6
+      if pending != null {
+        Row {
+          gap: 8
+          align: center
+          Image { src: pending; width: 56; height: 56; fit: cover; radius: 8 }
+          Text { text: "фото к сообщению"; fontSize: 12; color: foreground; weight: 1 }
+          Text { text: "✕"; padding: [10, 4]; color: red; onTap: pending = null }
+        }
+      }
+      Row {
+        gap: 6
+        align: center
+        Button { text: "📷"; onTap: pending = photo() }
+        Button { text: "🖼"; onTap: pending = photo("gallery") }
+        Input {
+          text: draft
+          placeholder: pending != null ? "Вопрос (можно пустым)" : "Сообщение…"
+          weight: 1
+          onChange: draft = value
+          onSubmit: {
+            let q = trim(value) == "" && pending != null ? "Что на фото?" : trim(value)
+            if q != "" {
+              chat = flatten([chat, [{mine: true, text: trim(value), image: pending}]])
+              send(ag, {text: q, images: pending != null ? [pending] : []})
+              pending = null
+              draft = ""
+            }
+          }
+        }
+        Button {
+          text: "➤"
+          onTap: {
+            let q = trim(draft) == "" && pending != null ? "Что на фото?" : trim(draft)
+            if q != "" {
+              chat = flatten([chat, [{mine: true, text: trim(draft), image: pending}]])
+              send(ag, {text: q, images: pending != null ? [pending] : []})
+              pending = null
+              draft = ""
+            }
+          }
+        }
+      }
+    }
+  }
+
+  on ag each { chat = flatten([chat, [{mine: false, text: value, image: null}]]) }
+
+  Column {
+    fill: true
+    gap: 6
+    padding: [8, 6]
+    Header { }
+    Feed { }
+    Composer { }
   }
 
   screen {
-    title: "Фото и Claude"
+    title: ""
     Column {
       fill: true
-      gap: 12
+      gap: 8
       padding: 12
-      Column {
-        weight: 1
-        scroll: true
-        gap: 10
-        if shot != null { Image { src: shot; height: 320; fill: width; fit: contain; radius: 12 } }
-        if shot == null { Text { text: "Сфотографируй что-нибудь или выбери фото из галереи."; fontSize: 16 } }
-        Chat { size: 16 }
-      }
-      if shot != null { Ask { } }
-      Actions { }
+      Header { full: true }
+      Feed { size: 16 }
+      Composer { }
     }
   }
 }
