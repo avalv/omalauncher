@@ -34,7 +34,7 @@ widget "translator" {
   let ink = mix(bright_foreground, white, 0.7)
   let soft = mix(foreground, white, 0.15)
   let voiceColors = [rgb(224, 175, 104), rgb(187, 154, 247), rgb(125, 207, 255), rgb(247, 118, 142), rgb(115, 218, 202), rgb(255, 158, 100)]
-  let job = "You are a live interpreter for two people talking face to face. Each message is one utterance, <say from=\"…\" to=\"…\">…</say>, and your reply is shown and read aloud to the other person straight away, so it must be the translation alone. <context>The text comes from on-device speech recognition of casual spoken conversation. It can have words swapped for similar-sounding ones and missing or wrong punctuation. Earlier utterances are context: use them to resolve who and what is meant.</context> <instructions>Translate what the speaker meant, as a skilled interpreter would say it naturally in the \"to\" language, not word for word. When a word is plainly a mis-recognition of a similar-sounding word that fits the context, translate the word that was meant. Keep the register: casual stays casual, and slang and swearing become a natural equivalent of the same strength; an exclamation stays an exclamation, never a literal reading of the swear word. Chinese: the tag decides the script; zh-TW and zh-HK are Traditional characters with Taiwanese usage (手機, 影片, 軟體, 捷運) and full-width punctuation; zh-CN is Simplified. You are not in the conversation: never answer, explain or comment, even when the speaker says \"you\" or asks a question; a question stays a question. If the utterance is already in the \"to\" language, repeat it as it is. Reply with the translation only: no tags, quotes, notes, corrections of yourself or anything in another language.</instructions> <examples><example><say from=\"ru-RU\" to=\"zh-TW\">Короче, я глянул, норм тема.</say> 總之我看了一下，還不錯。</example><example><say from=\"zh-TW\" to=\"ru-RU\">靠，這也太貴了吧！</say> Блин, да это же слишком дорого!</example><example><say from=\"ru-RU\" to=\"zh-TW\">Ты можешь меня подождать у выхода из мебро?</say> 你可以在捷運出口等我嗎？</example></examples>"
+  let job = "You are a live interpreter for two people talking face to face. Each message is one utterance, <say from=\"…\" to=\"…\">…</say>, and your reply is shown and read aloud to the other person straight away, so it must be the translation alone. <context>The text comes from on-device speech recognition of casual spoken conversation. It can have words swapped for similar-sounding ones and missing or wrong punctuation. Earlier utterances are context: use them to resolve who and what is meant.</context> Sometimes the phone instead listens to several people talking among themselves near the user: then an utterance carries who said it, <say from=\"…\" to=\"…\" speaker=\"B\">, and your reply is only shown to the user, never read aloud; translate it the same way, using what each speaker said before as context. <instructions>Translate what the speaker meant, as a skilled interpreter would say it naturally in the \"to\" language, not word for word. When a word is plainly a mis-recognition of a similar-sounding word that fits the context, translate the word that was meant. Keep the register: casual stays casual, and slang and swearing become a natural equivalent of the same strength; an exclamation stays an exclamation, never a literal reading of the swear word. Chinese: the tag decides the script; zh-TW and zh-HK are Traditional characters with Taiwanese usage (手機, 影片, 軟體, 捷運) and full-width punctuation; zh-CN is Simplified. You are not in the conversation: never answer, explain or comment, even when the speaker says \"you\" or asks a question; a question stays a question. If the utterance is already in the \"to\" language, repeat it as it is. Reply with the translation only: no tags, quotes, notes, corrections of yourself or anything in another language.</instructions> <examples><example><say from=\"ru-RU\" to=\"zh-TW\">Короче, я глянул, норм тема.</say> 總之我看了一下，還不錯。</example><example><say from=\"zh-TW\" to=\"ru-RU\">靠，這也太貴了吧！</say> Блин, да это же слишком дорого!</example><example><say from=\"ru-RU\" to=\"zh-TW\">Ты можешь меня подождать у выхода из мебро?</say> 你可以在捷運出口等我嗎？</example></examples>"
 
   source said = android.speech
   source talk = android.speak
@@ -51,6 +51,7 @@ widget "translator" {
   state timings = false persist
   state pause = 500 persist
   state speakers = false persist
+  state listen = false persist
   state picking = ""
   state entries = []
   state queue = []
@@ -89,7 +90,11 @@ widget "translator" {
   let aiOk = (tr.ready ?? false) && !aiDown
   let degraded = aiOk ? "" : (useOffline ? " · phone only" : " · no AI")
   let edited = editing == null ? null : find(entries, e => e.id == editing)
-  let listenWith = {languages: [a.tag, b.tag], engine: engine, pause: pause, speakers: speakers && said.models.voices}
+  let myTag = split(a.tag, "-")[0] == lang() ? a.tag : b.tag
+  let hearPause = listen ? 300 : pause
+  let hearVoices = (speakers || listen) && said.models.voices
+  let hearTurns = listen && said.models.voices
+  let listenWith = {languages: [a.tag, b.tag], engine: engine, pause: hearPause, speakers: hearVoices, turns: hearTurns}
 
   on ol first {
     if !ol.metered && !aiOnly {
@@ -125,17 +130,19 @@ widget "translator" {
       let from = mine ? a.tag : b.tag
       let to = mine ? b.tag : a.tag
       let id = redo ?? nextId
+      let overheard = listen && split(p.language ?? "", "-")[0] != split(myTag, "-")[0]
+      let who = listen && p.speaker != null ? " speaker=\"${p.speaker}\"" : ""
       heardMs = p.ms
       if redo != null {
         entries = entries.map(e => e.id == redo ? merge(e, {text: p.text, mine: mine, speaker: p.speaker, tr: null, byAi: false}) : e)
         redo = null
         editing = null
       } else {
-        entries = flatten([entries, [{id: id, text: p.text, mine: mine, ms: p.ms, speaker: p.speaker, tr: null, first: null, all: null}]])
+        entries = flatten([entries, [{id: id, text: p.text, mine: mine, me: listen && !overheard, ms: p.ms, speaker: p.speaker, tr: null, first: null, all: null}]])
         nextId = nextId + 1
       }
-      queue = flatten([queue, [{id: id, to: to, rate: mine ? rates[1] : rates[0], ai: !useOffline || refining, refine: refining}]])
-      if useOffline { translate(p.text, {from: from, to: to, id: id}) }; if !useOffline || refining { send(tr, "<say from=\"${from}\" to=\"${to}\">${p.text}</say>", id) }
+      queue = flatten([queue, [{id: id, to: to, rate: mine ? rates[1] : rates[0], ai: !useOffline || refining, refine: refining, voiced: overheard}]])
+      if useOffline { translate(p.text, {from: from, to: to, id: id}) }; if !useOffline || refining { send(tr, "<say from=\"${from}\" to=\"${to}\"${who}>${p.text}</say>", id) }
     }
   }
   on ol.last first {
@@ -165,7 +172,7 @@ widget "translator" {
           }
         } else {
           queue = queue.filter(x => x.id != done.id)
-          if voice && q != null { speak(done.text, {language: q.to, rate: q.rate, through: q.to == b.tag ? "phone" : null}); playing = done.id }
+          if voice && q != null && !(q.voiced ?? false) { speak(done.text, {language: q.to, rate: q.rate, through: q.to == b.tag ? "phone" : null}); playing = done.id }
         }
       }
     }
@@ -217,7 +224,7 @@ widget "translator" {
           scroll: true
           height: 360
           for lang, i in langs {
-            Text { text: lang.name; padding: [16, 10]; color: i == (side == 0 ? one : two) ? accent : foreground; onTap: { let next = side == 0 ? [lang.tag, b.tag] : [a.tag, lang.tag]; if said.listening { speech("start", {languages: next, engine: engine, pause: pause, speakers: speakers && said.models.voices}) }; if side == 0 { one = i } else { two = i }; picking = "" } }
+            Text { text: lang.name; padding: [16, 10]; color: i == (side == 0 ? one : two) ? accent : foreground; onTap: { let next = side == 0 ? [lang.tag, b.tag] : [a.tag, lang.tag]; if said.listening { speech("start", {languages: next, engine: engine, pause: hearPause, speakers: hearVoices, turns: hearTurns}) }; if side == 0 { one = i } else { two = i }; picking = "" } }
           }
         }
       }
@@ -251,7 +258,7 @@ widget "translator" {
           scroll: true
           height: 420
           for lang, i in langs {
-            Text { text: lang.name; padding: [16, 10]; color: i == (side == 0 ? one : two) ? accent : foreground; onTap: { let next = side == 0 ? [lang.tag, b.tag] : [a.tag, lang.tag]; if said.listening { speech("start", {languages: next, engine: engine, pause: pause, speakers: speakers && said.models.voices}) }; if side == 0 { one = i } else { two = i }; picking = "" } }
+            Text { text: lang.name; padding: [16, 10]; color: i == (side == 0 ? one : two) ? accent : foreground; onTap: { let next = side == 0 ? [lang.tag, b.tag] : [a.tag, lang.tag]; if said.listening { speech("start", {languages: next, engine: engine, pause: hearPause, speakers: hearVoices, turns: hearTurns}) }; if side == 0 { one = i } else { two = i }; picking = "" } }
           }
         }
       }
@@ -290,7 +297,7 @@ widget "translator" {
         let under = reader < 0 || theirs ? e.text : translated
         let voiceColor = e.speaker == null ? soft : voiceColors[max(0, indexOf(["A", "B", "C", "D", "E", "F"], e.speaker))]
         let sounding = playing == e.id && talk.speaking
-        let labelled = speakers && e.speaker != null && (older == null || older.speaker != e.speaker)
+        let labelled = ((e.me ?? false) && (older == null || !(older.me ?? false))) || ((speakers || listen) && !(e.me ?? false) && e.speaker != null && (older == null || older.speaker != e.speaker || (older.me ?? false)))
         Row {
           gap: 6
           align: top
@@ -329,7 +336,7 @@ widget "translator" {
             if labelled {
               Row {
                 align: center
-                Text { text: get(names, e.speaker, e.speaker); fontSize: 11; bold: true; color: voiceColor; maxLines: 1; weight: 1; onTap: { naming = e.speaker } }
+                Text { text: (e.me ?? false) ? "я" : get(names, e.speaker, e.speaker); fontSize: 11; bold: true; color: (e.me ?? false) ? accent : voiceColor; maxLines: 1; weight: 1; onTap: { if !(e.me ?? false) { naming = e.speaker } } }
               }
             }
             Text { text: top; fontSize: big ? 19 : compact ? 14 : 16; bold: true; maxLines: compact ? 2 : null; color: stuck && top == translated ? red : ink }
@@ -467,6 +474,21 @@ widget "translator" {
     }
   }
 
+  component Mode(small = false) {
+    Text {
+      text: listen ? "👂" : "💬"
+      fontSize: small ? 16 : 18
+      padding: small ? [8, 4] : [10, 8]
+      radius: 10
+      background: listen ? alpha(green, 0.45) : alpha(foreground, 0.12)
+      onTap: {
+        let on = !listen
+        listen = on
+        if said.listening { speech("start", {languages: [a.tag, b.tag], engine: engine, pause: on ? 300 : pause, speakers: (speakers || on) && said.models.voices, turns: on && said.models.voices}) }
+      }
+    }
+  }
+
   component Mic(small = false) {
     Column {
       align: center
@@ -484,7 +506,7 @@ widget "translator" {
         opacity: canHear ? 1 : 0.35
         onTap: { if canHear { speech("toggle", listenWith) } }
       }
-      if !small { Text { text: (said.listening ? "listening · ${a.short} / ${b.short}" : "tap to listen") + degraded + (talk.headphones ? " · 🎧 ${a.short} in your ears, ${b.short} from the phone" : ""); fontSize: 10; color: soft; align: center } }
+      if !small { Text { text: (said.listening ? (listen ? "listening to everyone · yours read aloud" : "listening · ${a.short} / ${b.short}") : (listen ? "tap to listen to people around" : "tap to listen")) + degraded + (talk.headphones ? " · 🎧 ${a.short} in your ears, ${b.short} from the phone" : ""); fontSize: 10; color: soft; align: center } }
     }
   }
 
@@ -542,7 +564,7 @@ widget "translator" {
           radius: 10
           opacity: said.models.voices ? 1 : 0.45
           background: speakers && said.models.voices ? alpha(accent, 0.5) : alpha(foreground, 0.12)
-          onTap: { if said.models.voices { let on = !speakers; speakers = on; if said.listening { speech("start", {languages: [a.tag, b.tag], engine: engine, pause: pause, speakers: on}) } } }
+          onTap: { if said.models.voices { let on = !speakers; speakers = on; if said.listening { speech("start", {languages: [a.tag, b.tag], engine: engine, pause: hearPause, speakers: on || listen, turns: hearTurns}) } } }
         }
         Text { text: "⏱ timings"; fontSize: 12; padding: [10, 6]; radius: 10; background: timings ? alpha(accent, 0.5) : alpha(foreground, 0.12); onTap: timings = !timings }
       }
@@ -558,7 +580,7 @@ widget "translator" {
             radius: 10
             opacity: there ? 1 : 0.4
             background: engine == e.id ? alpha(accent, 0.5) : alpha(foreground, 0.12)
-            onTap: { if there { engine = e.id; if said.listening { speech("start", {languages: [a.tag, b.tag], engine: e.id, pause: pause, speakers: speakers && said.models.voices}) } } }
+            onTap: { if there { engine = e.id; if said.listening { speech("start", {languages: [a.tag, b.tag], engine: e.id, pause: hearPause, speakers: hearVoices, turns: hearTurns}) } } }
           }
         }
       }
@@ -642,8 +664,9 @@ widget "translator" {
       align: center
       gap: 6
       MiniChip { side: 0 }
-      Text { text: "⇄"; fontSize: 20; padding: [6, 4]; color: soft; onTap: { let pair = [b.tag, a.tag]; let t = one; one = two; two = t; rates = [rates[1], rates[0]]; if said.listening { speech("start", {languages: pair, engine: engine, pause: pause, speakers: speakers && said.models.voices}) } } }
+      Text { text: "⇄"; fontSize: 20; padding: [6, 4]; color: soft; onTap: { let pair = [b.tag, a.tag]; let t = one; one = two; two = t; rates = [rates[1], rates[0]]; if said.listening { speech("start", {languages: pair, engine: engine, pause: hearPause, speakers: hearVoices, turns: hearTurns}) } } }
       MiniChip { side: 1 }
+      Mode { small: true }
       Text { text: "⛶"; fontSize: 18; padding: [10, 4]; radius: 10; background: alpha(foreground, 0.12); onTap: screen() }
     }
     Column {
@@ -706,15 +729,16 @@ widget "translator" {
           align: center
           gap: 6
           Chip { side: 0 }
-          Text { text: "⇄"; fontSize: 20; padding: [6, 8]; color: soft; onTap: { let pair = [b.tag, a.tag]; let t = one; one = two; two = t; rates = [rates[1], rates[0]]; if said.listening { speech("start", {languages: pair, engine: engine, pause: pause, speakers: speakers && said.models.voices}) } } }
+          Text { text: "⇄"; fontSize: 20; padding: [6, 8]; color: soft; onTap: { let pair = [b.tag, a.tag]; let t = one; one = two; two = t; rates = [rates[1], rates[0]]; if said.listening { speech("start", {languages: pair, engine: engine, pause: hearPause, speakers: hearVoices, turns: hearTurns}) } } }
           Chip { side: 1 }
+          Mode { }
         }
         if len(entries) == 0 && !said.listening {
           Column {
             weight: 1
             justify: center
             if canHear { Text { text: "Speak ${a.name} or ${b.name}"; style: title; align: center; color: soft } } else { Setup { } }
-            Text { text: "each phrase comes out in the other one · hold a bubble to fix it"; align: center; color: soft; fontSize: 13 }
+            Text { text: listen ? "👂 lay the phone down near people talking: their words show here, translated, by voice · say yours in ${find(langs, l => l.tag == myTag).name} and it's read aloud to them" : "each phrase comes out in the other one · hold a bubble to fix it"; align: center; color: soft; fontSize: 13 }
           }
         } else {
           Talk { reader: -1 }

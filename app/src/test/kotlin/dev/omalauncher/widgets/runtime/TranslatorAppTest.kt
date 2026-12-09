@@ -205,5 +205,38 @@ class TranslatorAppTest {
             assertEquals(0, (w.read(w.program.globals.indexOfFirst { it.name == "queue" }) as Lst).items.size)
         }
     }
-}
 
+    private fun listening(
+        w: WidgetInstance,
+        on: Boolean = true,
+    ) = Snapshot.withMutableSnapshot { w.write(w.program.globals.indexOfFirst { it.name == "listen" }, bool(on)) }
+
+    private fun translatedLast(text: String) {
+        tl.value = Obj((tl.value as Obj).fields + ("last" to Obj(mapOf("id" to Num(0.0), "text" to Str(text), "source" to Str("x"), "from" to Str("ru-RU"), "to" to Str("zh-TW"), "ms" to Num(9.0)))))
+    }
+
+    private fun queued(w: WidgetInstance) = ((w.read(w.program.globals.indexOfFirst { it.name == "queue" }) as Lst).items.single() as Obj).fields
+
+    @Test fun listeningToPeopleAroundShowsTheirWordsWithoutReadingThemAloud() =
+        run(listOf("en", "ru", "zh-Hant")) { w ->
+            listening(w)
+            delay(300)
+            said.value = speech(listOf("Так, говорю на русском"))
+            delay(500)
+            assertEquals(bool(true), queued(w)["voiced"])
+            translatedLast("好")
+            delay(500)
+            val entries = w.read(w.program.globals.indexOfFirst { it.name == "entries" }) as Lst
+            assertEquals(Str("好"), (entries.items[0] as Obj).fields["tr"])
+            assertTrue(synchronized(log) { log.none { it.startsWith("speak ") } })
+        }
+
+    @Test fun inADialogTheSameWordsAreToBeReadAloud() =
+        run(listOf("en", "ru", "zh-Hant")) { w ->
+            listening(w, on = false)
+            delay(300)
+            said.value = speech(listOf("Так, говорю на русском"))
+            delay(500)
+            assertEquals(bool(false), queued(w)["voiced"])
+        }
+}
