@@ -102,7 +102,8 @@ class TranslatorAppTest {
         w.start(scope) { true }
         try {
             val until = System.currentTimeMillis() + 10_000
-            while (synchronized(log) { log.none { it.startsWith("speech") } } && System.currentTimeMillis() < until) delay(20)
+            val phrases = w.program.triggers.indexOfFirst { src.startsWith("on said.phrases", it.pos) }
+            while ((synchronized(log) { log.none { it.startsWith("speech") } } || !w.watching(phrases)) && System.currentTimeMillis() < until) delay(20)
             delay(100)
             steps(w)
         } finally {

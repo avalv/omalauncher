@@ -998,6 +998,8 @@ class WidgetInstance(
 
     private val seen = arrayOfNulls<Value>(program.triggers.size)
 
+    internal fun watching(trigger: Int) = seen[trigger] != null
+
     private val triggerRuns = RunLimit(program.triggers.size, MAX_TRIGGER_RUNS)
 
     private val eachRuns = RunLimit(program.triggers.size, MAX_EACH_RUNS)
