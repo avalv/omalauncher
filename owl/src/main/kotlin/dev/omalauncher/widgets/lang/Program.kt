@@ -32,6 +32,11 @@ interface Host {
 
     fun pasteInto(slot: Int) {}
 
+    fun photoInto(
+        slot: Int,
+        gallery: Boolean,
+    ) {}
+
     fun post(
         url: String,
         body: Value,

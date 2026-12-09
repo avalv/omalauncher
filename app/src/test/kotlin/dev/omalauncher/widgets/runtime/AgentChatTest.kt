@@ -132,4 +132,17 @@ class AgentChatTest {
         assertTrue(AgentChat.command("claude", null, null).contains("--no-session-persistence"))
         home.deleteRecursively()
     }
+
+    @Test fun aPhotoGoesToClaudeBeforeTheQuestion() {
+        val m = org.json.JSONObject(AgentChat.claudeMessage("what is it?", listOf(AgentImage("image/jpeg", "QUJD"))))
+        assertEquals("user", m.getString("type"))
+        val content = m.getJSONObject("message").getJSONArray("content")
+        assertEquals("image", content.getJSONObject(0).getString("type"))
+        assertEquals("base64", content.getJSONObject(0).getJSONObject("source").getString("type"))
+        assertEquals("image/jpeg", content.getJSONObject(0).getJSONObject("source").getString("media_type"))
+        assertEquals("QUJD", content.getJSONObject(0).getJSONObject("source").getString("data"))
+        assertEquals("what is it?", content.getJSONObject(1).getString("text"))
+        assertEquals(1, org.json.JSONObject(AgentChat.claudeMessage("", listOf(AgentImage("image/jpeg", "QUJD")))).getJSONObject("message").getJSONArray("content").length())
+    }
 }
+

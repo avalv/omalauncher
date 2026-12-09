@@ -1353,6 +1353,16 @@ class Compiler private constructor(
                     commands += "read an app's shortcuts (the actions its long-press menu offers)"
                     val run: (Env) -> Unit = { env -> env.host.shortcutsInto(key(env).toString(), slot) }
                     run
+                } else if (call?.name == "photo") {
+                    if (call.args.size > 1 || call.named.isNotEmpty()) fail("photo takes nothing for the camera, or \"gallery\": shot = photo()", call.pos)
+                    val from = call.args.getOrNull(0)?.let { ((it as? Expr.Lit)?.value as? Str)?.v ?: fail("photo's value is \"gallery\", written out: shot = photo(\"gallery\")", it.pos) }
+                    if (from != null && from != "gallery") fail("photo takes nothing for the camera, or \"gallery\" for a photo already taken", call.args[0].pos)
+                    since("photo", call.pos)
+                    if (handlerName !in PASTE_HANDLERS) fail("photo() opens the camera, so it works only in onTap or onLongPress, where you ask for it", call.pos)
+                    commands += if (from == null) "take a photo with the phone's camera when you tap" else "pick a photo from the phone's gallery when you tap"
+                    val gallery = from != null
+                    val run: (Env) -> Unit = { env -> env.host.photoInto(slot, gallery) }
+                    run
                 } else if (call?.name == "paste") {
                     if (call.args.isNotEmpty() || call.named.isNotEmpty()) fail("paste takes no values: x = paste()", call.pos)
                     since("paste", call.pos)
@@ -1372,6 +1382,7 @@ class Compiler private constructor(
                 if (call.name == "send") return send(call, scope)
                 if (call.name == "interrupt") return interrupt(call, scope)
                 if (call.name == "paste") fail("paste() puts the clipboard's text into a state: pasted = paste()", call.pos)
+                if (call.name == "photo") fail("photo() puts the path of the photo taken into a state: shot = photo()", call.pos)
                 if (call.name == "shortcuts") fail("shortcuts(...) puts an app's shortcuts into a state, when they've loaded: menuShortcuts = shortcuts(a.key)", call.pos)
                 val arity = Builtins.actions[call.name] ?: fail("'${call.name}' isn't an action (${Builtins.actions.keys.joinToString()})", call.pos)
                 if (call.args.size !in arity) fail("${call.name} takes ${arity.first}-${arity.last} values", call.pos)
@@ -1913,6 +1924,7 @@ class Compiler private constructor(
     ): Ev {
         if (e.args.isNotEmpty() && isTexts(e.args[0], s) && (e.name in texts!! || e.name !in Builtins.all)) return textCall(e, s)
         if (e.name == "paste") fail("paste() puts the clipboard's text into a state, in onTap or onLongPress: pasted = paste()", e.pos)
+        if (e.name == "photo") fail("photo() puts the path of the photo taken into a state, in onTap or onLongPress: shot = photo()", e.pos)
         if (e.name == "speech") fail("speech(...) is an action and gives nothing back: tap with onTap: speech(\"toggle\"), and read what's heard from source said = android.speech", e.pos)
         if (e.name == "translate") fail("translate(...) is an action and gives nothing back: translate(text, {from: \"ru-RU\", to: \"zh-TW\"}), and read the translation from source t = android.translate, t.last", e.pos)
         if (e.name in Builtins.actions) fail("${e.name}(...) is an action; use it in a handler like onTap", e.pos)

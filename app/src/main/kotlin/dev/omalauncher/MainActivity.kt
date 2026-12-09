@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
     private val state = LauncherState()
     private var screenOff: BroadcastReceiver? = null
     private val imagePicker = ImagePicker(this) { runtime }
+    private val photoTaker = dev.omalauncher.ui.PhotoTaker(this) { runtime.proot }
     private val asks = WidgetAsks(this)
 
     override fun attachBaseContext(newBase: Context) {
@@ -133,6 +134,7 @@ class MainActivity : ComponentActivity() {
         away = false
         runtime.wm.focus(null)
         runtime.keyboard.imagePicker = imagePicker
+        runtime.photos = photoTaker
         asks.resumed(runtime)
         removeStaleWindowTasks()
         // Android shows pinned shortcuts only to the default home app.
@@ -202,6 +204,7 @@ class MainActivity : ComponentActivity() {
         super.onPause()
         runtime.keyboard.releaseHeld()
         if (runtime.keyboard.imagePicker === imagePicker) runtime.keyboard.imagePicker = null
+        if (runtime.photos === photoTaker) runtime.photos = null
         asks.paused(runtime)
     }
 

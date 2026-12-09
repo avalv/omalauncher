@@ -1,0 +1,19 @@
+widget "look" {
+  meta { owl: 30.1; description: "Take a photo and ask Claude about it: a concept of the camera and the agent working together" }
+  let job = "You look at a photo from the user's phone and answer about it in two or three short sentences, in the language of the question, or in Russian when there's none. With no question, say what's in it and what's worth knowing; text you can read in another language, translate."
+  source ag = agent("claude", {system: job})
+  state shot = null
+  on shot { if shot != null { send(ag, {text: "", images: [shot]}) } }
+  Column {
+    gap: 8
+    padding: 10
+    if shot != null { Image { src: shot; height: 160; fill: width; fit: cover; radius: 12 } }
+    Text { text: ag.busy ? ag.text + " …" : (ag.error ?? (ag.text != "" ? ag.text : "📷 take a photo, hold for the gallery")); color: ag.error != null ? red : foreground }
+    Row {
+      gap: 8
+      align: center
+      Text { text: "📷"; fontSize: 22; padding: [10, 6]; radius: 12; background: alpha(accent, 0.3); onTap: shot = photo(); onLongPress: shot = photo("gallery") }
+      Input { placeholder: "ask about it…"; clear: true; weight: 1; onSubmit: { if shot != null && trim(value) != "" { send(ag, {text: trim(value), images: [shot]}) } } }
+    }
+  }
+}

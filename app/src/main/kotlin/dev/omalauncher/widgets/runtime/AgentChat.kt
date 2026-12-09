@@ -76,6 +76,18 @@ class AgentChat(
             return out
         }
 
+        fun claudeMessage(
+            text: String,
+            images: List<AgentImage>,
+        ): String {
+            val content = org.json.JSONArray()
+            for (image in images) {
+                content.put(json("type" to "image", "source" to json("type" to "base64", "media_type" to image.mediaType, "data" to image.base64)))
+            }
+            if (text.isNotEmpty() || images.isEmpty()) content.put(json("type" to "text", "text" to text))
+            return json("type" to "user", "message" to json("role" to "user", "content" to content)).toString()
+        }
+
         private val EFFORTS = listOf("low", "medium", "high", "xhigh", "max")
 
         private val MODEL = Regex("[A-Za-z0-9._\\-\\[\\]]{1,80}")

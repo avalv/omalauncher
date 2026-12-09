@@ -49,6 +49,7 @@ after it in its block (and blocks inside them), and needs a name not used for a 
 | `ask(text)` | opens a terminal with the default agent answering `text`, as sending it from the prompt bar does; `ask(text, "codex")` asks that installed agent. Without one installed it opens the agents settings. In a trigger it works only while the app or screen is open. The store's reviewer sees what a widget asks (owl 10) |
 | `copy(text)` | copies text to the Android clipboard |
 | `x = paste()` | puts the Android clipboard's text into the state `x` at once, so the statements after it see it; `""` when it holds none. Only in `onTap` or `onLongPress`, never another handler or a trigger, so a widget reads what you copied only when you ask; the store's reviewer sees that it does. Empty the state again once used, so what was copied isn't kept: a keypad's number line, `onLongPress: { clip = paste(); let copied = clip; clip = ""; digits = join(matchAll(copied, "[0-9+*#]"), "") }` (see `examples/phone.owl`) (owl 29) |
+| `shot = photo()` | opens the phone's camera; once a photo is taken, the state `shot` gets its path in this Linux (`~/.cache/omalauncher/widget-photos/…jpg`), and stays as it was if the user backs out. `photo("gallery")` lets the user pick one they already have. Show it with `Image { src: shot }`, and ask an agent about it with `send(x, {text: "what is this?", images: [shot]})` (see Agents). Needs no permission: Android's own camera takes it. The launcher keeps the newest 20 photos and deletes older ones, so save one elsewhere to keep it. Only in `onTap` or `onLongPress` (owl 30.1) |
 | `notify("title", "text")` | posts an Android notification (if the launcher may post them) |
 | `post("https://...", body, headers)` | sends an HTTP POST from Android: a map or list `body` goes as JSON, text as it is; `headers` is a map like `http(...)`'s. `x = post(...)` puts the answer into the state `x` when it arrives (of two sent into the same state, the last one's, even if the first answers later): `{code, ok, out, err}`, with `out` parsed when it's JSON and `err` why it failed (code -1 when no answer came: offline, a timeout, a redirect it didn't follow). `method: "PUT"`, `"PATCH"` or `"DELETE"` sends that instead (owl 12), and `pin:` trusts one certificate of a server of your own (owl 17). Never retried; a null URL sends nothing. When it succeeds, the widget's sources run again. See Sending (owl 8) |
 | `send(x, message)` | sends a message on the `ws(...)` source `x`'s connection: a map or list as JSON, anything else as its text. Dropped, with an error, while it isn't connected. See WebSockets (owl 17) |
@@ -270,7 +271,11 @@ phone, through its screen closing and opening again, until `send(x, null)` or a 
 since its last message. Codex doesn't sleep: it stays up while the widget shows and starts over when it opens again.
 
 Tag each message with `send(x, text, id)` when replies go to different places, like one bubble per phrase: `x.id` is the
-id of the message being answered, and in `on x each` the one the reply is for. `interrupt(x)` stops a reply halfway. `system` is the whole system prompt: write the agent's job there, and how to read what
+id of the message being answered, and in `on x each` the one the reply is for. `interrupt(x)` stops a reply halfway.
+
+Claude sees pictures too: `send(x, {text: "translate the menu", images: [shot]})`, with paths from `photo()` or any image
+file in this Linux. The launcher scales each down to 1568 px on its long side, what Claude reads at most, turned the way
+the camera held it. Codex gets the text alone. `system` is the whole system prompt: write the agent's job there, and how to read what
 you send. Send the user's words as data, so the model treats them as material for its job, not as a
 request to it: a translator that gets "Where is the station?" bare may answer the question instead. Read
 `sentences` aloud as they come, rather than the whole reply at the end, and the first words sound a second sooner.

@@ -77,6 +77,13 @@ class LangTest {
             actions += "interrupt $slot"
         }
 
+        override fun photoInto(
+            slot: Int,
+            gallery: Boolean,
+        ) {
+            actions += "photo $slot" + (if (gallery) " gallery" else "")
+        }
+
         var clipboard = ""
 
         override fun pasteInto(slot: Int) {
@@ -2585,6 +2592,17 @@ class LangTest {
         assertTrue(compileError(src.replace("owl: 30.1", "owl: 30")).contains("needs owl 30.1: add meta { owl: 30.1 }"))
         assertTrue(compileError(src.replace("owl: 30.1", "owl: 30.2")).contains("supports up to 30.1"))
         assertTrue(compileError(src.replace("owl: 30.1", "owl: 31")).contains("update the launcher"))
+    }
+
+    @Test fun aWidgetTakesAPhotoAndSendsItToTheAgent() {
+        val src = "widget {\n meta { owl: 30.1 }\n source ag = agent(\"claude\")\n state shot = null\n Column {\n Text { text: \"📷\"; onTap: shot = photo() }\n Text { text: \"🖼\"; onLongPress: shot = photo(\"gallery\") }\n Text { text: \"ask\"; onTap: send(ag, {text: \"what is it?\", images: [shot]}) } } }"
+        val p = Compiler.compile(src)
+        assertEquals(listOf("talk with Claude Code", "take a photo with the phone's camera when you tap", "pick a photo from the phone's gallery when you tap").map { c -> p.commands.any { it.startsWith(c) } }, listOf(true, true, true))
+        assertTrue(compileError(src.replace("owl: 30.1", "owl: 30")).contains("needs owl 30.1"))
+        assertTrue(compileError(src.replace("shot = photo()", "photo()")).contains("puts the path of the photo taken into a state"))
+        assertTrue(compileError(src.replace("photo(\"gallery\")", "photo(\"front\")")).contains("or \"gallery\""))
+        assertTrue(compileError(src.replace("Text { text: \"ask\"", "Text { text: photo()")).contains("puts the path of the photo taken into a state"))
+        assertTrue(compileError(src.replace("state shot = null\n", "state shot = null\n on ag each { shot = photo() }\n")).contains("works only in onTap or onLongPress"))
     }
 }
 
