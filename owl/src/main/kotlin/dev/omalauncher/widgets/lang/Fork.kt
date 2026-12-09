@@ -5,7 +5,7 @@ object Fork {
 
     val LEVEL = Compiler.LEVEL + STEP
 
-    const val HANDLER_NAMES_OWN = 30.1
+    fun isForkLevel(owl: Double) = owl != Math.floor(owl)
 
     internal val SINCE: Map<String, Double> =
         listOf(WIDGET_TILE, TILE_LONG_PRESS, SPEECH_LANGUAGE, "android.speak", "speak", "stopSpeaking", "agent", "android.translate", "translate", "translation", "location(\"precise\")", "photo", "Markdown", "Column.follow").associateWith { 30.1 }

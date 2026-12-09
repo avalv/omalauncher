@@ -1264,7 +1264,7 @@ class Compiler private constructor(
         scope: Scope,
         params: List<String> = HANDLER_PARAMS[h.name].orEmpty(),
     ): Action {
-        if (owl + 1e-9 >= Fork.HANDLER_NAMES_OWN) {
+        if (Fork.isForkLevel(owl)) {
             params.firstOrNull { lookup(it, scope) is Ref.Local }?.let { p ->
                 fail("${h.name} gives its own '$p' (${HANDLER_PARAM_MEANING[p] ?: "its value"}), which hides the '$p' of the for, let or component around it; give that one a name that says what it is, like 'for item in …'", h.pos)
             }
