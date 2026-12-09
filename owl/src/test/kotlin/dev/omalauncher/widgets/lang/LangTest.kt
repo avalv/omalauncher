@@ -2604,5 +2604,12 @@ class LangTest {
         assertTrue(compileError(src.replace("Text { text: \"ask\"", "Text { text: photo()")).contains("puts the path of the photo taken into a state"))
         assertTrue(compileError(src.replace("state shot = null\n", "state shot = null\n on ag each { shot = photo() }\n")).contains("works only in onTap or onLongPress"))
     }
+
+    @Test fun aChatDrawsMarkdownAndFollowsTheNewest() {
+        val src = "widget {\n meta { owl: 30.1 }\n Column { scroll: true; follow: true\n Markdown { text: \"**hi**\"; fontSize: 14 } } }"
+        Compiler.compile(src)
+        assertTrue(compileError(src.replace("owl: 30.1", "owl: 30")).contains("needs owl 30.1"))
+        assertTrue(compileError(src.replace("fontSize: 14", "bold: true")).contains("bold"))
+    }
 }
 

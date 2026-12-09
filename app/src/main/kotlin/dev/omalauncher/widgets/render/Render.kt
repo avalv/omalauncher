@@ -539,12 +539,22 @@ private fun Element(
                 LazyNodes(el.children, env, inst, mod.then(pull), null, arrangement.takeIf { p.has("justify") }, alignment, gap, p.observe("reverse")?.truthy == true)
             } else {
                 val hug = columnHugs(inst.program.level, sized, parent is RowScope, parent is ColumnScope && LocalHug.current)
+                val scrolls = p.observe("scroll")?.truthy == true
+                val follows = scrolls && p.observe("follow")?.truthy == true
                 HoldingPopups(el, mod, env, inst) { m, children ->
-                    Column(
-                        m.then(pull).then(if (p.observe("scroll")?.truthy == true) Modifier.scrolls(rememberScrollState()) else Modifier),
-                        verticalArrangement = arrangement,
-                        horizontalAlignment = alignment,
-                    ) { CompositionLocalProvider(LocalHug provides hug) { Nodes(children, env, inst, this) } }
+                    if (follows) {
+                        FollowEnd(m.then(pull)) { state ->
+                            Column(Modifier.fillMaxWidth().scrolls(state), verticalArrangement = arrangement, horizontalAlignment = alignment) {
+                                CompositionLocalProvider(LocalHug provides hug) { Nodes(children, env, inst, this) }
+                            }
+                        }
+                    } else {
+                        Column(
+                            m.then(pull).then(if (scrolls) Modifier.scrolls(rememberScrollState()) else Modifier),
+                            verticalArrangement = arrangement,
+                            horizontalAlignment = alignment,
+                        ) { CompositionLocalProvider(LocalHug provides hug) { Nodes(children, env, inst, this) } }
+                    }
                 }
             }
         }
@@ -579,6 +589,16 @@ private fun Element(
                 Grid(mod, columns, gap) { Nodes(el.children, env, inst, null) }
             }
         }
+        "Markdown" ->
+            MarkdownNode(
+                p.observe("text")?.text().orEmpty(),
+                TextStyle(
+                    fontFamily = fontFamily(null, p.inst),
+                    fontSize = textUnit(p.observe("fontSize")) ?: WIDGET_TEXT_SIZE,
+                    color = p.color("color") { Palette.foreground }(),
+                ),
+                mod.fillMaxWidth(),
+            )
         "Text" -> TextNode(p, mod, parent is RowScope && inst.program.level >= 10 || parent is ColumnScope && LocalHug.current)
         "Button" -> {
             val color = p.color("color") { Palette.accent }
