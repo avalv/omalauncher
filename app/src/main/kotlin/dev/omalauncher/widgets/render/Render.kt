@@ -523,7 +523,7 @@ private fun Element(
     val p = remember(el, env) { Props(el, env, inst) }
     if (p.has("visible") && p.observe("visible")?.truthy == false) return
     val mod = common(p, if (el.kind == "Popup") null else parent)
-    val sized = SIZING.any { p.has(it) }
+    val sized = SIZING.map { p.given(it) }.any { it }
     val pull = el.handlers["onPull"]?.let { pullToRefresh(it, env, inst) } ?: Modifier
     when (el.kind) {
         "Column" -> {
@@ -1212,7 +1212,7 @@ private fun TextNode(
     val maxLines = p.observe("maxLines")?.num()?.toInt()?.coerceAtLeast(1) ?: if (style == "huge" || style == "title") 1 else Int.MAX_VALUE
     BasicText(
         if (pieces != null) spans(pieces, p.inst) else AnnotatedString(p.observe("text")?.text().orEmpty()),
-        if (p.has("width") || p.has("weight") || p.has("fill") || hug) mod else mod.fillMaxWidth(),
+        if (listOf(p.given("width"), p.given("weight"), p.given("fill")).any { it } || hug) mod else mod.fillMaxWidth(),
         style = textStyle,
         maxLines = maxLines,
         minLines = p.observe("minLines")?.num()?.toInt()?.coerceIn(1, maxLines) ?: 1,

@@ -57,6 +57,9 @@ widget "translator" {
   state redo = null
   state draft = ""
   state playing = null
+  state swiped = null
+  state dragging = null
+  state dragX = 0
   state live = null
   state names = {}
   state naming = null
@@ -268,10 +271,27 @@ widget "translator" {
             radius: compact ? 10 : 14
             opacity: compact && i > 0 && !sounding ? 0.6 : 1
             background: alpha(e.mine ? accent : green, 0.15)
-            border: editing == e.id || sounding ? 1 : 0
-            borderColor: sounding ? green : accent
+            border: 1.5
+            borderColor: sounding ? green : editing == e.id ? accent : transparent
+            weight: swiped == e.id && !compact ? 1 : null
+            offset: [dragging == e.id ? max(-90, min(0, dragX)) : 0, 0]
+            animate offset: spring(0.8, 400)
+            drag: horizontal
+            onDrag: {
+              if !compact {
+                dragX = dragging == e.id ? dragX + dx : dx
+                dragging = e.id
+              }
+            }
+            onDragEnd: {
+              if dragging == e.id { swiped = dragX < -40 ? e.id : (dragX > 40 && swiped == e.id ? null : swiped) }
+              dragging = null
+              dragX = 0
+            }
             onTap: {
-              if e.tr != null { stopSpeaking(); speak(e.tr, {language: e.mine ? b.tag : a.tag, rate: e.mine ? rates[1] : rates[0], through: e.mine ? "phone" : null}); playing = e.id }
+              if swiped != null { swiped = null }
+              else if sounding { stopSpeaking(); playing = null }
+              else if e.tr != null { stopSpeaking(); speak(e.tr, {language: e.mine ? b.tag : a.tag, rate: e.mine ? rates[1] : rates[0], through: e.mine ? "phone" : null}); playing = e.id }
               if stuck {
                 let from = e.mine ? a.tag : b.tag
                 let to = e.mine ? b.tag : a.tag
@@ -280,19 +300,33 @@ widget "translator" {
               }
             }
             onLongPress: { editing = e.id; draft = e.text }
-            if labelled || sounding {
+            if labelled {
               Row {
                 align: center
-                Text { text: labelled ? get(names, e.speaker, e.speaker) : ""; fontSize: 11; bold: true; color: voiceColor; maxLines: 1; weight: 1; onTap: { if labelled { naming = e.speaker } } }
-                if sounding {
-                  Text { text: "🔊"; fontSize: 11; color: green }
-                }
+                Text { text: get(names, e.speaker, e.speaker); fontSize: 11; bold: true; color: voiceColor; maxLines: 1; weight: 1; onTap: { naming = e.speaker } }
               }
             }
             Text { text: top; fontSize: big ? 19 : compact ? 14 : 16; bold: true; maxLines: compact ? 2 : null; color: stuck && top == translated ? red : foreground }
             Text { text: under; color: stuck && under == translated ? red : muted; fontSize: compact ? 11 : 12; maxLines: compact ? 1 : null }
             if timings && reader < 0 && e.tr != null {
               Text { text: "🎤 ${fixed((e.ms ?? 0) / 1000, 1)} · 🤖 ${[e.first, e.all].map(ms => ms == null ? "–" : fixed(ms / 1000, 1)).join(" / ")} s"; font: mono; fontSize: 9; color: muted; opacity: 0.6 }
+            }
+          }
+          if swiped == e.id && !compact {
+            Text {
+              text: "🗑"
+              fontSize: 18
+              padding: [16, 14]
+              radius: 14
+              background: alpha(red, 0.3)
+              onTap: {
+                if playing == e.id { stopSpeaking(); playing = null }
+                if head != null && head.id == e.id && tr.busy { interrupt(tr) }
+                entries = entries.filter(x => x.id != e.id)
+                queue = queue.filter(x => x.id != e.id)
+                if editing == e.id { editing = null }
+                swiped = null
+              }
             }
           }
         }
