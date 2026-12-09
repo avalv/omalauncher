@@ -28,7 +28,8 @@ class AdbBridge : ContentProvider() {
         if (method == "tune") return tune(arg)
         if (method == "translation") return translation(arg)
         if (method == "log") return log(arg)
-        if (method != "exec") throw IllegalArgumentException("unknown method $method; use exec with the command as the argument, tune, translation or log")
+        if (method == "hear") return hear(arg)
+        if (method != "exec") throw IllegalArgumentException("unknown method $method; use exec with the command as the argument, tune, translation, log or hear")
         val command = requireNotNull(arg) { "exec needs the command as its argument" }
         val timeout = (extras?.getString("timeout")?.toIntOrNull() ?: DEFAULT_TIMEOUT_S).coerceIn(1, MAX_TIMEOUT_S)
         Log.i(TAG, "exec from adb, up to ${timeout}s")
@@ -67,6 +68,22 @@ class AdbBridge : ContentProvider() {
         return Bundle().apply {
             putInt("code", 0)
             putString("out", out)
+        }
+    }
+
+    private fun hear(arg: String?): Bundle {
+        val wav = runtime.proot.hostFile(requireNotNull(arg) { "hear needs a 16 kHz mono 16-bit WAV's path in Linux" }).readBytes()
+        val buf = java.nio.ByteBuffer.wrap(wav).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        var at = 12
+        while (at + 8 <= wav.size && String(wav, at, 4) != "data") at += 8 + buf.getInt(at + 4)
+        require(at + 8 <= wav.size) { "no data in that WAV" }
+        val start = at + 8
+        val count = minOf(buf.getInt(at + 4), wav.size - start) / 2
+        val samples = FloatArray(count) { buf.getShort(start + it * 2) / 32768f }
+        runtime.mic.replay(samples)
+        return Bundle().apply {
+            putInt("code", 0)
+            putString("out", "the microphone hears ${count / 16000.0}s of $arg instead")
         }
     }
 

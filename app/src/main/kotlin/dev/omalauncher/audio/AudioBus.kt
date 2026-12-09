@@ -81,6 +81,15 @@ class AudioBus(
 
     private var kept = false
 
+    @Volatile private var replaying: FloatArray? = null
+
+    @Volatile private var replayed = 0
+
+    fun replay(samples: FloatArray) {
+        replayed = 0
+        replaying = samples
+    }
+
     @MainThread
     fun keep() {
         val want = entries.isNotEmpty() && (kept || inForeground())
@@ -141,6 +150,13 @@ class AudioBus(
                     val gain = Tuning.MIC_GAIN.value
                     if (gain != 1f) for (i in 0 until n) frame[i] = (frame[i] * gain).coerceIn(-1f, 1f)
                     val heard = if (n == FRAME) frame else frame.copyOf(n)
+                    val recording = replaying
+                    if (recording != null) {
+                        val at = replayed
+                        for (i in heard.indices) heard[i] = recording.getOrElse(at + i) { 0f }
+                        replayed = at + heard.size
+                        if (replayed >= recording.size) replaying = null
+                    }
                     for (e in entries) e.listener.heard(heard)
                 }
             } finally {
