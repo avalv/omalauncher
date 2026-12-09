@@ -1,12 +1,59 @@
 widget "look" {
-  meta { owl: 30.1; description: "Сфотографируй что угодно, и Claude расскажет, что на фото: проба камеры и агента вместе" }
-  let job = "Ты смотришь на фото с телефона пользователя и отвечаешь про него двумя-тремя короткими предложениями на языке вопроса. Без конкретного вопроса скажи, что на фото и что стоит знать; текст на другом языке, который можно прочитать, переведи."
+  meta { owl: 30.1; description: "Сфотографируй что угодно и спроси Claude про фото: проба камеры и агента вместе" }
+  let job = "Ты смотришь на фото с телефона пользователя и отвечаешь на вопросы про него коротко, двумя-тремя предложениями, на языке вопроса. Без конкретного вопроса скажи, что на фото и что стоит знать; текст на другом языке, который можно прочитать, переведи."
   source ag = agent("claude", {system: job})
   state shot = null
-  on shot first { if shot != null { send(ag, {text: "Что на фото?", images: [shot]}) } }
-  let unasked = shot != null && !ag.busy && ag.text == "" && ag.error == null
-  let answer = ag.error != null ? "⚠ " + ag.error : ag.busy ? (ag.text == "" ? "Claude смотрит…" : ag.text + " …") : unasked ? "Нажми, чтобы спросить Claude про фото" : ag.text
-  onTap: { if shot == null { shot = photo() } else { screen() } }
+  state sentShot = null
+  state chat = []
+  state draft = ""
+  on ag each { chat = flatten([chat, [{mine: false, text: value}]]) }
+
+  component Ask() {
+    Row {
+      gap: 8
+      align: center
+      Input {
+        text: draft
+        placeholder: "Вопрос про фото (можно пустым)"
+        weight: 1
+        onChange: draft = value
+        onSubmit: {
+          let q = trim(value) == "" ? "Что на фото?" : trim(value)
+          chat = flatten([chat, [{mine: true, text: q}]])
+          send(ag, {text: q, images: shot != sentShot ? [shot] : []})
+          sentShot = shot
+          draft = ""
+        }
+      }
+      Button {
+        text: "➤"
+        onTap: {
+          let q = trim(draft) == "" ? "Что на фото?" : trim(draft)
+          chat = flatten([chat, [{mine: true, text: q}]])
+          send(ag, {text: q, images: shot != sentShot ? [shot] : []})
+          sentShot = shot
+          draft = ""
+        }
+      }
+    }
+  }
+
+  component Chat(size = 14) {
+    for m in chat {
+      Text { text: m.text; fontSize: size; color: m.mine ? accent : foreground; align: m.mine ? "end" : "start" }
+    }
+    if ag.busy { Text { text: ag.text == "" ? "Claude смотрит…" : ag.text + " …"; fontSize: size; color: muted } }
+    if ag.error != null { Text { text: "⚠ " + ag.error; fontSize: size; color: red } }
+  }
+
+  component Actions() {
+    Row {
+      gap: 8
+      Button { text: "📷 Новое"; weight: 1; onTap: { shot = photo(); chat = [] } }
+      Button { text: "🖼 Галерея"; weight: 1; onTap: { shot = photo("gallery"); chat = [] } }
+      Button { text: "↺ Сброс"; weight: 1; onTap: { shot = null; sentShot = null; chat = []; draft = ""; send(ag, null) } }
+    }
+  }
 
   if shot == null {
     Column {
@@ -15,8 +62,10 @@ widget "look" {
       align: center
       gap: 6
       padding: 10
+      onTap: shot = photo()
       Text { text: "📷"; fontSize: 34; align: center }
-      Text { text: "Сфотографируй — Claude расскажет, что на фото"; fontSize: 15; align: center; color: foreground }
+      Text { text: "Сфотографируй и спроси Claude, что на фото"; fontSize: 15; align: center; color: foreground }
+      Text { text: "или выбери из галереи"; fontSize: 13; align: center; color: accent; onTap: shot = photo("gallery") }
     }
   } else {
     Column {
@@ -27,19 +76,16 @@ widget "look" {
       Column {
         weight: 1
         scroll: true
-        Text { text: answer; fontSize: 14; color: ag.error != null ? red : foreground; onTap: { if unasked { send(ag, {text: "Что на фото?", images: [shot]}) } else { screen() } } }
+        gap: 6
+        Chat { }
       }
-      Row {
-        gap: 8
-        Button { text: "📷 Новое"; weight: 1; onTap: shot = photo() }
-        Button { text: "🖼 Галерея"; weight: 1; onTap: shot = photo("gallery") }
-        Button { text: "↺ Сброс"; weight: 1; onTap: { shot = null; send(ag, null) } }
-      }
+      Ask { }
+      Actions { }
     }
   }
 
   screen {
-    title: "Что на фото"
+    title: "Фото и Claude"
     Column {
       fill: true
       gap: 12
@@ -47,21 +93,13 @@ widget "look" {
       Column {
         weight: 1
         scroll: true
-        gap: 12
+        gap: 10
         if shot != null { Image { src: shot; height: 320; fill: width; fit: contain; radius: 12 } }
-        Text { text: shot == null ? "Сфотографируй что-нибудь или выбери фото из галереи." : answer; fontSize: 16; color: ag.error != null ? red : foreground }
+        if shot == null { Text { text: "Сфотографируй что-нибудь или выбери фото из галереи."; fontSize: 16 } }
+        Chat { size: 16 }
       }
-      if shot != null {
-        Input { placeholder: "Спросить про фото…"; clear: true; onSubmit: { if trim(value) != "" { send(ag, {text: trim(value), images: [shot]}) } } }
-      }
-      Row {
-        gap: 8
-        Button { text: "📷 Новое фото"; weight: 1; onTap: shot = photo() }
-        Button { text: "🖼 Из галереи"; weight: 1; onTap: shot = photo("gallery") }
-      }
-      if shot != null {
-        Button { text: "Сбросить"; fill: width; onTap: { shot = null; send(ag, null); close() } }
-      }
+      if shot != null { Ask { } }
+      Actions { }
     }
   }
 }
