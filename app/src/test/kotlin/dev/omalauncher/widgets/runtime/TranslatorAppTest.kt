@@ -106,7 +106,9 @@ class TranslatorAppTest {
             val phrases = w.program.triggers.indexOfFirst { src.startsWith("on said.phrases", it.pos) }
             val offline = languages.isNotEmpty()
             while ((synchronized(log) { log.none { it.startsWith("speech") } || (offline && log.none { it.startsWith("downloadLanguage") }) } || !w.watching(phrases)) && System.currentTimeMillis() < until) delay(20)
-            delay(100)
+            val heard = w.program.globals.indexOfFirst { it.name == "said" }
+            while (w.read(heard) != said.value && System.currentTimeMillis() < until) delay(20)
+            delay(300)
             steps(w)
         } finally {
             w.stop()
@@ -276,6 +278,22 @@ class TranslatorAppTest {
             assertEquals(Str("Первая часть и вторая, целиком"), entry(w).fields["tr"])
             assertTrue(translations().isEmpty())
             assertTrue(synchronized(log) { log.none { it.startsWith("speak ") } })
+        }
+    }
+
+    @Test fun aTurnThatMeansNothingEvenWholeIsDropped() {
+        claude = { "…" }
+        run(listOf("en", "ru", "zh-Hant")) { w ->
+            listening(w)
+            await { ((w.read(w.program.globals.indexOfFirst { it.name == "tr" }) as? Obj)?.fields?.get("ready")) == bool(true) }
+            said.value = speech(listOf("Шу ша шо"))
+            await { sends().size == 1 }
+            assertEquals(synchronized(log) { log.toList() }.toString() + " " + w.read(w.program.globals.indexOfFirst { it.name == "tr" }), 1, sends().size)
+            assertTrue(sends()[0], sends()[0].contains("turn=\"1\" final=\"yes\""))
+            assertEquals(1, entries(w).size)
+            gate.trySend(Unit)
+            await { entries(w).isEmpty() }
+            assertEquals(0, entries(w).size)
         }
     }
 }

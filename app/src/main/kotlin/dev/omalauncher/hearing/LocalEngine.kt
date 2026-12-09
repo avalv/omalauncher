@@ -109,6 +109,14 @@ private class LocalListening(
 ) : Listening {
     private val asked = ask.languages.map { it.toLanguageTag() }
 
+    private val senseVoiceLanguage = asked.map { Locale.forLanguageTag(it).language }.filter { LocalModel.SENSE_VOICE.knows(it) }.distinct().singleOrNull() ?: ""
+
+    private fun nearestAsked(code: String): String? {
+        val east = asked.filter { Locale.forLanguageTag(it).language in EAST_ASIAN }
+        val rest = asked - east.toSet()
+        return (if (code in EAST_ASIAN) east else rest).singleOrNull()
+    }
+
     private val frames = LinkedBlockingQueue<Frame>(MAX_FRAMES)
 
     private val main = Handler(Looper.getMainLooper())
@@ -186,9 +194,9 @@ private class LocalListening(
             val id = languageId ?: return
             val t = SystemClock.elapsedRealtime()
             val code = LanguageId.identify(id, samples)
-            val tag = asked.firstOrNull { Locale.forLanguageTag(it).language == code }
+            val tag = asked.firstOrNull { Locale.forLanguageTag(it).language == code } ?: nearestAsked(code)
             val to = tag?.let { t2 -> models.firstOrNull { it.knows(Locale.forLanguageTag(t2).language) } }
-            Log.i(TAG, "heard $code in ${SystemClock.elapsedRealtime() - t}ms: ${to?.id ?: "not one asked, stays with ${model.id}"}")
+            Log.i(TAG, "heard $code in ${SystemClock.elapsedRealtime() - t}ms: ${tag ?: "not one asked"}, ${to?.id ?: "stays with ${model.id}"}")
             if (to != null) model = to
             language = tag
         }
@@ -349,6 +357,11 @@ private class LocalListening(
         samples: FloatArray,
     ): Pair<Result, Long> {
         val t = SystemClock.elapsedRealtime()
+        if (model == LocalModel.SENSE_VOICE) {
+            val config = recognizer.config
+            val sense = config.modelConfig.senseVoice
+            if (sense.language != senseVoiceLanguage) recognizer.setConfig(config.copy(modelConfig = config.modelConfig.copy(senseVoice = sense.copy(language = senseVoiceLanguage))))
+        }
         val stream = recognizer.createStream()
         try {
             stream.acceptWaveform(samples, AudioBus.RATE)
@@ -386,5 +399,7 @@ private class LocalListening(
         private const val MAX_FRAMES = AudioBus.RATE * 60 / AudioBus.FRAME
 
         private val LANGUAGE = Regex("^<\\|([a-z]{2,3})\\|>$")
+
+        private val EAST_ASIAN = setOf("zh", "yue", "ja", "ko", "vi", "th", "lo", "km", "my", "mn", "bo")
     }
 }
