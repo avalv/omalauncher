@@ -22,4 +22,15 @@
     <string name="prompts_compare">порівняти</string>
     <string name="prompts_reset">скинути</string>
     <string name="prompts_reset_all">скинути все</string>
+    <string name="ai_widgets">віджети й застосунки</string>
+    <string name="ai_widgets_intro">що використовує agent(\"claude\") у віджетах і застосунках, які не обирають самі</string>
+    <string name="ai_model">модель</string>
+    <string name="ai_effort">зусилля</string>
+    <string name="ai_default">типово</string>
+    <string name="ai_effort_low">низьке</string>
+    <string name="ai_effort_medium">середнє</string>
+    <string name="ai_effort_high">високе</string>
+    <string name="ai_model_opus">Opus</string>
+    <string name="ai_model_sonnet">Sonnet</string>
+    <string name="ai_model_haiku">Haiku</string>
 </resources>

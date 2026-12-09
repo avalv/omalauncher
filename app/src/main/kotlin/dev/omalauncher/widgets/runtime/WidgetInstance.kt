@@ -208,6 +208,13 @@ interface Services {
         input: ReceiveChannel<String>,
     ): Flow<String> = emptyFlow()
 
+    fun agentDefaults(): Pair<String?, String?> = null to null
+
+    fun takePhoto(
+        gallery: Boolean,
+        done: (String?) -> Unit,
+    ) = done(null)
+
     fun androidImage(src: String): Bitmap? = null
 
     fun appIcon(pkg: String): ImageBitmap? = null
@@ -535,6 +542,14 @@ class WidgetInstance(
         key: String,
         slot: Int,
     ) = services.shortcuts(key) { list -> write(slot, list) }
+
+    override fun photoInto(
+        slot: Int,
+        gallery: Boolean,
+    ) {
+        if (inTrigger) return report("photo() works in a handler of a touch like onTap, not in a trigger")
+        services.takePhoto(gallery) { path -> if (path != null) write(slot, Str(path)) }
+    }
 
     override fun pasteInto(slot: Int) {
         if (inTrigger) return report("paste() works in a handler of a touch like onTap, not in a trigger")
@@ -1066,6 +1081,7 @@ class WidgetInstance(
     private class AgentTurn(
         val text: String,
         val id: Value,
+        val images: List<String> = emptyList(),
     )
 
     private val resets = java.util.concurrent.ConcurrentHashMap<Int, () -> Unit>()
@@ -1090,12 +1106,13 @@ class WidgetInstance(
             restarts.update { it + 1 }
         }
         try {
-            combine(snapshotFlow { eval(g.arg!!, root, g.name) to g.options?.let { eval(it, root, g.name) } }, restarts) { a, _ -> a }
-                .collectLatest { (agent, options) ->
+            combine(snapshotFlow { Triple(eval(g.arg!!, root, g.name), g.options?.let { eval(it, root, g.name) }, services.agentDefaults()) }, restarts) { a, _ -> a }
+                .collectLatest { (agent, options, defaults) ->
                     val fields = (options as? Obj)?.fields.orEmpty()
-                    val model = fields["model"].textOrNull()
+                    val claude = agent.toString() == "claude"
+                    val model = fields["model"].textOrNull() ?: defaults.first.takeIf { claude }
                     val system = fields["system"].textOrNull()
-                    val effort = fields["effort"].textOrNull()
+                    val effort = fields["effort"].textOrNull() ?: defaults.second.takeIf { claude }
                     val session = agentSession(slot, agent.toString(), fields["session"].textOrNull()?.takeIf { it.isNotBlank() }, "$model\n$system\n$effort")
                     var wait = WS_RETRY_MS
                     while (true) {
@@ -1262,7 +1279,16 @@ class WidgetInstance(
                             ms = null
                             error = null
                             show()
-                            link.prompt(turn.text)
+                            if (turn.images.isEmpty()) {
+                                link.prompt(turn.text)
+                            } else if (agent != "claude") {
+                                report("$name: images go to agent(\"claude\") only, so $agent got the text alone")
+                                link.prompt(turn.text)
+                            } else {
+                                val encoded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { turn.images.mapNotNull { p -> services.guestFile(p)?.let(AgentImages::encode) } }
+                                if (encoded.size < turn.images.size) report("$name: ${turn.images.size - encoded.size} of the images couldn't be read, so the agent got the rest")
+                                input.trySend(AgentChat.claudeMessage(turn.text, encoded))
+                            }
                             answered.receive()
                         }
                     }
@@ -1311,7 +1337,15 @@ class WidgetInstance(
             android.util.Log.i("widgets", "${program.name}: sends ${message.toString().length} chars to ${program.globals[slot].name}${if (askers[slot] == null) ", which isn't ready" else ""}")
             dev.omalauncher.linux.DebugLog.words("widgets") { "${program.name} → ${program.globals[slot].name}: $message" }
             val ask = askers[slot] ?: return report("send: ${program.globals[slot].name} isn't ready")
-            if (!ask(AgentTurn(message.toString(), id))) report("send: ${program.globals[slot].name} has stopped")
+            val fields = (message as? Obj)?.fields?.takeIf { "images" in it }
+            val turn =
+                if (fields == null) {
+                    AgentTurn(message.toString(), id)
+                } else {
+                    val images = (fields["images"] as? Lst)?.items?.filter { it != Null }?.map { it.toString() } ?: return report("send: images is a list of photo paths, like {text: q, images: [shot]}")
+                    AgentTurn(fields["text"]?.takeIf { it != Null }?.toString().orEmpty(), id, images)
+                }
+            if (!ask(turn)) report("send: ${program.globals[slot].name} has stopped")
             return
         }
         val text = if (message is Obj || message is Lst) Json.write(message, MAX_TEXT) ?: return report("send: a message with colors or functions in it isn't JSON") else message.toString()

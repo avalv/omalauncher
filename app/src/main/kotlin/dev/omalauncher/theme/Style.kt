@@ -230,6 +230,21 @@ class Style(
         val TILE_BORDER = Setting.Color("widgets.border", "The outline of widgets, the prompt bar and the rails: \"theme\" is the theme's border color.")
         val TILE_BORDER_FOCUSED = Setting.Color("widgets.border-focused", "The outline of the widget in use or being arranged: \"theme\" is the theme's accent.")
 
+        val AGENT_MODEL =
+            Setting.Choice(
+                "widgets.agent-model",
+                "default",
+                listOf("default", "opus", "sonnet", "haiku"),
+                "The Claude model agent(\"claude\") in widgets and apps uses when the widget names none: \"default\" is Claude Code's own.",
+            )
+        val AGENT_EFFORT =
+            Setting.Choice(
+                "widgets.agent-effort",
+                "default",
+                listOf("default", "low", "medium", "high"),
+                "How hard agent(\"claude\") in widgets and apps thinks before it answers when the widget doesn't say: \"default\" is Claude Code's own, \"low\" answers simple turns fastest.",
+            )
+
         val SCREEN_GAPS_OUT = Setting.Number("screens.gaps-out", 6.0, 0.0..48.0, "Space in dp from full-screen panels (settings, style, the stores) to the screen's edges.")
         val SCREEN_BORDER_WIDTH = Setting.Number("screens.border-width", 2.0, 0.0..8.0, "How thick full-screen panels' outlines are, in dp.")
 
@@ -380,7 +395,8 @@ object StyleFile {
         with(Style) {
             listOf(THEME, BACKGROUND, FONT, APP_TILES, LAYOUT_LOCK, ROTATION, RECENT_APPS, PROMPT_BAR, EMPTY_PAGE_LEFT, EMPTY_PAGE_RIGHT, PARALLAX, HOME_PAGE, COLUMNS, SUBGRID, FORCE_SINGLE_PAGE, COVER_SCREEN, UNFOLDED_LAYOUT, UNFOLDED_COLUMNS, GAPS_IN, GAPS_OUT, TILE_OPACITY, TILE_FROST, TILE_BORDER_WIDTH, TILE_BORDER, TILE_BORDER_FOCUSED) +
                 listOf(SCREEN_GAPS_OUT, SCREEN_BORDER_WIDTH, KEYBAR_GAPS_OUT, KEYBAR_BORDER_WIDTH, MONOCHROME_ICONS, ICON_PACK) + FOLDERS + listOf(CORNER_SCALE) +
-                listOf(STATUS_BAR_SHOWN) + STATUS_BAR.all + NAVIGATION_BAR.all + listOf(TERMINAL_BUILT_IN, TERMINAL_FONT, TERMINAL_TEXT, TERMINAL_SUGGESTIONS, KEYBOARD_BUTTON, SWIPE_UP, SWIPE_DOWN, DOUBLE_TAP) + SWIPE_UP_ZONES.values + SWIPE_DOWN_ZONES.values
+                listOf(STATUS_BAR_SHOWN) + STATUS_BAR.all + NAVIGATION_BAR.all + listOf(TERMINAL_BUILT_IN, TERMINAL_FONT, TERMINAL_TEXT, TERMINAL_SUGGESTIONS, KEYBOARD_BUTTON, SWIPE_UP, SWIPE_DOWN, DOUBLE_TAP) + SWIPE_UP_ZONES.values + SWIPE_DOWN_ZONES.values +
+                listOf(AGENT_MODEL, AGENT_EFFORT)
         }
 
     private val byKey = ALL.associateBy { it.key }

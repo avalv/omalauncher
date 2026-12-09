@@ -337,6 +337,18 @@ class WidgetServices(
 
     private val agentChat = AgentChat(proot)
 
+    override fun takePhoto(
+        gallery: Boolean,
+        done: (String?) -> Unit,
+    ) {
+        runtime.photos?.take(gallery, done) ?: done(null)
+    }
+
+    override fun agentDefaults() =
+        runtime.style.style.let { s ->
+            s[dev.omalauncher.theme.Style.AGENT_MODEL].takeIf { it != "default" } to s[dev.omalauncher.theme.Style.AGENT_EFFORT].takeIf { it != "default" }
+        }
+
     override fun converse(
         agent: String,
         model: String?,

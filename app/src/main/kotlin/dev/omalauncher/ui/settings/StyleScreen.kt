@@ -926,7 +926,7 @@ private fun NumberOption(
 }
 
 @Composable
-private fun ChoiceOption(
+internal fun ChoiceOption(
     @StringRes label: Int,
     options: List<Pair<String, Int>>,
     setting: Setting.Choice,

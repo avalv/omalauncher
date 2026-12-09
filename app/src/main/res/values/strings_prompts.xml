@@ -23,4 +23,15 @@
     <string name="prompts_compare">compare</string>
     <string name="prompts_reset">reset</string>
     <string name="prompts_reset_all">reset all</string>
+    <string name="ai_widgets">widgets and apps</string>
+    <string name="ai_widgets_intro">what agent(\"claude\") uses in widgets and apps that don\'t choose for themselves</string>
+    <string name="ai_model">model</string>
+    <string name="ai_effort">effort</string>
+    <string name="ai_default">default</string>
+    <string name="ai_effort_low">low</string>
+    <string name="ai_effort_medium">medium</string>
+    <string name="ai_effort_high">high</string>
+    <string name="ai_model_opus">Opus</string>
+    <string name="ai_model_sonnet">Sonnet</string>
+    <string name="ai_model_haiku">Haiku</string>
 </resources>

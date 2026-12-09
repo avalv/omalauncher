@@ -22,4 +22,15 @@
     <string name="prompts_compare">比較</string>
     <string name="prompts_reset">リセット</string>
     <string name="prompts_reset_all">すべてリセット</string>
+    <string name="ai_widgets">ウィジェットとアプリ</string>
+    <string name="ai_widgets_intro">自分で選ばないウィジェットとアプリで agent(\"claude\") が使う設定</string>
+    <string name="ai_model">モデル</string>
+    <string name="ai_effort">思考量</string>
+    <string name="ai_default">既定</string>
+    <string name="ai_effort_low">低</string>
+    <string name="ai_effort_medium">中</string>
+    <string name="ai_effort_high">高</string>
+    <string name="ai_model_opus">Opus</string>
+    <string name="ai_model_sonnet">Sonnet</string>
+    <string name="ai_model_haiku">Haiku</string>
 </resources>

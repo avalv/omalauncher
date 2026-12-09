@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.settings
 
+import dev.omalauncher.theme.Style
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -60,6 +61,7 @@ fun AgentsScreen(
     val scope = rememberCoroutineScope()
     var agentsOpen by rememberSaveable { mutableStateOf(true) }
     var promptsOpen by rememberSaveable { mutableStateOf(false) }
+    var widgetsOpen by rememberSaveable { mutableStateOf(false) }
     val list = rememberLazyListState()
     val promptAgent: (String, (String) -> String) -> Unit = { title, command ->
         if (store.default != null) {
@@ -87,6 +89,26 @@ fun AgentsScreen(
             }
             item(key = "prompts-head") { SectionHead(stringResource(R.string.prompts_title), promptsOpen) { promptsOpen = !promptsOpen } }
             if (promptsOpen) item(key = "prompts") { Prompts(runtime, promptAgent) }
+            item(key = "widgets-head") { SectionHead(stringResource(R.string.ai_widgets), widgetsOpen) { widgetsOpen = !widgetsOpen } }
+            if (widgetsOpen) {
+                item(key = "widgets-intro") { Intro(stringResource(R.string.ai_widgets_intro)) }
+                item(key = "widgets-model") {
+                    ChoiceOption(
+                        R.string.ai_model,
+                        listOf("default" to R.string.ai_default, "opus" to R.string.ai_model_opus, "sonnet" to R.string.ai_model_sonnet, "haiku" to R.string.ai_model_haiku),
+                        Style.AGENT_MODEL,
+                        runtime.style,
+                    )
+                }
+                item(key = "widgets-effort") {
+                    ChoiceOption(
+                        R.string.ai_effort,
+                        listOf("default" to R.string.ai_default, "low" to R.string.ai_effort_low, "medium" to R.string.ai_effort_medium, "high" to R.string.ai_effort_high),
+                        Style.AGENT_EFFORT,
+                        runtime.style,
+                    )
+                }
+            }
         }
     }
 }

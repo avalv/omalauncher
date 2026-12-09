@@ -22,4 +22,15 @@
     <string name="prompts_compare">karşılaştır</string>
     <string name="prompts_reset">sıfırla</string>
     <string name="prompts_reset_all">tümünü sıfırla</string>
+    <string name="ai_widgets">widget\'lar ve uygulamalar</string>
+    <string name="ai_widgets_intro">kendi seçmeyen widget ve uygulamalarda agent(\"claude\") ne kullanır</string>
+    <string name="ai_model">model</string>
+    <string name="ai_effort">çaba</string>
+    <string name="ai_default">varsayılan</string>
+    <string name="ai_effort_low">düşük</string>
+    <string name="ai_effort_medium">orta</string>
+    <string name="ai_effort_high">yüksek</string>
+    <string name="ai_model_opus">Opus</string>
+    <string name="ai_model_sonnet">Sonnet</string>
+    <string name="ai_model_haiku">Haiku</string>
 </resources>

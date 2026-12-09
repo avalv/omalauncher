@@ -22,4 +22,15 @@
     <string name="prompts_compare">مقایسه</string>
     <string name="prompts_reset">بازنشانی</string>
     <string name="prompts_reset_all">بازنشانی همه</string>
+    <string name="ai_widgets">ویجت‌ها و برنامه‌ها</string>
+    <string name="ai_widgets_intro">آنچه agent(\"claude\") در ویجت‌ها و برنامه‌هایی که خودشان انتخاب نمی‌کنند به کار می‌برد</string>
+    <string name="ai_model">مدل</string>
+    <string name="ai_effort">تلاش</string>
+    <string name="ai_default">پیش‌فرض</string>
+    <string name="ai_effort_low">کم</string>
+    <string name="ai_effort_medium">متوسط</string>
+    <string name="ai_effort_high">زیاد</string>
+    <string name="ai_model_opus">Opus</string>
+    <string name="ai_model_sonnet">Sonnet</string>
+    <string name="ai_model_haiku">Haiku</string>
 </resources>

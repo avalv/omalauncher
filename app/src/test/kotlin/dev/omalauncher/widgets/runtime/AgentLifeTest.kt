@@ -35,8 +35,12 @@ class AgentLifeTest {
 
     private fun delta(text: String) = line("type" to "stream_event", "parent_tool_use_id" to JSONObject.NULL, "event" to JSONObject(mapOf("type" to "content_block_delta", "delta" to JSONObject(mapOf("type" to "text_delta", "text" to text)))))
 
+    private var defaults: Pair<String?, String?> = null to null
+
     private val services =
         object : Services by base {
+            override fun agentDefaults() = defaults
+
             override fun converse(
                 agent: String,
                 model: String?,
@@ -46,7 +50,7 @@ class AgentLifeTest {
                 input: ReceiveChannel<String>,
             ): Flow<String> =
                 flow {
-                    log += "start ${session?.id?.take(8)} kept=${session?.kept} forget=${session?.forget}"
+                    log += "start ${session?.id?.take(8)} kept=${session?.kept} forget=${session?.forget} model=$model effort=$effort"
                     try {
                         for (message in input) {
                             val m = JSONObject(message)
@@ -115,7 +119,7 @@ class AgentLifeTest {
                 assertEquals(2, starts())
                 val sessions = synchronized(log) { log.filter { it.startsWith("start") }.map { it.split(" ")[1] } }
                 assertEquals(sessions[0], sessions[1])
-                assertTrue(log.toString(), log.first { it.startsWith("start") }.endsWith("kept=true forget=false"))
+                assertTrue(log.toString(), log.first { it.startsWith("start") }.contains("kept=true forget=false"))
 
                 w.write(w.slot("n"), Num(3.0))
                 until("the slow reply begins") { w.agent()["text"] == Str("half an ans") }
@@ -129,4 +133,23 @@ class AgentLifeTest {
                 scope.cancel()
             }
         }
+
+    @Test fun aWidgetWithoutItsOwnModelTakesTheLaunchersChoice() =
+        runBlocking {
+            defaults = "haiku" to "low"
+            for ((options, expected) in listOf("" to "model=haiku effort=low", ", {model: \"opus\"}" to "model=opus effort=low", ", {effort: \"high\"}" to "model=haiku effort=high")) {
+                log.clear()
+                val w = WidgetInstance(Compiler.compile("widget \"t\" {\n meta { owl: 30.1 }\n source ag = agent(\"claude\"$options)\n Text { text: ag.text } }"), services, { log += "REPORT $it" })
+                val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+                w.start(scope) { true }
+                try {
+                    until("it starts") { starts() == 1 }
+                    assertTrue(log.toString(), log.first { it.startsWith("start") }.endsWith(expected))
+                } finally {
+                    w.stop()
+                    scope.cancel()
+                }
+            }
+        }
 }
+

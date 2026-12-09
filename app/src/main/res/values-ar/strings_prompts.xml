@@ -22,4 +22,15 @@
     <string name="prompts_compare">مقارنة</string>
     <string name="prompts_reset">إعادة تعيين</string>
     <string name="prompts_reset_all">إعادة تعيين الكل</string>
+    <string name="ai_widgets">الأدوات والتطبيقات</string>
+    <string name="ai_widgets_intro">ما يستخدمه agent(\"claude\") في الأدوات والتطبيقات التي لا تختار بنفسها</string>
+    <string name="ai_model">النموذج</string>
+    <string name="ai_effort">الجهد</string>
+    <string name="ai_default">الافتراضي</string>
+    <string name="ai_effort_low">منخفض</string>
+    <string name="ai_effort_medium">متوسط</string>
+    <string name="ai_effort_high">مرتفع</string>
+    <string name="ai_model_opus">Opus</string>
+    <string name="ai_model_sonnet">Sonnet</string>
+    <string name="ai_model_haiku">Haiku</string>
 </resources>

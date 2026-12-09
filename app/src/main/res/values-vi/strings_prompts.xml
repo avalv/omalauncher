@@ -22,4 +22,15 @@
     <string name="prompts_compare">so sánh</string>
     <string name="prompts_reset">đặt lại</string>
     <string name="prompts_reset_all">đặt lại tất cả</string>
+    <string name="ai_widgets">widget và ứng dụng</string>
+    <string name="ai_widgets_intro">agent(\"claude\") dùng gì trong widget và ứng dụng không tự chọn</string>
+    <string name="ai_model">mô hình</string>
+    <string name="ai_effort">mức nỗ lực</string>
+    <string name="ai_default">mặc định</string>
+    <string name="ai_effort_low">thấp</string>
+    <string name="ai_effort_medium">vừa</string>
+    <string name="ai_effort_high">cao</string>
+    <string name="ai_model_opus">Opus</string>
+    <string name="ai_model_sonnet">Sonnet</string>
+    <string name="ai_model_haiku">Haiku</string>
 </resources>

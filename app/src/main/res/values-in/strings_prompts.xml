@@ -22,4 +22,15 @@
     <string name="prompts_compare">bandingkan</string>
     <string name="prompts_reset">atur ulang</string>
     <string name="prompts_reset_all">atur ulang semua</string>
+    <string name="ai_widgets">widget dan aplikasi</string>
+    <string name="ai_widgets_intro">yang dipakai agent(\"claude\") di widget dan aplikasi yang tidak memilih sendiri</string>
+    <string name="ai_model">model</string>
+    <string name="ai_effort">upaya</string>
+    <string name="ai_default">bawaan</string>
+    <string name="ai_effort_low">rendah</string>
+    <string name="ai_effort_medium">sedang</string>
+    <string name="ai_effort_high">tinggi</string>
+    <string name="ai_model_opus">Opus</string>
+    <string name="ai_model_sonnet">Sonnet</string>
+    <string name="ai_model_haiku">Haiku</string>
 </resources>
