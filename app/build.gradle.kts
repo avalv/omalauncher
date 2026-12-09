@@ -229,7 +229,7 @@ android.defaultConfig { buildConfigField("String", "UPDATE_REPO", "\"avalv/omala
 
 providers.gradleProperty("forkBuild").orNull?.toInt()?.let { build ->
     android.defaultConfig {
-        versionCode = versionCode!! * 100 + build
+        versionCode = versionCode!! * 1000 + build
         versionName = "$versionName-avalv.$build"
     }
 }

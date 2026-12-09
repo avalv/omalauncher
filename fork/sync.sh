@@ -20,7 +20,8 @@ issue() {
 [ -z "$(git status --porcelain)" ] || { echo "uncommitted changes; skipped"; exit 0; }
 
 git fetch -q upstream --tags
-latest=$(git tag -l 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1)
+latest=$(git tag -l 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1 || true)
+[ -n "$latest" ] || { echo "no upstream vX.Y.Z tag; skipped"; exit 0; }
 version=${latest#v}
 released() { git ls-remote --tags origin "refs/tags/$version-avalv.*" | grep -q .; }
 if git merge-base --is-ancestor "$latest" HEAD && released; then
@@ -63,26 +64,22 @@ changed scripts/fetch-proot.sh patches/proot && scripts/fetch-proot.sh
 changed scripts/fetch-ghostty-vt.sh && scripts/fetch-ghostty-vt.sh
 changed scripts/fetch-sherpa.sh && JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 scripts/fetch-sherpa.sh
 
-rm -rf app/build/outputs/apk/foss/release/app-foss-release.apk owl/build/test-results app/build/test-results
-./gradlew -q --continue :owl:test :app:testFossDebugUnitTest :app:assembleFossRelease >/dev/null 2>&1 || true
-failed=$(grep -l '<failure' owl/build/test-results/test/*.xml app/build/test-results/testFossDebugUnitTest/*.xml 2>/dev/null | grep -v WebSocketConnectTest || true)
-if [ -n "$failed" ] || [ ! -f app/build/outputs/apk/foss/release/app-foss-release.apk ]; then
-  trap - ERR
-  git reset -q --hard "$before"
-  issue "Sync: $latest doesn't build or pass the tests with the fork" "After merging upstream $latest into \`avalv\`, the build or these tests failed:
-
-$(echo "$failed" | sed 's/^/- /')
-
-The merge was undone; nothing was released."
-  echo "build or tests failed; merge undone, issue opened"
-  exit 1
-fi
-
 notes=$(awk -v v="$version" '$0 ~ "^## "v" " {on=1; next} on && /^## / {exit} on' CHANGELOG.md)
-git push -q origin main avalv
 trap - ERR
-fork/release.sh 1 "Автоматическое обновление до версии автора $version с нашими доработками.
+if fork/release.sh 1 "Автоматическое обновление до версии автора $version с нашими доработками.
 
 Что нового у автора:
-$notes"
-echo "released $version-avalv.1"
+$notes"; then
+  git push -q origin main
+  echo "released $version-avalv.1"
+  exit 0
+fi
+if [ "$(git ls-remote origin refs/heads/avalv | cut -f1)" = "$(git rev-parse HEAD)" ]; then
+  issue "Sync: $latest is merged but not released" "Upstream $latest was merged into \`avalv\` and pushed, but \`fork/release.sh\` didn't publish the release; see the server's sync log."
+  echo "merged and pushed, release failed; issue opened"
+else
+  git reset -q --hard "$before"
+  issue "Sync: $latest doesn't build or pass the fork's check" "After merging upstream $latest into \`avalv\`, \`fork/check.sh\` or the release build failed; see the server's sync log. The merge was undone; nothing was released."
+  echo "check or build failed; merge undone, issue opened"
+fi
+exit 1

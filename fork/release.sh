@@ -4,7 +4,7 @@ set -euo pipefail
 usage() { echo "usage: fork/release.sh [--ci] <build number> [notes]" >&2; exit 2; }
 CI=0
 if [ "${1:-}" = "--ci" ]; then CI=1; shift; fi
-[ $# -ge 1 ] && [[ $1 =~ ^[1-9][0-9]?$ ]] || usage
+[ $# -ge 1 ] && [[ $1 =~ ^[1-9][0-9]{0,2}$ ]] || usage
 BUILD=$1
 NOTES=${2:-}
 REPO=avalv/omalauncher
