@@ -151,5 +151,23 @@ class AgentLifeTest {
                 }
             }
         }
+
+    @Test fun aMessageSentWhileTheAgentStartsWaitsForIt() =
+        runBlocking {
+            val w = WidgetInstance(Compiler.compile(src), services, { log += "REPORT $it" })
+            w.send(w.slot("ag"), Str("early"), Num(5.0))
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            scope.launch { while (isActive) { Snapshot.sendApplyNotifications(); delay(5) } }
+            w.start(scope) { true }
+            try {
+                until("the early message is answered") { (w.read(w.slot("got")) as Lst).items.size == 1 }
+                assertEquals(Obj(mapOf("id" to Null, "text" to Str("re:early"))), (w.read(w.slot("got")) as Lst).items[0])
+                assertEquals(Num(5.0), w.agent()["id"])
+                assertEquals(emptyList<String>(), log.filter { it.startsWith("REPORT") })
+            } finally {
+                w.stop()
+                scope.cancel()
+            }
+        }
 }
 

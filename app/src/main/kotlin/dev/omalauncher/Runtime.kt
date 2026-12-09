@@ -109,6 +109,8 @@ class Runtime(
     val proot = Proot(context)
 
     var photos: dev.omalauncher.ui.PhotoTaker? = null
+
+    val photoRequest = dev.omalauncher.ui.PhotoRequest()
     val wm = WindowManager()
     val server = WaylandServer(proot.waylandSocket.path, wm).also { wm.server = it }
     private val guestImages = GuestImages(context, File(proot.tmpDir, "clipboard"), proot::guestPath)

@@ -548,7 +548,10 @@ class WidgetInstance(
         gallery: Boolean,
     ) {
         if (inTrigger) return report("photo() works in a handler of a touch like onTap, not in a trigger")
-        services.takePhoto(gallery) { path -> if (path != null) write(slot, Str(path)) }
+        services.takePhoto(gallery) { path ->
+            android.util.Log.i("widgets", "${program.name}: photo ${path ?: "none"} into ${program.globals[slot].name}")
+            if (path != null) write(slot, Str(path))
+        }
     }
 
     override fun pasteInto(slot: Int) {
@@ -1088,6 +1091,8 @@ class WidgetInstance(
 
     private val askers = java.util.concurrent.ConcurrentHashMap<Int, (AgentTurn) -> Boolean>()
 
+    private val beforeReady = java.util.concurrent.ConcurrentHashMap<Int, MutableList<AgentTurn>>()
+
     private val stoppers = java.util.concurrent.ConcurrentHashMap<Int, () -> Unit>()
 
     private val agentSessions = java.util.concurrent.ConcurrentHashMap<Int, Pair<String, String>>()
@@ -1101,6 +1106,7 @@ class WidgetInstance(
         val each = program.triggers.withIndex().filter { it.value.each == slot }
         val restarts = MutableStateFlow(0)
         resets[slot] = {
+            beforeReady.remove(slot)
             forgetNext.add(slot)
             agentSessions.remove(slot)
             restarts.update { it + 1 }
@@ -1179,6 +1185,7 @@ class WidgetInstance(
             )
         val pending = Channel<AgentTurn>(Channel.UNLIMITED)
         askers[slot] = { pending.trySend(it).isSuccess }
+        beforeReady.remove(slot)?.let { waiting -> synchronized(waiting) { waiting.forEach { pending.trySend(it) } } }
         val recent = ArrayDeque<Long>()
         val name = program.globals[slot].name
 
@@ -1334,9 +1341,8 @@ class WidgetInstance(
     ) {
         if ((program.globals[slot] as? Global.Source)?.kind == "agent") {
             if (message == Null) return resets[slot]?.invoke() ?: Unit
-            android.util.Log.i("widgets", "${program.name}: sends ${message.toString().length} chars to ${program.globals[slot].name}${if (askers[slot] == null) ", which isn't ready" else ""}")
+            android.util.Log.i("widgets", "${program.name}: sends ${message.toString().length} chars to ${program.globals[slot].name}${if (askers[slot] == null) ", which is starting" else ""}")
             dev.omalauncher.linux.DebugLog.words("widgets") { "${program.name} → ${program.globals[slot].name}: $message" }
-            val ask = askers[slot] ?: return report("send: ${program.globals[slot].name} isn't ready")
             val fields = (message as? Obj)?.fields?.takeIf { "images" in it }
             val turn =
                 if (fields == null) {
@@ -1345,6 +1351,13 @@ class WidgetInstance(
                     val images = (fields["images"] as? Lst)?.items?.filter { it != Null }?.map { it.toString() } ?: return report("send: images is a list of photo paths, like {text: q, images: [shot]}")
                     AgentTurn(fields["text"]?.takeIf { it != Null }?.toString().orEmpty(), id, images)
                 }
+            val ask = askers[slot]
+            if (ask == null) {
+                val waiting = beforeReady.getOrPut(slot) { java.util.Collections.synchronizedList(ArrayList()) }
+                if (waiting.size >= MAX_AGENT_TURNS_PER_MINUTE) return report("send: ${program.globals[slot].name} is starting and already has $MAX_AGENT_TURNS_PER_MINUTE messages waiting")
+                waiting += turn
+                return
+            }
             if (!ask(turn)) report("send: ${program.globals[slot].name} has stopped")
             return
         }

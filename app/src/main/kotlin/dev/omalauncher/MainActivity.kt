@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
     private val state = LauncherState()
     private var screenOff: BroadcastReceiver? = null
     private val imagePicker = ImagePicker(this) { runtime }
-    private val photoTaker = dev.omalauncher.ui.PhotoTaker(this) { runtime.proot }
+    private val photoTaker = dev.omalauncher.ui.PhotoTaker(this, { runtime.photoRequest }) { runtime.proot }
     private val asks = WidgetAsks(this)
 
     override fun attachBaseContext(newBase: Context) {
