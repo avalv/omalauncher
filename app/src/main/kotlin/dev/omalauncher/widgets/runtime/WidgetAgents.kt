@@ -85,7 +85,13 @@ internal class WidgetAgents(
                     var wait = RETRY_MS
                     while (true) {
                         val began = System.currentTimeMillis()
-                        talk(slot, each, agent.toString(), model, system, effort, session)
+                        try {
+                            talk(slot, each, agent.toString(), model, system, effort, session)
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            report("${g.name}: ${e.message ?: e}")
+                        }
                         if (System.currentTimeMillis() - began > STEADY_MS) wait = RETRY_MS
                         delay(wait)
                         wait = (wait * 2).coerceAtMost(MAX_RETRY_MS)
