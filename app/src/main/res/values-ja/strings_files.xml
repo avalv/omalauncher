@@ -40,9 +40,6 @@
     <string name="files_select_all">すべて選択</string>
     <string name="files_edit">編集</string>
     <string name="files_open_with">アプリで開く…</string>
-    <string name="files_open_title">%1$s を開く…</string>
-    <string name="files_open_linux">Files</string>
-    <string name="files_open_android">Android</string>
     <string name="files_share">共有</string>
     <string name="files_cancel">キャンセル</string>
     <string name="files_move_here">ここに移動</string>
@@ -91,7 +88,5 @@
     <string name="prompt_speech_language">この言語では音声入力を利用できません</string>
     <string name="prompt_speech_not_downloaded">この言語の音声データが、このスマートフォンにダウンロードされていません</string>
     <string name="prompt_speech_mic_permission">マイクの権限が必要です</string>
-    <string name="audio_mic_channel">マイク</string>
-    <string name="audio_mic_on">マイク使用中</string>
     <string name="prompt_speech_network">音声認識にはネットワーク接続が必要です</string>
 </resources>

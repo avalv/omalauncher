@@ -24,28 +24,12 @@
     <string name="style_home_apps">تطبيقات الرئيسية</string>
     <string name="style_boxed">بإطار</string>
     <string name="style_icon_only">أيقونة فقط</string>
-    <string name="style_behavior">السلوك</string>
-    <string name="style_layout_lock">قفل سطح المكتب</string>
-    <string name="style_rotation">التدوير</string>
     <string name="style_recent_apps">شريط التطبيقات</string>
-    <string name="style_prompt_bar">شريط الإدخال</string>
     <string name="style_shown">إظهار</string>
     <string name="style_hidden">إخفاء</string>
     <string name="style_empty_page_left">صفحة فارغة يسارا</string>
     <string name="style_empty_page_right">صفحة فارغة يمينا</string>
     <string name="style_columns">الأعمدة</string>
-    <string name="style_folders">المجلدات</string>
-    <string name="style_folders_closed">المجلد المغلق</string>
-    <string name="style_folders_icons">أيقونات</string>
-    <string name="style_folders_plate">كأيقونة</string>
-    <string name="style_folders_open">يفتح</string>
-    <string name="style_folders_center">في المنتصف</string>
-    <string name="style_folders_in_place">من أيقونته</string>
-    <string name="style_folders_dim">تعتيم</string>
-    <string name="style_folders_labels">أسماء التطبيقات</string>
-    <string name="style_folders_apps">التطبيقات</string>
-    <string name="style_folders_as_home">كما في الرئيسية</string>
-    <string name="style_subgrid">الشبكة الفرعية</string>
     <!-- Whether home is one page, or as many as its apps take. -->
     <string name="style_pages">الصفحات</string>
     <string name="style_pages_one">واحدة</string>
@@ -185,7 +169,6 @@
     <string name="pages_doesnt_compile">فيها أخطاء</string>
     <string name="pages_face">ملء الشاشة</string>
     <string name="pages_home">الرئيسية</string>
-    <string name="pages_make_home">اجعلها الرئيسية</string>
     <string name="pages_edit">تعديل</string>
     <string name="pages_share">مشاركة</string>
 
@@ -197,13 +180,6 @@
     <string name="gestures_lock">قفل الشاشة</string>
     <!-- What a swipe opens when it opens no panel. -->
     <string name="gestures_nothing">لا شيء</string>
-    <string name="gestures_notifications">الإشعارات</string>
-    <string name="gestures_quick_settings">الإعدادات السريعة</string>
-    <string name="gestures_zones">حسب المنطقة: يسار، وسط، يمين</string>
-    <string name="gestures_zone_left">الثلث الأيسر</string>
-    <string name="gestures_zone_center">الثلث الأوسط</string>
-    <string name="gestures_zone_right">الثلث الأيمن</string>
-    <string name="gestures_zone_same">مثل باقي الشاشة</string>
     <!-- %1$s is a panel's name. -->
     <string name="gestures_has_errors">⁨%1$s⁩ (توجد أخطاء)</string>
     <!-- %1$s is the file name of a panel that is gone. -->

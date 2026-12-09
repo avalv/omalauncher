@@ -88,9 +88,6 @@
     <string name="settings_launcher_updates">启动器</string>
     <string name="settings_launcher_update_available">Google Play 上有新版 Omalauncher</string>
     <string name="settings_launcher_update_failed">Google Play 无法更新 Omalauncher</string>
-    <string name="settings_launcher_update_downloading">正在下载更新… %1$d%%</string>
-    <string name="settings_launcher_update_installing">正在安装…</string>
-    <string name="settings_launcher_update_failed_because">无法更新：%1$s</string>
     <string name="settings_launcher_update_github">GitHub 上的 Omalauncher %1$s → %2$s</string>
     <string name="settings_update_all">全部更新</string>
     <string name="settings_check">检查</string>

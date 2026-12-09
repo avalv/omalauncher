@@ -64,9 +64,6 @@
     <string name="files_select_all">تحديد الكل</string>
     <string name="files_edit">تعديل</string>
     <string name="files_open_with">فتح باستخدام…</string>
-    <string name="files_open_title">فتح %1$s باستخدام</string>
-    <string name="files_open_linux">Files</string>
-    <string name="files_open_android">Android</string>
     <string name="files_share">مشاركة</string>
     <string name="files_cancel">إلغاء</string>
     <string name="files_move_here">نقل إلى هنا</string>
@@ -130,7 +127,5 @@
     <string name="prompt_speech_language">التعرف على الكلام غير متاح بهذه اللغة</string>
     <string name="prompt_speech_not_downloaded">بيانات الكلام لهذه اللغة غير منزّلة على هذا الهاتف</string>
     <string name="prompt_speech_mic_permission">مطلوب إذن الميكروفون</string>
-    <string name="audio_mic_channel">الميكروفون</string>
-    <string name="audio_mic_on">الميكروفون قيد التشغيل</string>
     <string name="prompt_speech_network">التعرف على الكلام يتطلب اتصالا بالشبكة</string>
 </resources>

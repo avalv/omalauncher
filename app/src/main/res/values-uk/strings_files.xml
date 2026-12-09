@@ -46,9 +46,6 @@
     <string name="files_select_all">вибрати все</string>
     <string name="files_edit">змінити</string>
     <string name="files_open_with">відкрити в…</string>
-    <string name="files_open_title">чим відкрити %1$s</string>
-    <string name="files_open_linux">Files</string>
-    <string name="files_open_android">Android</string>
     <string name="files_share">поділитися</string>
     <string name="files_cancel">скасувати</string>
     <string name="files_move_here">перемістити сюди</string>
@@ -97,7 +94,5 @@
     <string name="prompt_speech_language">розпізнавання мовлення недоступне для цієї мови</string>
     <string name="prompt_speech_not_downloaded">розпізнавання мовлення для цієї мови не завантажено на телефон</string>
     <string name="prompt_speech_mic_permission">потрібен дозвіл на доступ до мікрофона</string>
-    <string name="audio_mic_channel">мікрофон</string>
-    <string name="audio_mic_on">мікрофон увімкнено</string>
     <string name="prompt_speech_network">для розпізнавання мовлення потрібен інтернет</string>
 </resources>

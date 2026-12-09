@@ -57,9 +57,6 @@
     <string name="files_select_all">انتخاب همه</string>
     <string name="files_edit">ویرایش</string>
     <string name="files_open_with">باز کردن با…</string>
-    <string name="files_open_title">باز کردن %1$s با</string>
-    <string name="files_open_linux">Files</string>
-    <string name="files_open_android">Android</string>
     <string name="files_share">هم‌رسانی</string>
     <string name="files_cancel">لغو</string>
     <string name="files_move_here">انتقال به اینجا</string>
@@ -123,7 +120,5 @@
     <string name="prompt_speech_language">گفتار در این زبان در دسترس نیست</string>
     <string name="prompt_speech_not_downloaded">گفتار این زبان روی این تلفن بارگیری نشده</string>
     <string name="prompt_speech_mic_permission">مجوز میکروفون لازم است</string>
-    <string name="audio_mic_channel">میکروفون</string>
-    <string name="audio_mic_on">میکروفون روشن است</string>
     <string name="prompt_speech_network">تشخیص گفتار به اتصال شبکه نیاز دارد</string>
 </resources>

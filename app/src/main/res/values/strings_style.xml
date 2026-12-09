@@ -24,28 +24,12 @@
     <string name="style_home_apps">home apps</string>
     <string name="style_boxed">boxed</string>
     <string name="style_icon_only">icon only</string>
-    <string name="style_behavior">behavior</string>
-    <string name="style_layout_lock">lock desktop</string>
-    <string name="style_rotation">rotation</string>
     <string name="style_recent_apps">recent apps</string>
-    <string name="style_prompt_bar">prompt bar</string>
     <string name="style_shown">shown</string>
     <string name="style_hidden">hidden</string>
     <string name="style_empty_page_left">empty page left</string>
     <string name="style_empty_page_right">empty page right</string>
     <string name="style_columns">columns</string>
-    <string name="style_folders">folders</string>
-    <string name="style_folders_closed">closed folder</string>
-    <string name="style_folders_icons">icons</string>
-    <string name="style_folders_plate">an icon</string>
-    <string name="style_folders_open">opens</string>
-    <string name="style_folders_center">in the middle</string>
-    <string name="style_folders_in_place">from its icon</string>
-    <string name="style_folders_dim">dim</string>
-    <string name="style_folders_labels">app names</string>
-    <string name="style_folders_apps">apps</string>
-    <string name="style_folders_as_home">as on home</string>
-    <string name="style_subgrid">subgrid</string>
     <!-- Whether home is one page, or as many as its apps take. -->
     <string name="style_pages">pages</string>
     <string name="style_pages_one">one</string>
@@ -180,7 +164,6 @@
     <string name="pages_doesnt_compile">doesn\'t compile</string>
     <string name="pages_face">full screen</string>
     <string name="pages_home">home</string>
-    <string name="pages_make_home">make home</string>
     <string name="pages_edit">edit</string>
     <string name="pages_share">share</string>
 
@@ -192,19 +175,6 @@
     <string name="gestures_lock">lock screen</string>
     <!-- What a swipe opens when it opens no panel. -->
     <string name="gestures_nothing">nothing</string>
-    <!-- What a swipe opens: Android's notification shade. -->
-    <string name="gestures_notifications">notifications</string>
-    <!-- What a swipe opens: Android's quick settings panel. -->
-    <string name="gestures_quick_settings">quick settings</string>
-    <!-- Opens settings for swipes on the left, center and right thirds of home separately. -->
-    <string name="gestures_zones">by zone: left, center, right</string>
-    <!-- The left third of the screen's width, in every language. -->
-    <string name="gestures_zone_left">left third</string>
-    <string name="gestures_zone_center">center third</string>
-    <!-- The right third of the screen's width, in every language. -->
-    <string name="gestures_zone_right">right third</string>
-    <!-- A third that does what the swipe does on the rest of home. -->
-    <string name="gestures_zone_same">same as everywhere</string>
     <!-- %1$s is a panel's name. -->
     <string name="gestures_has_errors">%1$s (has errors)</string>
     <!-- %1$s is the file name of a panel that is gone. -->

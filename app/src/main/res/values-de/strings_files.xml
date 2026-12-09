@@ -42,9 +42,6 @@
     <string name="files_select_all">alle auswählen</string>
     <string name="files_edit">bearbeiten</string>
     <string name="files_open_with">öffnen mit…</string>
-    <string name="files_open_title">%1$s öffnen mit</string>
-    <string name="files_open_linux">Files</string>
-    <string name="files_open_android">Android</string>
     <string name="files_share">teilen</string>
     <string name="files_cancel">abbrechen</string>
     <string name="files_move_here">hierher verschieben</string>
@@ -93,7 +90,5 @@
     <string name="prompt_speech_language">spracheingabe gibt\'s in dieser sprache nicht</string>
     <string name="prompt_speech_not_downloaded">spracheingabe für diese sprache ist auf diesem telefon nicht geladen</string>
     <string name="prompt_speech_mic_permission">mikrofon-berechtigung fehlt</string>
-    <string name="audio_mic_channel">mikrofon</string>
-    <string name="audio_mic_on">mikrofon an</string>
     <string name="prompt_speech_network">spracherkennung braucht eine netzwerkverbindung</string>
 </resources>

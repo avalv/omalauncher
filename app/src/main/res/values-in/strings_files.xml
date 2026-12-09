@@ -40,9 +40,6 @@
     <string name="files_select_all">pilih semua</string>
     <string name="files_edit">edit</string>
     <string name="files_open_with">buka dengan…</string>
-    <string name="files_open_title">buka %1$s dengan</string>
-    <string name="files_open_linux">Files</string>
-    <string name="files_open_android">Android</string>
     <string name="files_share">bagikan</string>
     <string name="files_cancel">batal</string>
     <string name="files_move_here">pindahkan ke sini</string>
@@ -91,7 +88,5 @@
     <string name="prompt_speech_language">pengenalan suara tidak tersedia untuk bahasa ini</string>
     <string name="prompt_speech_not_downloaded">pengenalan suara untuk bahasa ini belum diunduh di ponsel ini</string>
     <string name="prompt_speech_mic_permission">perlu izin mikrofon</string>
-    <string name="audio_mic_channel">mikrofon</string>
-    <string name="audio_mic_on">mikrofon aktif</string>
     <string name="prompt_speech_network">pengenalan suara memerlukan koneksi jaringan</string>
 </resources>

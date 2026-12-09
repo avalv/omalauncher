@@ -44,9 +44,6 @@
     <string name="files_select_all">seleccionar todo</string>
     <string name="files_edit">editar</string>
     <string name="files_open_with">abrir con…</string>
-    <string name="files_open_title">abrir %1$s con</string>
-    <string name="files_open_linux">Files</string>
-    <string name="files_open_android">Android</string>
     <string name="files_share">compartir</string>
     <string name="files_cancel">cancelar</string>
     <string name="files_move_here">mover aquí</string>
@@ -95,7 +92,5 @@
     <string name="prompt_speech_language">el reconocimiento de voz no está disponible en este idioma</string>
     <string name="prompt_speech_not_downloaded">el reconocimiento de voz de este idioma no está descargado en este teléfono</string>
     <string name="prompt_speech_mic_permission">se necesita permiso de micrófono</string>
-    <string name="audio_mic_channel">micrófono</string>
-    <string name="audio_mic_on">micrófono activado</string>
     <string name="prompt_speech_network">el reconocimiento de voz necesita conexión a internet</string>
 </resources>

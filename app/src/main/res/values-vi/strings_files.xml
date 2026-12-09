@@ -43,9 +43,6 @@
     <string name="files_select_all">chọn tất cả</string>
     <string name="files_edit">chỉnh sửa</string>
     <string name="files_open_with">mở bằng…</string>
-    <string name="files_open_title">mở %1$s bằng</string>
-    <string name="files_open_linux">Files</string>
-    <string name="files_open_android">Android</string>
     <string name="files_share">chia sẻ</string>
     <string name="files_cancel">hủy</string>
     <string name="files_move_here">di chuyển tới đây</string>
@@ -97,7 +94,5 @@
     <string name="prompt_speech_language">không hỗ trợ giọng nói cho ngôn ngữ này</string>
     <string name="prompt_speech_not_downloaded">chưa tải xuống gói giọng nói cho ngôn ngữ này trên điện thoại</string>
     <string name="prompt_speech_mic_permission">cần quyền dùng micrô</string>
-    <string name="audio_mic_channel">micrô</string>
-    <string name="audio_mic_on">micrô đang bật</string>
     <string name="prompt_speech_network">nhận dạng giọng nói cần kết nối mạng</string>
 </resources>

@@ -58,9 +58,6 @@
     <string name="files_select_all">select all</string>
     <string name="files_edit">edit</string>
     <string name="files_open_with">open with…</string>
-    <string name="files_open_title">open %1$s with</string>
-    <string name="files_open_linux">Files</string>
-    <string name="files_open_android">Android</string>
     <string name="files_share">share</string>
     <string name="files_cancel">cancel</string>
     <string name="files_move_here">move here</string>
@@ -124,7 +121,5 @@
     <string name="prompt_speech_language">speech isn\'t available in this language</string>
     <string name="prompt_speech_not_downloaded">speech for this language isn\'t downloaded on this phone</string>
     <string name="prompt_speech_mic_permission">microphone permission needed</string>
-    <string name="audio_mic_channel">microphone</string>
-    <string name="audio_mic_on">microphone on</string>
     <string name="prompt_speech_network">speech recognition needs a network connection</string>
 </resources>

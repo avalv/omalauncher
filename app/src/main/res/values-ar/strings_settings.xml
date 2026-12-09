@@ -104,9 +104,6 @@
     <string name="settings_launcher_updates">المشغّل</string>
     <string name="settings_launcher_update_available">يتوفر إصدار جديد من Omalauncher على Google Play</string>
     <string name="settings_launcher_update_failed">تعذر على Google Play تحديث Omalauncher</string>
-    <string name="settings_launcher_update_downloading">جارٍ تنزيل التحديث… ⁨%1$d⁩%%</string>
-    <string name="settings_launcher_update_installing">جارٍ التثبيت…</string>
-    <string name="settings_launcher_update_failed_because">تعذّر التحديث: ⁨%1$s⁩</string>
     <!-- The running version and the newer one on GitHub releases (GitHub builds). -->
     <string name="settings_launcher_update_github">⁨Omalauncher %1$s → %2$s⁩ على GitHub</string>
     <string name="settings_update_all">تحديث الكل</string>

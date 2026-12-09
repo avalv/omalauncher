@@ -233,6 +233,4 @@
     <string name="link_paused">duraklatıldı. sen sürdürene kadar hiçbir cihaz buna ulaşamaz ve bu cihaz hiçbirini izlemez.</string>
     <string name="link_activity">etkinlik</string>
     <string name="link_activity_none">henüz yok</string>
-    <string name="linux_documents_title">Linux</string>
-    <string name="linux_documents_home">ana klasör</string>
 </resources>
