@@ -506,7 +506,7 @@ widget "translator" {
         opacity: canHear ? 1 : 0.35
         onTap: { if canHear { speech("toggle", listenWith) } }
       }
-      if !small { Text { text: (said.listening ? (listen ? "listening to everyone · yours read aloud" : "listening · ${a.short} / ${b.short}") : (listen ? "tap to listen to people around" : "tap to listen")) + degraded + (talk.headphones ? " · 🎧 ${a.short} in your ears, ${b.short} from the phone" : ""); fontSize: 10; color: soft; align: center } }
+      if !small { Text { text: (said.listening ? (listen ? "listening to everyone · yours read aloud" : "listening · ${a.short} / ${b.short}") : (listen ? "tap to listen to people around" : "tap to listen")) + degraded + (talk.headphones ? " · 🎧 ${a.short} in your ears, ${b.short} from the phone" : ""); fontSize: 10; color: soft; align: center; width: 150; maxLines: 2 } }
     }
   }
 
