@@ -46,7 +46,7 @@ class Dictation(
             object : ComponentCallbacks2 {
                 override fun onTrimMemory(level: Int) {
                     @Suppress("DEPRECATION")
-                    if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) Ears.trim()
+                    if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) Ears.hide() else if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) Ears.trim()
                 }
 
                 override fun onConfigurationChanged(newConfig: Configuration) {}
@@ -183,18 +183,34 @@ class Dictation(
     fun updates(owner: Any): Flow<Value> =
         snapshotFlow {
             Ears.changes()
-            value(owner, Ears.available(context))
+            value(owner)
         }.onCompletion {
             if (book?.first === owner) book = null
             if (session?.owner === owner) close()
             cool(owner)
             keys.remove(owner)
+            wanted.remove(owner)
+            disk.remove(owner)
         }
 
-    fun value(
-        owner: Any,
-        available: Boolean = Ears.available(context),
-    ): Value {
+    private class Disk(
+        val stamp: List<Any?>,
+        val available: Boolean,
+        val fields: Map<String, Value>,
+    )
+
+    private val disk = HashMap<Any, Disk>()
+
+    private fun disk(owner: Any): Disk {
+        val stamp = listOf(Ears.changes(), wanted[owner])
+        disk[owner]?.takeIf { it.stamp == stamp && it.fields["downloading"] != bool(true) }?.let { return it }
+        val fields = mapOf("models" to Obj(Ears.downloaded(context).mapValues { bool(it.value) })) + readiness(owner)
+        return Disk(stamp, Ears.available(context), fields).also { disk[owner] = it }
+    }
+
+    fun value(owner: Any): Value {
+        val known = disk(owner)
+        val available = known.available
         val v =
             session?.takeIf { it.owner === owner }?.value(available)
                 ?: Obj(
@@ -210,7 +226,7 @@ class Dictation(
                     "engine" to Null,
                 ),
             )
-        return Obj(v.fields + ("models" to Obj(Ears.downloaded(context).mapValues { bool(it.value) })) + readiness(owner))
+        return Obj(v.fields + known.fields)
     }
 
     fun act(

@@ -75,6 +75,8 @@ object Ears {
 
     fun trim() = Loaded.trim()
 
+    fun hide() = Loaded.hide()
+
     internal class Need(
         val name: String,
         val files: dev.omalauncher.voice.ModelFiles,
