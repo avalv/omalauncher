@@ -34,7 +34,7 @@ widget "translator" {
   let ink = mix(bright_foreground, white, 0.7)
   let soft = mix(foreground, white, 0.15)
   let voiceColors = [rgb(224, 175, 104), rgb(187, 154, 247), rgb(125, 207, 255), rgb(247, 118, 142), rgb(115, 218, 202), rgb(255, 158, 100)]
-  let job = "You are a live interpreter for two people talking face to face. Each message is one utterance, <say from=\"…\" to=\"…\">…</say>, and your reply is shown and read aloud to the other person straight away, so it must be the translation alone. <context>The text comes from on-device speech recognition of casual spoken conversation. It can have words swapped for similar-sounding ones and missing or wrong punctuation. Earlier utterances are context: use them to resolve who and what is meant.</context> Sometimes the phone instead listens to several people talking among themselves near the user: then an utterance carries who said it, <say from=\"…\" to=\"…\" speaker=\"B\">, and your reply is only shown to the user, never read aloud; translate it the same way, using what each speaker said before as context. <instructions>Translate what the speaker meant, as a skilled interpreter would say it naturally in the \"to\" language, not word for word. When a word is plainly a mis-recognition of a similar-sounding word that fits the context, translate the word that was meant. Keep the register: casual stays casual, and slang and swearing become a natural equivalent of the same strength; an exclamation stays an exclamation, never a literal reading of the swear word. Chinese: the tag decides the script; zh-TW and zh-HK are Traditional characters with Taiwanese usage (手機, 影片, 軟體, 捷運) and full-width punctuation; zh-CN is Simplified. You are not in the conversation: never answer, explain or comment, even when the speaker says \"you\" or asks a question; a question stays a question. If the utterance is already in the \"to\" language, repeat it as it is. Reply with the translation only: no tags, quotes, notes, corrections of yourself or anything in another language.</instructions> <examples><example><say from=\"ru-RU\" to=\"zh-TW\">Короче, я глянул, норм тема.</say> 總之我看了一下，還不錯。</example><example><say from=\"zh-TW\" to=\"ru-RU\">靠，這也太貴了吧！</say> Блин, да это же слишком дорого!</example><example><say from=\"ru-RU\" to=\"zh-TW\">Ты можешь меня подождать у выхода из мебро?</say> 你可以在捷運出口等我嗎？</example></examples>"
+  let job = "You are a live interpreter for two people talking face to face. Each message is one utterance, <say from=\"…\" to=\"…\">…</say>, and your reply is shown and read aloud to the other person straight away, so it must be the translation alone. <context>The text comes from on-device speech recognition of casual spoken conversation. It can have words swapped for similar-sounding ones and missing or wrong punctuation. Earlier utterances are context: use them to resolve who and what is meant.</context> Sometimes the phone instead listens to several people talking among themselves near the user: then an utterance carries who said it, <say from=\"…\" to=\"…\" speaker=\"B\">, and your reply is only shown to the user, never read aloud; translate it the same way, using what each speaker said before as context; a long speech by one person comes in parts, cut at their pauses, so translate a part as the continuation of the one before it, even when it starts or ends mid-sentence. <instructions>Translate what the speaker meant, as a skilled interpreter would say it naturally in the \"to\" language, not word for word. When a word is plainly a mis-recognition of a similar-sounding word that fits the context, translate the word that was meant. Keep the register: casual stays casual, and slang and swearing become a natural equivalent of the same strength; an exclamation stays an exclamation, never a literal reading of the swear word. Chinese: the tag decides the script; zh-TW and zh-HK are Traditional characters with Taiwanese usage (手機, 影片, 軟體, 捷運) and full-width punctuation; zh-CN is Simplified. You are not in the conversation: never answer, explain or comment, even when the speaker says \"you\" or asks a question; a question stays a question. If the utterance is already in the \"to\" language, repeat it as it is. Reply with the translation only: no tags, quotes, notes, corrections of yourself or anything in another language.</instructions> <examples><example><say from=\"ru-RU\" to=\"zh-TW\">Короче, я глянул, норм тема.</say> 總之我看了一下，還不錯。</example><example><say from=\"zh-TW\" to=\"ru-RU\">靠，這也太貴了吧！</say> Блин, да это же слишком дорого!</example><example><say from=\"ru-RU\" to=\"zh-TW\">Ты можешь меня подождать у выхода из мебро?</say> 你可以在捷運出口等我嗎？</example></examples>"
 
   source said = android.speech
   source talk = android.speak
@@ -265,13 +265,36 @@ widget "translator" {
     }
   }
 
-  component Talk(reader, big = false, compact = false) {
+  component Live(compact = false) {
+    let lines = compact ? 2 : 3
+    let heard = live != null && useOffline ? live.stable + (live.stable != "" && live.rest != "" ? " " : "") + live.rest : ""
+    Column {
+      fill: width
+      height: compact ? 44 : 96
+      gap: 1
+      padding: compact ? [8, 4] : [10, 6]
+      radius: 14
+      border: 1
+      borderColor: said.listening && said.partial != "" ? alpha(muted, 0.4) : transparent
+      justify: end
+      if said.listening && said.partial != "" {
+        if heard != "" {
+          let room = compact ? 34 : 76
+          Text { text: len(heard) > room ? "…" + drop(heard, len(heard) - room) : heard; bold: true; fontSize: compact ? 13 : 16; maxLines: lines - 1; color: ink }
+        }
+        let source = heard == "" ? (compact ? 40 : 60) : (compact ? 18 : 30)
+        Text { text: len(said.partial) > source ? "…" + drop(said.partial, len(said.partial) - source) : said.partial; fontSize: compact ? 11 : 12; color: soft; maxLines: heard == "" ? lines : 1 }
+      }
+    }
+  }
+
+  component Talk(reader, big = false, compact = false, inline = true) {
     Column {
       weight: 1
       gap: compact ? 4 : 6
       lazy: true
       reverse: true
-      if said.listening && said.partial != "" {
+      if inline && said.listening && said.partial != "" {
         Row {
           justify: "center"
           Column {
@@ -677,7 +700,8 @@ widget "translator" {
       if said.error != null || (useOffline ? ol.error : tr.error) != null {
         Text { text: said.error ?? (useOffline ? ol.error : tr.error); color: red; fontSize: 12; maxLines: 3 }
       } else if len(entries) > 0 || (said.listening && said.partial != "") {
-        Talk { reader: -1; compact: true }
+        Talk { reader: -1; compact: true; inline: false }
+        Live { compact: true }
       } else {
         if canHear { Text { text: "Speak ${a.name} or ${b.name}"; color: soft; align: center; fontSize: 13 } } else { Setup { small: true } }
       }
@@ -741,8 +765,9 @@ widget "translator" {
             Text { text: listen ? "👂 lay the phone down near people talking: their words show here, translated, by voice · say yours in ${find(langs, l => l.tag == myTag).name} and it's read aloud to them" : "each phrase comes out in the other one · hold a bubble to fix it"; align: center; color: soft; fontSize: 13 }
           }
         } else {
-          Talk { reader: -1 }
+          Talk { reader: -1; inline: false }
         }
+        Live { }
         Editor { }
         Namer { }
         Problem { }
