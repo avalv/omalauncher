@@ -1198,6 +1198,7 @@ class WidgetInstance(
             val lines = services.converse(agent, model, system, effort, session?.copy(forget = forgetNext.remove(slot)), input)
             var interrupted = false
             var slept = false
+            var heardAt = android.os.SystemClock.elapsedRealtime()
             coroutineScope {
                 ready = LinkEvent.Ready in link.open(null) || ready
                 show()
@@ -1211,6 +1212,7 @@ class WidgetInstance(
                     launch {
                         try {
                             lines.collect { line ->
+                                heardAt = android.os.SystemClock.elapsedRealtime()
                                 if (!line.startsWith("{")) noise = line.takeIf { it.isNotBlank() } ?: noise
                                 for (ev in link.read(line)) {
                                     when (ev) {
@@ -1298,7 +1300,23 @@ class WidgetInstance(
                                 if (encoded.size < turn.images.size) report("$name: ${turn.images.size - encoded.size} of the images couldn't be read, so the agent got the rest")
                                 input.trySend(AgentChat.claudeMessage(turn.text, encoded))
                             }
-                            answered.receive()
+                            heardAt = android.os.SystemClock.elapsedRealtime()
+                            var silent = false
+                            while (withTimeoutOrNull(AGENT_SILENT_MS / 6) { answered.receive() } == null) {
+                                if (android.os.SystemClock.elapsedRealtime() - heardAt > AGENT_SILENT_MS) {
+                                    silent = true
+                                    break
+                                }
+                            }
+                            if (silent) {
+                                android.util.Log.w("widgets", "${program.name}: $name said nothing for ${AGENT_SILENT_MS / 1000}s, so it's restarted")
+                                busy = false
+                                error = "$agent stopped answering"
+                                show()
+                                slept = true
+                                reading.cancel()
+                                break
+                            }
                         }
                     }
                 reading.join()
@@ -1325,6 +1343,10 @@ class WidgetInstance(
             }
         } finally {
             askers.remove(slot)
+            if (slot !in forgetNext) {
+                val left = generateSequence { pending.tryReceive().getOrNull() }.toList()
+                if (left.isNotEmpty()) beforeReady.getOrPut(slot) { java.util.Collections.synchronizedList(ArrayList()) }.addAll(0, left)
+            }
         }
         ready = false
         busy = false
@@ -1580,6 +1602,7 @@ class WidgetInstance(
     fun stop() {
         services.sound(this, null, null)
         services.stopSpeaking(this)
+        if (hears) services.cool(this)
         jobs.forEach { it.cancel() }
         jobs.clear()
         terminals.values.forEach { it.close() }
@@ -1720,6 +1743,8 @@ class WidgetInstance(
         private const val RETRY_MS = 30_000L
 
         private const val MAX_AGENT_TURNS_PER_MINUTE = 20
+
+        private const val AGENT_SILENT_MS = 180_000L
 
         const val AGENT_IDLE_MS = 3 * 60_000L
 
