@@ -44,14 +44,15 @@ object Markdown {
             var inCode = false
             var first = true
             fun block(paragraph: ParagraphStyle? = null, body: () -> Unit) {
-                if (!first) append("\n")
                 first = false
                 if (paragraph != null) {
                     val at = pushStyle(paragraph)
                     body()
+                    append("\n")
                     pop(at)
                 } else {
                     body()
+                    append("\n")
                 }
             }
             for (line in tight(text.split("\n"))) {
@@ -89,7 +90,7 @@ object Markdown {
                     block { withStyle(SpanStyle(color = look.muted, fontStyle = FontStyle.Italic)) { append("▍ "); inline(m.groupValues[1], look) } }
                 } ?: block { inline(line, look) }
             }
-        }
+        }.let { if (it.text.endsWith("\n")) it.subSequence(0, it.length - 1) else it }
 
     private fun isItem(line: String) = BULLET.matches(line) || NUMBERED.matches(line)
 
