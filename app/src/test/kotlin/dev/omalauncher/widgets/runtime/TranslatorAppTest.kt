@@ -221,9 +221,9 @@ class TranslatorAppTest {
         claude = { "好" }
         run(listOf("en", "ru", "zh-Hant")) { w ->
             listening(w)
-            delay(300)
+            await { ((w.read(w.program.globals.indexOfFirst { it.name == "tr" }) as? Obj)?.fields?.get("ready")) == bool(true) }
             said.value = speech(listOf("Так, говорю на русском"))
-            delay(500)
+            await { (w.read(w.program.globals.indexOfFirst { it.name == "queue" }) as Lst).items.isNotEmpty() }
             assertEquals(bool(true), queued(w)["voiced"])
             gate.trySend(Unit)
             delay(500)
@@ -288,12 +288,25 @@ class TranslatorAppTest {
             await { ((w.read(w.program.globals.indexOfFirst { it.name == "tr" }) as? Obj)?.fields?.get("ready")) == bool(true) }
             said.value = speech(listOf("Шу ша шо"))
             await { sends().size == 1 }
-            assertEquals(synchronized(log) { log.toList() }.toString() + " " + w.read(w.program.globals.indexOfFirst { it.name == "tr" }), 1, sends().size)
             assertTrue(sends()[0], sends()[0].contains("turn=\"1\" final=\"yes\""))
             assertEquals(1, entries(w).size)
             gate.trySend(Unit)
             await { entries(w).isEmpty() }
             assertEquals(0, entries(w).size)
+        }
+    }
+
+    @Test fun phrasesThatArriveTogetherAreAllTranslated() {
+        claude = { said -> "перевод " + said.substringAfter(">").substringBefore("<") }
+        run(listOf("en", "ru", "zh-Hant")) { w ->
+            listening(w)
+            await { ((w.read(w.program.globals.indexOfFirst { it.name == "tr" }) as? Obj)?.fields?.get("ready")) == bool(true) }
+            said.value = speech(listOf("Первый говорит долго", "второй отвечает сразу", "третий перебивает"))
+            await { entries(w).size == 3 }
+            repeat(3) { gate.trySend(Unit) }
+            await { entries(w).all { it.fields["tr"] != Null } }
+            assertEquals(listOf("Первый говорит долго", "второй отвечает сразу", "третий перебивает"), entries(w).map { (it.fields["text"] as Str).v })
+            assertEquals(3, sends().size)
         }
     }
 }

@@ -69,6 +69,8 @@ widget "translator" {
   state heardMs = null
   state spoken = 0
   state turn = null
+  state inbox = []
+  state heardCount = 0
 
   let a = langs[one]
   let b = langs[two]
@@ -92,7 +94,7 @@ widget "translator" {
   let degraded = aiOk ? "" : (useOffline ? " · phone only" : " · no AI")
   let edited = editing == null ? null : find(entries, e => e.id == editing)
   let myTag = split(a.tag, "-")[0] == lang() ? a.tag : b.tag
-  let hearPause = listen ? 300 : pause
+  let hearPause = listen ? 500 : pause
   let hearVoices = (speakers || listen) && said.models.voices
   let hearTurns = listen && said.models.voices
   let listenWith = {languages: [a.tag, b.tag], engine: engine, pause: hearPause, speakers: hearVoices, turns: hearTurns}
@@ -135,8 +137,14 @@ widget "translator" {
   }
   on said.phrases {
     live = null
+    let from = len(value) < heardCount ? 0 : heardCount
+    inbox = flatten([inbox, drop(value, from)])
+    heardCount = len(value)
+  }
+  on inbox {
     if len(value) > 0 {
-      let p = last(value)
+      let p = value[0]
+      inbox = drop(value, 1)
       let mine = split(p.language ?? "", "-")[0] != split(b.tag, "-")[0]
       let from = mine ? a.tag : b.tag
       let to = mine ? b.tag : a.tag
@@ -555,7 +563,7 @@ widget "translator" {
       onTap: {
         let on = !listen
         listen = on
-        if said.listening { speech("start", {languages: [a.tag, b.tag], engine: engine, pause: on ? 300 : pause, speakers: (speakers || on) && said.models.voices, turns: on && said.models.voices}) }
+        if said.listening { speech("start", {languages: [a.tag, b.tag], engine: engine, pause: on ? 500 : pause, speakers: (speakers || on) && said.models.voices, turns: on && said.models.voices}) }
       }
     }
   }
