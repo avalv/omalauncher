@@ -29,7 +29,8 @@ class AdbBridge : ContentProvider() {
         if (method == "translation") return translation(arg)
         if (method == "log") return log(arg)
         if (method == "hear") return hear(arg)
-        if (method != "exec") throw IllegalArgumentException("unknown method $method; use exec with the command as the argument, tune, translation, log or hear")
+        if (method == "record") return record(arg)
+        if (method != "exec") throw IllegalArgumentException("unknown method $method; use exec with the command as the argument, tune, translation, log, hear or record")
         val command = requireNotNull(arg) { "exec needs the command as its argument" }
         val timeout = (extras?.getString("timeout")?.toIntOrNull() ?: DEFAULT_TIMEOUT_S).coerceIn(1, MAX_TIMEOUT_S)
         Log.i(TAG, "exec from adb, up to ${timeout}s")
@@ -85,6 +86,54 @@ class AdbBridge : ContentProvider() {
             putInt("code", 0)
             putString("out", "the microphone hears ${count / 16000.0}s of $arg instead")
         }
+    }
+
+    private fun record(arg: String?): Bundle {
+        val out =
+            when {
+                arg == "start" -> {
+                    synchronized(Recording) {
+                        Recording.pcm.reset()
+                        Recording.open?.close()
+                        Recording.open = runBlocking(kotlinx.coroutines.Dispatchers.Main) {
+                            runtime.mic.listen({ frame ->
+                                synchronized(Recording) {
+                                    for (x in frame) {
+                                        val v = (x.coerceIn(-1f, 1f) * 32767).toInt()
+                                        Recording.pcm.write(v and 0xff)
+                                        Recording.pcm.write((v shr 8) and 0xff)
+                                    }
+                                }
+                            }, failed = { Log.w(TAG, "recording failed: $it") })
+                        }
+                    }
+                    "recording what the launcher hears"
+                }
+                arg != null && arg.startsWith("stop ") -> {
+                    val path = arg.removePrefix("stop ").trim()
+                    val pcm =
+                        synchronized(Recording) {
+                            Recording.open?.close()
+                            Recording.open = null
+                            Recording.pcm.toByteArray().also { Recording.pcm.reset() }
+                        }
+                    val head = java.nio.ByteBuffer.allocate(44).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                    head.put("RIFF".toByteArray()).putInt(36 + pcm.size).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(1)
+                        .putInt(16000).putInt(32000).putShort(2).putShort(16).put("data".toByteArray()).putInt(pcm.size)
+                    runtime.proot.hostFile(path).apply { parentFile?.mkdirs() }.writeBytes(head.array() + pcm)
+                    "saved ${pcm.size / 32000.0}s to $path"
+                }
+                else -> throw IllegalArgumentException("record start, then record stop <path in Linux>")
+            }
+        return Bundle().apply {
+            putInt("code", 0)
+            putString("out", out)
+        }
+    }
+
+    private object Recording {
+        val pcm = java.io.ByteArrayOutputStream()
+        var open: AutoCloseable? = null
     }
 
     private fun log(arg: String?): Bundle {
