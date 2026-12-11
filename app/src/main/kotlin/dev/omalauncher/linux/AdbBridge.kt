@@ -92,11 +92,12 @@ class AdbBridge : ContentProvider() {
         val out =
             when {
                 arg == "start" -> {
+                    val mic = runtime.mic
                     synchronized(Recording) {
                         Recording.pcm.reset()
                         Recording.open?.close()
                         Recording.open = runBlocking(kotlinx.coroutines.Dispatchers.Main) {
-                            runtime.mic.listen({ frame ->
+                            mic.listen({ frame ->
                                 synchronized(Recording) {
                                     for (x in frame) {
                                         val v = (x.coerceIn(-1f, 1f) * 32767).toInt()
