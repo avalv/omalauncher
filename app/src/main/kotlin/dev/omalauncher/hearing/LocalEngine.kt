@@ -133,7 +133,7 @@ private class LocalListening(
 
     fun start() {
         mic =
-            bus.listen({ frame -> frames.offer(Frame(SystemClock.elapsedRealtime(), frame)) }, talk = Tuning.MIC_MODE.int == Tuning.MIC_CALL, speech = true) { error ->
+            bus.listen({ frame -> frames.offer(Frame(SystemClock.elapsedRealtime(), frame)) }, talk = !ask.turns && Tuning.MIC_MODE.int == Tuning.MIC_CALL, speech = true) { error ->
                 micError = error
                 stopping = true
             }
@@ -200,7 +200,7 @@ private class LocalListening(
 
     @WorkerThread
     private fun listen(router: Router) {
-        val vad = Vad(null, VadModelConfig(sileroVadModelConfig = SileroVadModelConfig(model = models.first().vad(context), threshold = Tuning.VAD_THRESHOLD.value, minSilenceDuration = ask.pauseMs / 1000f, minSpeechDuration = Tuning.VAD_MIN_SPEECH_S.value, windowSize = AudioBus.FRAME, maxSpeechDuration = Tuning.VAD_MAX_SPEECH_S.value), sampleRate = AudioBus.RATE, numThreads = 1))
+        val vad = Vad(null, VadModelConfig(sileroVadModelConfig = SileroVadModelConfig(model = models.first().vad(context), threshold = if (ask.turns) Tuning.TURNS_VAD.value else Tuning.VAD_THRESHOLD.value, minSilenceDuration = ask.pauseMs / 1000f, minSpeechDuration = Tuning.VAD_MIN_SPEECH_S.value, windowSize = AudioBus.FRAME, maxSpeechDuration = Tuning.VAD_MAX_SPEECH_S.value), sampleRate = AudioBus.RATE, numThreads = 1))
         try {
             var phrase = FloatArray(AudioBus.RATE * 30)
             var length = 0

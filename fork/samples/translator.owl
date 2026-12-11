@@ -95,7 +95,7 @@ widget "translator" {
   let degraded = aiOk ? "" : (useOffline ? " · phone only" : " · no AI")
   let edited = editing == null ? null : find(entries, e => e.id == editing)
   let myTag = split(a.tag, "-")[0] == lang() ? a.tag : b.tag
-  let hearPause = listen ? 500 : pause
+  let hearPause = listen ? 300 : pause
   let lately = entries.filter(e => e.tr != null && e.tr != "…").map(e => "${e.speaker ?? (e.mine ? "me" : "they")}: ${e.text} → ${e.tr}")
   let recall = since == 0 && len(lately) > 0 ? "<recent>" + join(drop(lately, max(0, len(lately) - 8)), "\n") + "</recent>" : ""
   let hearVoices = (speakers || listen) && said.models.voices
@@ -571,7 +571,7 @@ widget "translator" {
       onTap: {
         let on = !listen
         listen = on
-        if said.listening { speech("start", {languages: [a.tag, b.tag], engine: engine, pause: on ? 500 : pause, speakers: (speakers || on) && said.models.voices, turns: on && said.models.voices}) }
+        if said.listening { speech("start", {languages: [a.tag, b.tag], engine: engine, pause: on ? 300 : pause, speakers: (speakers || on) && said.models.voices, turns: on && said.models.voices}) }
       }
     }
   }

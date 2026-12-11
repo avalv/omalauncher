@@ -39,6 +39,8 @@ object Tuning {
 
     val VAD_THRESHOLD = knob("vad.threshold", 0.5f, "Silero speech probability that starts a phrase")
 
+    val TURNS_VAD = knob("turns.vad", 0.6f, "Silero speech probability that starts a phrase when listening to people around")
+
     val VAD_MIN_SPEECH_S = knob("vad.min_speech", 0.3f, "shortest speech in seconds that counts as a phrase")
 
     val VAD_MAX_SPEECH_S = knob("vad.max_speech", 20f, "longest phrase in seconds before it is cut")
@@ -73,7 +75,7 @@ object Tuning {
 
     val BARGE_HOLD_FRAMES = knob("barge.hold_frames", 12f, "32 ms frames of voice before the phone stops")
 
-    val SPLIT_AFTER_S = knob("split.after_s", 20f, "when listening to people around, seconds of speech after which a phrase ends at the next short pause")
+    val SPLIT_AFTER_S = knob("split.after_s", 8f, "when listening to people around, seconds of speech after which a phrase ends at the next short pause")
 
     val SPLIT_GAP_MS = knob("split.gap_ms", 120f, "the shortest pause that ends such a long phrase")
 
