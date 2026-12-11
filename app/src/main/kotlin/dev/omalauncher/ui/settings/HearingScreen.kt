@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
+import dev.omalauncher.hearing.Diarize
 import dev.omalauncher.hearing.LanguageId
 import dev.omalauncher.hearing.LocalModel
 import dev.omalauncher.hearing.Voices
@@ -48,6 +49,7 @@ fun HearingScreen(onDismiss: () -> Unit) {
             for (model in LocalModel.ALL) ModelRow(model.name, model.files, model.languages)
             ModelRow(LanguageId.NAME, LanguageId.files, null, R.string.hearing_language_id)
             ModelRow(Voices.NAME, Voices.files, null, R.string.hearing_voices)
+            ModelRow(Diarize.NAME, Diarize.files, null, R.string.hearing_timeline)
         }
     }
 }

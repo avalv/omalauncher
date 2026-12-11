@@ -11,4 +11,5 @@
     <string name="hearing_hide">dilleri gizle</string>
     <string name="hearing_no_model">%1$s dilini bilen model yok: Ayarlar → konuşma tanıma bölümünden bir tane indir</string>
     <string name="hearing_voices">Sesleri ayırt eder: isteyen uygulamalar her cümleyi kimin söylediğini A, B, C… diye işaretleyebilir. Her dilde. %1$s indirme.</string>
+    <string name="hearing_timeline">Ses izleriyle birlikte, kimin konuştuğunu saniye saniye anlar: iki kişinin paylaştığı bir cümle aralarında bölünür ve sesler daha güvenle ayırt edilir. %1$s indirme.</string>
 </resources>

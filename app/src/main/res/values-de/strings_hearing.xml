@@ -11,4 +11,5 @@
     <string name="hearing_hide">sprachen ausblenden</string>
     <string name="hearing_no_model">kein Sprachmodell kann %1$s: lade eines unter Einstellungen → spracherkennung</string>
     <string name="hearing_voices">Unterscheidet Stimmen: Apps, die es wollen, können zeigen, wer welchen Satz gesagt hat, A, B, C… In jeder Sprache. Ein Download von %1$s.</string>
+    <string name="hearing_timeline">Erkennt Sekunde für Sekunde, wer spricht, zusammen mit den Stimmabdrücken: ein Satz, den sich zwei teilen, wird zwischen ihnen aufgeteilt, und Stimmen werden sicherer unterschieden. Ein Download von %1$s.</string>
 </resources>

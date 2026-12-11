@@ -37,8 +37,6 @@ object Tuning {
 
     val MIC_SOURCE = knob("mic.source", 1f, "plain mode's microphone: 0 voice recognition, 1 camcorder, 2 mic, 3 unprocessed where the phone offers it; voice recognition where the one asked for doesn't open")
 
-    val TURNS_DENOISE = knob("turns.denoise", 0f, "when listening to people around, clean the sound before hearing it: 0 no, 1 GTCRN, 2 DPDFNet2")
-
     val MIC_GAIN = knob("mic.gain", 1f, "multiplies every mic sample, clipped to 1")
 
     val VAD_THRESHOLD = knob("vad.threshold", 0.5f, "Silero speech probability that starts a phrase")
@@ -95,9 +93,7 @@ object Tuning {
 
     val TURN_MIN_S = knob("turns.min_s", 0.8f, "shortest turn in seconds; shorter ones join the turn before")
 
-    val TIMELINE = knob("turns.timeline", 1f, "when listening to people around, 1: tell who speaks second by second and split phrases by speaker, 0: one voice print per phrase")
-
-    val TIMELINE_WINDOW_S = knob("timeline.window_s", 5f, "seconds of sound each pass of the speaker timeline looks at")
+    val TIMELINE_WINDOW_S = knob("timeline.window_s", 5f, "seconds of sound each pass of the speaker timeline looks at, when its model is downloaded")
 
     val TIMELINE_HOP_S = knob("timeline.hop_s", 1f, "seconds between passes of the speaker timeline")
 

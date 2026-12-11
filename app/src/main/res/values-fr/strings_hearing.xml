@@ -11,4 +11,5 @@
     <string name="hearing_hide">masquer les langues</string>
     <string name="hearing_no_model">aucun modèle ne connaît %1$s : télécharges-en un dans Réglages → reconnaissance vocale</string>
     <string name="hearing_voices">Distingue les voix : les apps qui le demandent peuvent indiquer qui a dit chaque phrase, A, B, C… Dans toutes les langues. Un téléchargement de %1$s.</string>
+    <string name="hearing_timeline">Sait qui parle seconde par seconde, avec les empreintes vocales : une phrase partagée par deux personnes est répartie entre elles, et les voix sont distinguées plus sûrement. Un téléchargement de %1$s.</string>
 </resources>

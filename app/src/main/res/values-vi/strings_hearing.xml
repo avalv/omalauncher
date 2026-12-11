@@ -11,4 +11,5 @@
     <string name="hearing_hide">ẩn ngôn ngữ</string>
     <string name="hearing_no_model">không mô hình nào biết %1$s: hãy tải một mô hình trong Cài đặt → nhận dạng giọng nói</string>
     <string name="hearing_voices">Phân biệt giọng nói: ứng dụng yêu cầu có thể ghi ai đã nói mỗi câu, A, B, C… Với mọi ngôn ngữ. Tải xuống %1$s.</string>
+    <string name="hearing_timeline">Cùng với dấu giọng nói, biết ai đang nói theo từng giây: một câu hai người cùng nói được tách ra cho từng người, và giọng nói được phân biệt chắc chắn hơn. Tải xuống %1$s.</string>
 </resources>

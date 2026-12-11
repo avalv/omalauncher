@@ -11,4 +11,5 @@
     <string name="hearing_hide">ocultar idiomas</string>
     <string name="hearing_no_model">nenhum modelo conhece %1$s: baixe um em Configurações → reconhecimento de voz</string>
     <string name="hearing_voices">Distingue vozes: os apps que pedirem podem marcar quem disse cada frase, A, B, C… Em qualquer idioma. Um download de %1$s.</string>
+    <string name="hearing_timeline">Sabe quem fala segundo a segundo, junto com as impressões de voz: uma frase que duas pessoas dividem é separada entre elas, e as vozes são distinguidas com mais segurança. Um download de %1$s.</string>
 </resources>

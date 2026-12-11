@@ -11,4 +11,5 @@
     <string name="hearing_hide">言語を隠す</string>
     <string name="hearing_no_model">%1$s を知るモデルがありません: 設定 → 音声認識 でダウンロードしてください</string>
     <string name="hearing_voices">声を聞き分けます。求めるアプリは各フレーズの話者を A、B、C… と表示できます。どの言語でも。ダウンロードは %1$s。</string>
+    <string name="hearing_timeline">声紋と組み合わせて、誰が話しているかを1秒ごとに判断します。2人が続けて話したフレーズは話者ごとに分けられ、声の聞き分けもより確かになります。ダウンロードは %1$s。</string>
 </resources>

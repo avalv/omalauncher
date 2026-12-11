@@ -1,8 +1,6 @@
 package dev.omalauncher.hearing
 
 import android.content.Context
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.WorkerThread
@@ -21,9 +19,13 @@ import java.io.File
 internal object Diarize {
     private const val TAG = "hearing"
 
+    const val NAME = "pyannote speaker timeline"
+
     private const val FILE = "pyannote-segmentation-3.0.int8.onnx"
 
-    private val files =
+    private const val LOG_EVERY = 30
+
+    val files =
         ModelFiles(
             "speaker-segmentation",
             "speaker-segmentation",
@@ -44,12 +46,7 @@ internal object Diarize {
         voices: SpeakerEmbeddingExtractor,
         book: SpeakerBook,
     ): Open? {
-        if (Tuning.TIMELINE.int == 0) return null
-        if (!files.downloaded(context)) {
-            Log.i(TAG, "$FILE isn't downloaded yet, downloading it; telling voices apart phrase by phrase this time")
-            Handler(Looper.getMainLooper()).post { files.download(context) }
-            return null
-        }
+        if (!files.used(context)) return null
         val diarization =
             OfflineSpeakerDiarization(
                 null,
@@ -61,7 +58,7 @@ internal object Diarize {
                     minDurationOff = 0.3f,
                 ),
             )
-        var heard = 0L
+        var passes = 0
         var spentMs = 0L
         val timeline =
             Timeline((Tuning.TIMELINE_WINDOW_S.value * AudioBus.RATE).toInt(), (Tuning.TIMELINE_HOP_S.value * AudioBus.RATE).toInt()) { x ->
@@ -83,10 +80,9 @@ internal object Diarize {
                     for (seg in mine) out += Timeline.Local(seg.start, seg.end, name)
                 }
                 spentMs += SystemClock.elapsedRealtime() - t
-                heard += (Tuning.TIMELINE_HOP_S.value * 1000).toLong()
-                if (heard >= 30_000) {
-                    Log.i(TAG, "speaker timeline: 30 s of sound in $spentMs ms, ${book.size} voices")
-                    heard = 0
+                if (++passes == LOG_EVERY) {
+                    Log.i(TAG, "speaker timeline: $LOG_EVERY passes in $spentMs ms, ${book.size} voices")
+                    passes = 0
                     spentMs = 0
                 }
                 out
