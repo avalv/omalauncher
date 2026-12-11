@@ -125,6 +125,8 @@ private class LocalListening(
 
     @Volatile private var cutAt = 0L
 
+    private var timeline: Timeline? = null
+
     override fun cut(at: Long) {
         cutAt = at
     }
@@ -201,6 +203,10 @@ private class LocalListening(
     @WorkerThread
     private fun listen(router: Router) {
         val denoiser = if (ask.turns) Denoise.open(context) else null
+        val voices = router.voices
+        val book = ask.speakers
+        val diarize = if (ask.turns && voices != null && book != null) runCatching { Diarize.open(context, voices, book) }.onFailure { Log.w(TAG, "no speaker timeline", it) }.getOrNull() else null
+        timeline = diarize?.timeline
         val vad = Vad(null, VadModelConfig(sileroVadModelConfig = SileroVadModelConfig(model = models.first().vad(context), threshold = if (ask.turns) Tuning.TURNS_VAD.value else Tuning.VAD_THRESHOLD.value, minSilenceDuration = ask.pauseMs / 1000f, minSpeechDuration = Tuning.VAD_MIN_SPEECH_S.value, windowSize = AudioBus.FRAME, maxSpeechDuration = Tuning.VAD_MAX_SPEECH_S.value), sampleRate = AudioBus.RATE, numThreads = 1))
         try {
             var phrase = FloatArray(AudioBus.RATE * 30)
@@ -213,6 +219,7 @@ private class LocalListening(
             var lastText = ""
             var background = Float.NaN
             var floor = Float.NaN
+            var lastAt = 0L
             var gap = 0
             val gapFrames = (Tuning.SPLIT_GAP_MS.value / FRAME_MS).toInt().coerceAtLeast(1)
             val cleaned = ArrayDeque<Frame>()
@@ -233,6 +240,8 @@ private class LocalListening(
                     }
                 }
                 val samples = frame.samples
+                lastAt = frame.at
+                timeline?.feed(samples, frame.at)
                 vad.acceptWaveform(samples)
                 if (length + samples.size > phrase.size) phrase = phrase.copyOf(phrase.size * 2)
                 System.arraycopy(samples, 0, phrase, length, samples.size)
@@ -269,7 +278,7 @@ private class LocalListening(
                     if ((gap >= gapFrames && long >= Tuning.SPLIT_AFTER_S.value * 1000) || long >= Tuning.SPLIT_MAX_S.value * 1000) {
                         val keep = minOf(length, gap * samples.size)
                         Log.i(TAG, if (gap >= gapFrames) "a long phrase ends at a short pause" else "a long phrase without a pause is cut")
-                        say(router, phrase.copyOf(length - keep), startedAt, frame.at - gap * FRAME_MS.toLong(), "", background, more = true)
+                        say(router, phrase.copyOf(length - keep), startedAt, frame.at - gap * FRAME_MS.toLong(), frame.at - gap * FRAME_MS.toLong(), "", background, more = true)
                         System.arraycopy(phrase, length - keep, phrase, 0, keep)
                         length = keep
                         startedAt = frame.at
@@ -293,7 +302,7 @@ private class LocalListening(
                 }
                 if (!vad.empty()) {
                     while (!vad.empty()) vad.pop()
-                    say(router, phrase.copyOf(length), startedAt, lastVoice, lastText, background)
+                    say(router, phrase.copyOf(length), startedAt, lastVoice, frame.at, lastText, background)
                     length = 0
                     gap = 0
                     speaking = false
@@ -302,10 +311,12 @@ private class LocalListening(
                 }
             }
             if (cancelled || !speaking) return
-            say(router, phrase.copyOf(length), startedAt, lastVoice, lastText, background)
+            say(router, phrase.copyOf(length), startedAt, lastVoice, lastAt, lastText, background)
         } finally {
             vad.release()
             denoiser?.release()
+            timeline = null
+            diarize?.release()
         }
     }
 
@@ -315,11 +326,18 @@ private class LocalListening(
         samples: FloatArray,
         startedAt: Long,
         lastVoice: Long,
+        endAt: Long,
         lastText: String,
         background: Float,
         more: Boolean = false,
     ) {
         Log.i(TAG, "loudness: speech %.0f dB, background %.0f dB".format(decibels(samples), background))
+        val timeline = timeline
+        if (timeline != null) {
+            timeline.upTo(endAt)
+            one(router, samples, startedAt, lastVoice, lastText, more, timeline, endAt)
+            return
+        }
         val voices = router.voices
         val window = (Tuning.TURN_WINDOW_S.value * AudioBus.RATE).toInt()
         if (ask.turns && voices != null && samples.size >= 2 * window) {
@@ -346,21 +364,32 @@ private class LocalListening(
         lastVoice: Long,
         lastText: String,
         more: Boolean = false,
+        timeline: Timeline? = null,
+        endAt: Long = 0L,
     ) {
         router.route(samples)
         val (result, _) = decode(router.model, router.recognizer, samples)
         val text = result.text.ifBlank { lastText }.trim()
         if (!text.any(Char::isLetterOrDigit)) return
         val language = router.language ?: result.language?.let { l -> asked.firstOrNull { Locale.forLanguageTag(it).language == l } ?: l } ?: Scripts.languageOf(text, asked)
-        val speaker = router.voices?.let { Voices.print(it, samples) }?.let { ask.speakers?.who(it, long = samples.size >= Tuning.VOICE_NEW_S.value * AudioBus.RATE) }
-        ask.speakers?.let { Log.i(TAG, "voice ${speaker ?: "?"}: closest known one %.2f alike, ${it.size} known".format(it.lastScore)) }
-        val phrase = Phrase(text, language, startedAt, SystemClock.elapsedRealtime() - lastVoice, speaker, more)
+        val startAt = endAt - samples.size * 1000L / AudioBus.RATE
+        val parts = timeline?.parts(result.tokens, result.times, startAt).orEmpty()
+        val speaker =
+            if (timeline != null) {
+                timeline.dominant(startAt, endAt).also { Log.i(TAG, "voice ${it ?: "?"} by the timeline, ${parts.size} parts" + if (BuildConfig.DEBUG) ": " + parts.joinToString(" | ") { p -> "${p.speaker ?: "?"}: ${p.text}" } else "") }
+            } else {
+                router.voices?.let { Voices.print(it, samples) }?.let { ask.speakers?.who(it, long = samples.size >= Tuning.VOICE_NEW_S.value * AudioBus.RATE) }
+                    .also { s -> ask.speakers?.let { Log.i(TAG, "voice ${s ?: "?"}: closest known one %.2f alike, ${it.size} known".format(it.lastScore)) } }
+            }
+        val phrase = Phrase(text, language, startedAt, SystemClock.elapsedRealtime() - lastVoice, speaker, more, parts)
         post { phrase(phrase) }
     }
 
     private class Result(
         val text: String,
         val language: String?,
+        val tokens: Array<String>,
+        val times: FloatArray,
     )
 
     @WorkerThread
@@ -384,7 +413,7 @@ private class LocalListening(
             val audio = samples.size * 1000L / AudioBus.RATE
             val said = if (BuildConfig.DEBUG) ": ${r.text}" else ", ${r.text.length} chars"
             Log.i(TAG, "${model.id} decoded ${audio}ms in ${ms}ms, language ${r.lang.ifEmpty { "?" }}$said")
-            return Result(Scripts.fillUnknown(r.text.trim()), LANGUAGE.find(r.lang)?.groupValues?.get(1)) to ms
+            return Result(Scripts.fillUnknown(r.text.trim()), LANGUAGE.find(r.lang)?.groupValues?.get(1), r.tokens, r.timestamps) to ms
         } finally {
             stream.release()
         }

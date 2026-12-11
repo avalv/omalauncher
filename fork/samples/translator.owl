@@ -141,7 +141,8 @@ widget "translator" {
   on said.phrases {
     live = null
     let from = len(value) < heardCount ? 0 : heardCount
-    inbox = flatten([inbox, drop(value, from)])
+    let pieces = drop(value, from).map(p => len(p.parts ?? []) > 1 ? range(len(p.parts)).map(i => {text: p.parts[i].text, language: p.language, ms: p.ms, speaker: p.parts[i].speaker ?? p.speaker, more: i == len(p.parts) - 1 && (p.more ?? false)}) : [p])
+    inbox = flatten([inbox, flatten(pieces)])
     heardCount = len(value)
   }
   on inbox {

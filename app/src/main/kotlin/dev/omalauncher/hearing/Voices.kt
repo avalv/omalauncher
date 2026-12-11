@@ -28,9 +28,11 @@ internal object Voices {
 
     fun ready(context: Context) = files.used(context)
 
+    fun path(context: Context): String = File(files.dir(context), FILE).path
+
     @WorkerThread
     fun acquire(context: Context): SpeakerEmbeddingExtractor =
-        Loaded.acquire(ID, { SpeakerEmbeddingExtractor(null, SpeakerEmbeddingExtractorConfig(model = File(files.dir(context), FILE).path, numThreads = 2)) }, SpeakerEmbeddingExtractor::release)
+        Loaded.acquire(ID, { SpeakerEmbeddingExtractor(null, SpeakerEmbeddingExtractorConfig(model = path(context), numThreads = 2)) }, SpeakerEmbeddingExtractor::release)
 
     fun release() = Loaded.release(ID)
 

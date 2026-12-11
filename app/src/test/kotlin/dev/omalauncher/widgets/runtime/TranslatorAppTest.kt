@@ -32,10 +32,11 @@ class TranslatorAppTest {
         phrases: List<String>,
         partial: String = "",
         more: Boolean = false,
+        parts: List<Pair<String, String>> = emptyList(),
     ) = Obj(
             mapOf(
                 "available" to bool(true), "listening" to bool(true), "text" to Str(""), "partial" to Str(partial), "final" to Str(""), "error" to Null, "language" to Str("ru-RU"), "engine" to Str("parakeet"),
-                "phrases" to Lst(phrases.mapIndexed { i, it -> Obj(mapOf("text" to Str(it), "language" to Str("ru-RU"), "ms" to Num(200.0), "speaker" to Str("A"), "more" to bool(more && i == phrases.lastIndex))) }),
+                "phrases" to Lst(phrases.mapIndexed { i, it -> Obj(mapOf("text" to Str(it), "language" to Str("ru-RU"), "ms" to Num(200.0), "speaker" to Str("A"), "more" to bool(more && i == phrases.lastIndex), "parts" to Lst(if (i == phrases.lastIndex) parts.map { (who, text) -> Obj(mapOf("speaker" to Str(who), "text" to Str(text))) } else emptyList()))) }),
                 "models" to Obj(mapOf("voices" to bool(false), "parakeet" to bool(true))),
             ),
         )
@@ -332,6 +333,24 @@ class TranslatorAppTest {
             await { entries(w).all { it.fields["tr"] != Null } }
             assertEquals(listOf("Первый говорит долго", "второй отвечает сразу", "третий перебивает"), entries(w).map { (it.fields["text"] as Str).v })
             assertEquals(3, sends().size)
+        }
+    }
+
+    @Test fun aPhraseTwoPeopleSharedBecomesABubbleForEach() {
+        claude = { said -> "перевод " + said.substringAfter(">").substringBefore("<") }
+        run(listOf("en", "ru", "zh-Hant")) { w ->
+            listening(w)
+            await { ((w.read(w.program.globals.indexOfFirst { it.name == "tr" }) as? Obj)?.fields?.get("ready")) == bool(true) }
+            said.value = speech(listOf("Сколько это стоит? Тысяча рублей."), parts = listOf("A" to "Сколько это стоит?", "B" to "Тысяча рублей."))
+            await { entries(w).size == 2 }
+            repeat(2) { gate.trySend(Unit) }
+            await { entries(w).all { it.fields["tr"] != Null } }
+            assertEquals(listOf("Сколько это стоит?", "Тысяча рублей."), entries(w).map { (it.fields["text"] as Str).v })
+            assertEquals(listOf(Str("A"), Str("B")), entries(w).map { it.fields["speaker"] })
+            val sent = sends()
+            assertEquals(sent.toString(), 2, sent.size)
+            assertTrue(sent[0], sent[0].contains("speaker=\"A\"") && sent[0].contains(">Сколько это стоит?</say>"))
+            assertTrue(sent[1], sent[1].contains("speaker=\"B\"") && sent[1].contains(">Тысяча рублей.</say>"))
         }
     }
 

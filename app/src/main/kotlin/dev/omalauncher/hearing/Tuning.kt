@@ -95,6 +95,18 @@ object Tuning {
 
     val TURN_MIN_S = knob("turns.min_s", 0.8f, "shortest turn in seconds; shorter ones join the turn before")
 
+    val TIMELINE = knob("turns.timeline", 1f, "when listening to people around, 1: tell who speaks second by second and split phrases by speaker, 0: one voice print per phrase")
+
+    val TIMELINE_WINDOW_S = knob("timeline.window_s", 5f, "seconds of sound each pass of the speaker timeline looks at")
+
+    val TIMELINE_HOP_S = knob("timeline.hop_s", 1f, "seconds between passes of the speaker timeline")
+
+    val TIMELINE_MIN_S = knob("timeline.min_s", 0.4f, "seconds a speaker must talk in one pass to be named")
+
+    val TIMELINE_NEW_S = knob("timeline.new_s", 1.5f, "seconds a speaker must talk in one pass to become a new voice")
+
+    val TIMELINE_CLUSTER = knob("timeline.cluster", 0.5f, "how far apart two voices in one pass must be to count as two speakers")
+
     val BARGE_ECHO_LEARN_MS = knob("barge.echo_learn_ms", 600f, "how long, once the phone starts speaking, it measures how loud it hears itself")
 
     val BARGE_ECHO_MARGIN_DB = knob("barge.echo_margin_db", 6f, "how far above the phone's own voice, as the microphone hears it, a voice over the phone must be")

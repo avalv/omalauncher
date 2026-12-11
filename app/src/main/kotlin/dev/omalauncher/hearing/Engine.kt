@@ -12,6 +12,7 @@ data class Phrase(
     val ms: Long,
     val speaker: String? = null,
     val more: Boolean = false,
+    val parts: List<Timeline.Part> = emptyList(),
 )
 
 class Ask(
