@@ -133,7 +133,15 @@ class AudioBus(
         private fun capture() {
             check(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { "no microphone permission" }
             val size = maxOf(AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT), RATE * 4)
-            val source = if (talk) MediaRecorder.AudioSource.VOICE_COMMUNICATION else MediaRecorder.AudioSource.VOICE_RECOGNITION
+            val raw = context.getSystemService(android.media.AudioManager::class.java).getProperty(android.media.AudioManager.PROPERTY_SUPPORT_AUDIO_SOURCE_UNPROCESSED) == "true"
+            val source =
+                when {
+                    talk -> MediaRecorder.AudioSource.VOICE_COMMUNICATION
+                    Tuning.MIC_SOURCE.int == 1 -> MediaRecorder.AudioSource.CAMCORDER
+                    Tuning.MIC_SOURCE.int == 2 -> MediaRecorder.AudioSource.MIC
+                    Tuning.MIC_SOURCE.int == 3 && raw -> MediaRecorder.AudioSource.UNPROCESSED
+                    else -> MediaRecorder.AudioSource.VOICE_RECOGNITION
+                }
             val record = AudioRecord(source, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT, size)
             val echo = if (talk && AcousticEchoCanceler.isAvailable()) AcousticEchoCanceler.create(record.audioSessionId)?.also { it.enabled = true } else null
             try {
@@ -142,7 +150,7 @@ class AudioBus(
                 check(record.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "the microphone is busy" }
                 echoCancelled = echo?.enabled == true
                 val took = SystemClock.elapsedRealtime() - asked
-                Log.i(TAG, (if (talk) "open for talking, echo canceller ${if (echo?.enabled == true) "on" else "missing"}" else "open for listening") + " in ${took}ms")
+                Log.i(TAG, (if (talk) "open for talking, echo canceller ${if (echo?.enabled == true) "on" else "missing"}" else "open for listening, source $source") + " in ${took}ms")
                 while (running) {
                     val frame = FloatArray(FRAME)
                     val n = record.read(frame, 0, FRAME, AudioRecord.READ_BLOCKING)

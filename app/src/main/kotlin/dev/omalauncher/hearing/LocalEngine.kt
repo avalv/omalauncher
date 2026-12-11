@@ -200,6 +200,7 @@ private class LocalListening(
 
     @WorkerThread
     private fun listen(router: Router) {
+        val denoiser = if (ask.turns) Denoise.open(context) else null
         val vad = Vad(null, VadModelConfig(sileroVadModelConfig = SileroVadModelConfig(model = models.first().vad(context), threshold = if (ask.turns) Tuning.TURNS_VAD.value else Tuning.VAD_THRESHOLD.value, minSilenceDuration = ask.pauseMs / 1000f, minSpeechDuration = Tuning.VAD_MIN_SPEECH_S.value, windowSize = AudioBus.FRAME, maxSpeechDuration = Tuning.VAD_MAX_SPEECH_S.value), sampleRate = AudioBus.RATE, numThreads = 1))
         try {
             var phrase = FloatArray(AudioBus.RATE * 30)
@@ -213,11 +214,22 @@ private class LocalListening(
             var background = Float.NaN
             var gap = 0
             val gapFrames = (Tuning.SPLIT_GAP_MS.value / FRAME_MS).toInt().coerceAtLeast(1)
+            val cleaned = ArrayDeque<Frame>()
             while (!cancelled) {
-                val frame = frames.poll(POLL_MS, TimeUnit.MILLISECONDS)
+                var frame = cleaned.removeFirstOrNull()
                 if (frame == null) {
-                    if (stopping) break
-                    continue
+                    val raw = frames.poll(POLL_MS, TimeUnit.MILLISECONDS)
+                    if (raw == null) {
+                        if (stopping) break
+                        continue
+                    }
+                    val clean = denoiser
+                    if (clean == null) {
+                        frame = raw
+                    } else {
+                        for (s in clean.clean(raw.samples)) cleaned.addLast(Frame(raw.at, s))
+                        frame = cleaned.removeFirstOrNull() ?: continue
+                    }
                 }
                 val samples = frame.samples
                 vad.acceptWaveform(samples)
@@ -289,6 +301,7 @@ private class LocalListening(
             say(router, phrase.copyOf(length), startedAt, lastVoice, lastText, background)
         } finally {
             vad.release()
+            denoiser?.release()
         }
     }
 

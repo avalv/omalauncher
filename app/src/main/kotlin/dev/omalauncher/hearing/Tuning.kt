@@ -35,6 +35,10 @@ object Tuning {
 
     val MIC_MODE = knob("mic.mode", 0f, "0: call mode with echo cancelling while dictating, 1: plain mode always, 2: plain mode, call mode only while the phone speaks")
 
+    val MIC_SOURCE = knob("mic.source", 0f, "plain mode's microphone: 0 voice recognition, 1 camcorder, 2 mic, 3 unprocessed where the phone offers it")
+
+    val TURNS_DENOISE = knob("turns.denoise", 0f, "when listening to people around, clean the sound before hearing it: 0 no, 1 GTCRN, 2 DPDFNet2")
+
     val MIC_GAIN = knob("mic.gain", 1f, "multiplies every mic sample, clipped to 1")
 
     val VAD_THRESHOLD = knob("vad.threshold", 0.5f, "Silero speech probability that starts a phrase")
