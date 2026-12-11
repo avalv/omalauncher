@@ -328,6 +328,7 @@ fun GesturesScreen(
     onDismiss: () -> Unit,
     onAgent: (title: String, command: (bin: String) -> String) -> Unit,
     onStore: () -> Unit,
+    onShare: (WidgetSpec) -> Unit,
 ) {
     val gestures = runtime.gestures
     val panels = runtime.widgets.panels().map { it.file.name to if (it.program == null) stringResource(R.string.gestures_has_errors, it.name) else it.name }
@@ -341,17 +342,17 @@ fun GesturesScreen(
     val downChoices = listOf(nothing) + system + panels
     OverlayPanel(stringResource(R.string.gestures_title), onDismiss, contentWidth = ReadingWidth) {
         GestureRow(stringResource(R.string.gestures_swipe_up), upChoices, gestures.swipeUp) { gestures.swipeUp = it }
-        EditPanel(runtime, gestures.swipeUp, onAgent)
-        ZoneRows(runtime, upChoices, Style.SWIPE_UP_ZONES, onAgent)
+        EditPanel(runtime, gestures.swipeUp, onAgent, onShare)
+        ZoneRows(runtime, upChoices, Style.SWIPE_UP_ZONES, onAgent, onShare)
         Spacer(Modifier.height(8.dp))
         GestureRow(stringResource(R.string.gestures_swipe_down), downChoices, gestures.swipeDown) { gestures.swipeDown = it }
-        EditPanel(runtime, gestures.swipeDown, onAgent)
-        ZoneRows(runtime, downChoices, Style.SWIPE_DOWN_ZONES, onAgent)
+        EditPanel(runtime, gestures.swipeDown, onAgent, onShare)
+        ZoneRows(runtime, downChoices, Style.SWIPE_DOWN_ZONES, onAgent, onShare)
         Spacer(Modifier.height(8.dp))
         val lock = if (gestures.canLock) listOf(Gestures.LOCK to stringResource(R.string.gestures_lock)) else emptyList()
         GestureRow(stringResource(R.string.gestures_double_tap), listOf(nothing) + lock + panels, gestures.doubleTap) { gestures.doubleTap = it }
         if (gestures.doubleTap == Gestures.LOCK && gestures.canLock) ScreenLockRow(gestures.context)
-        EditPanel(runtime, gestures.doubleTap, onAgent)
+        EditPanel(runtime, gestures.doubleTap, onAgent, onShare)
         Spacer(Modifier.height(8.dp))
         BracketAction(stringResource(R.string.gestures_store), Palette.accent, Modifier.padding(start = 6.dp), onStore)
         BasicText(
@@ -368,6 +369,7 @@ private fun ZoneRows(
     choices: List<Pair<String, String>>,
     zones: Map<SwipeZone, Setting.Name>,
     onAgent: (title: String, command: (bin: String) -> String) -> Unit,
+    onShare: (WidgetSpec) -> Unit,
 ) {
     val gestures = runtime.gestures
     var open by remember { mutableStateOf(SwipeZone.entries.any { gestures.zone(zones, it) != null }) }
@@ -395,7 +397,7 @@ private fun ZoneRows(
         Box(Modifier.padding(start = 16.dp)) {
             GestureRow(stringResource(label), listOf(same) + choices, choice ?: "") { gestures.setZone(zones, zone, it.ifEmpty { null }) }
         }
-        choice?.let { EditPanel(runtime, it, onAgent) }
+        choice?.let { EditPanel(runtime, it, onAgent, onShare) }
     }
 }
 
@@ -439,26 +441,29 @@ private fun EditPanel(
     runtime: Runtime,
     choice: String,
     onAgent: (title: String, command: (bin: String) -> String) -> Unit,
+    onShare: (WidgetSpec) -> Unit,
 ) {
-    EditFile(runtime.widgets.panels().firstOrNull { it.file.name == choice } ?: return, onAgent)
+    val spec = runtime.widgets.panels().firstOrNull { it.file.name == choice } ?: return
+    Row(
+        Modifier.padding(start = 6.dp, top = 2.dp).fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PanelAction(stringResource(R.string.gestures_edit)) { onAgent("Edit ${spec.name}") { editWidgetCommand(it, spec) } }
+        PanelAction(stringResource(R.string.gestures_share)) { onShare(spec) }
+        BasicText(spec.file.name, Modifier.padding(start = 8.dp), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+    }
 }
 
 @Composable
-private fun EditFile(
-    spec: WidgetSpec,
-    onAgent: (title: String, command: (bin: String) -> String) -> Unit,
+private fun PanelAction(
+    label: String,
+    onClick: () -> Unit,
 ) {
-    Row(
-        Modifier
-            .padding(start = 6.dp, top = 2.dp)
-            .fillMaxWidth()
-            .clickable { onAgent("Edit ${spec.name}") { editWidgetCommand(it, spec) } }
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        BasicText("[ ${stringResource(R.string.gestures_edit)} ]", Modifier.padding(end = 8.dp), style = Mono.copy(color = Palette.accent))
-        BasicText(spec.file.name, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-    }
+    BasicText(
+        "[ $label ]",
+        Modifier.clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 6.dp),
+        style = Mono.copy(color = Palette.accent),
+    )
 }
 
 @Composable

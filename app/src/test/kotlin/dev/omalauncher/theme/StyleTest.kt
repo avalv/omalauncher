@@ -91,11 +91,22 @@ class StyleTest {
         assertEquals(ColorSpec.NONE, decoded.style[Style.NAVIGATION_BAR.border])
     }
 
-    @Test fun terminalIsFootUnlessPicked() {
-        assertFalse(Style()[Style.TERMINAL_BUILT_IN])
-        val decoded = StyleFile.decode(mapOf("terminal.built-in" to true))
+    @Test fun appsOpenWithoutAnimationUnlessAsked() {
+        assertFalse(Style()[Style.APP_ANIMATION])
+        val decoded = StyleFile.decode(mapOf("home.app-animation" to true))
         assertEquals(emptyList<String>(), decoded.problems)
-        assertTrue(decoded.style[Style.TERMINAL_BUILT_IN])
+        assertTrue(decoded.style[Style.APP_ANIMATION])
+        val kept = StyleFile.decode(mapOf("home.app-animation" to "yes"), decoded.style)
+        assertEquals(1, kept.problems.size)
+        assertTrue(kept.style[Style.APP_ANIMATION])
+    }
+
+    @Test fun terminalIsBuiltInUnlessFootPicked() {
+        assertTrue(Style()[Style.TERMINAL_BUILT_IN])
+        val decoded = StyleFile.decode(mapOf("terminal.built-in" to false))
+        assertEquals(emptyList<String>(), decoded.problems)
+        assertFalse(decoded.style[Style.TERMINAL_BUILT_IN])
+        assertEquals(mapOf("terminal.built-in" to false), StyleFile.encode(emptyMap(), decoded.style).filterKeys { it != "version" })
         assertEquals(1, StyleFile.decode(mapOf("terminal.built-in" to "yes")).problems.size)
     }
 

@@ -123,6 +123,8 @@ object LauncherStyle {
 
     val promptBar get() = style[Style.PROMPT_BAR]
 
+    val appAnimation get() = style[Style.APP_ANIMATION]
+
     val emptyPageLeft get() = style[Style.EMPTY_PAGE_LEFT]
 
     val emptyPageRight get() = style[Style.EMPTY_PAGE_RIGHT]

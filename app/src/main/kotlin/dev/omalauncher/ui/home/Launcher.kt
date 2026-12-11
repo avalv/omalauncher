@@ -156,8 +156,10 @@ private fun DesktopScreen(
     LaunchedEffect(state) { snapshotFlow { state.drawer.value == 0f }.collect { if (it) state.upPanel = null } }
 
     fun launch(hit: AppHit) {
-        state.query = ""
-        state.closeNow()
+        if (!hit.opensAnimated) {
+            state.query = ""
+            state.closeNow()
+        }
         hit.open(runtime)
     }
 

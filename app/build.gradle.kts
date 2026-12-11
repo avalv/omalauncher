@@ -27,8 +27,8 @@ android {
         applicationIdSuffix = ".avalv"
         minSdk = 29
         targetSdk = 37
-        versionCode = 53
-        versionName = "1.17.0"
+        versionCode = 55
+        versionName = "1.19.0"
         ndk { abiFilters += "arm64-v8a" }
     }
 

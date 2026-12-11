@@ -33,6 +33,7 @@ the bar goes to it, as in the drawer, so give it `keyboard: false` to keep the k
 
 The store has a section of panels too (settings › gestures › more panels in the store): installing one asks which
 gesture opens it. A store panel is `market-panel-<author>-<name>.owl`; docs/sharing.md says how to submit one.
+An app drawer goes in the store with `category: "drawer"` in its `meta`.
 
 A double tap counts where no tile takes the taps: empty space, or a face whose touch handlers don't take them.
 

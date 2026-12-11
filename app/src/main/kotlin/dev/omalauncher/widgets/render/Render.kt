@@ -294,6 +294,7 @@ private fun FrameClock(
 ) {
     LaunchedEffect(inst, covered) {
         val start = withFrameNanos { it }
+        inst.startClock(start)
         var frame = 0L
         var unread = 0
         var due = start
@@ -301,11 +302,12 @@ private fun FrameClock(
         while (true) {
             if (covered()) snapshotFlow { covered() }.first { !it }
             if (unread >= 3 && !inst.runsEachFrame) {
-                inst.awaitTimeRead(start)
+                inst.awaitTimeRead()
                 unread = 0
             }
             val tick = (1e9 / inst.frameRate()).toLong()
             withFrameNanos { now ->
+                if (due - now > tick) due = now
                 if (now < due - tick / 4) return@withFrameNanos
                 due = if (now - due > tick) now + tick else due + tick
                 if (inst.slow && frame++ % 2 != 0L) return@withFrameNanos
@@ -464,12 +466,16 @@ private fun LazyNodes(
     alignment: Alignment.Horizontal,
     gap: androidx.compose.ui.unit.Dp,
     reverse: Boolean,
+    scrollToItem: Int? = null,
 ) {
     val arrangement = justify ?: Arrangement.spacedBy(gap, if (reverse) Alignment.Bottom else Alignment.Top)
     val slices = nodes.mapIndexed { at, n -> if (n is WNode.For) forSlice(n, at, env, inst) else Slice.One(n) }
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
     val hidden = LocalScreenHidden.current
+    LaunchedEffect(scrollToItem) {
+        if (scrollToItem != null && scrollToItem >= 0) listState.animateScrollToItem(scrollToItem)
+    }
     LaunchedEffect(hidden) {
         snapshotFlow { hidden() }.collect {
             if (it) {
@@ -536,7 +542,10 @@ private fun Element(
                     else -> Alignment.Start
                 }
             if (p.observe("lazy")?.truthy == true) {
-                LazyNodes(el.children, env, inst, mod.then(pull), null, arrangement.takeIf { p.has("justify") }, alignment, gap, p.observe("reverse")?.truthy == true)
+                LazyNodes(
+                    el.children, env, inst, mod.then(pull), null, arrangement.takeIf { p.has("justify") }, alignment, gap, p.observe("reverse")?.truthy == true,
+                    (p.observe("scroll") as? Num)?.v?.takeIf { it.isFinite() }?.toInt(),
+                )
             } else {
                 val hug = columnHugs(inst.program.level, sized, parent is RowScope, parent is ColumnScope && LocalHug.current)
                 val scrolls = p.observe("scroll")?.truthy == true
