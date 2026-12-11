@@ -212,6 +212,7 @@ private class LocalListening(
             var partialEvery = Tuning.PARTIAL_MS.value.toLong()
             var lastText = ""
             var background = Float.NaN
+            var floor = Float.NaN
             var gap = 0
             val gapFrames = (Tuning.SPLIT_GAP_MS.value / FRAME_MS).toInt().coerceAtLeast(1)
             val cleaned = ArrayDeque<Frame>()
@@ -260,11 +261,14 @@ private class LocalListening(
                     val level = decibels(samples)
                     background = if (background.isNaN()) level else background + (level - background) * BACKGROUND_PULL
                 }
+                val level = decibels(samples)
+                floor = if (floor.isNaN() || level < floor) level else floor + FLOOR_RISE_DB
                 if (ask.turns && speaking) {
-                    gap = if (!background.isNaN() && decibels(samples) < background + Tuning.SPLIT_GAP_DB.value) gap + 1 else 0
-                    if (gap >= gapFrames && frame.at - startedAt >= Tuning.SPLIT_AFTER_S.value * 1000) {
+                    gap = if (level < floor + Tuning.SPLIT_GAP_DB.value) gap + 1 else 0
+                    val long = frame.at - startedAt
+                    if ((gap >= gapFrames && long >= Tuning.SPLIT_AFTER_S.value * 1000) || long >= Tuning.SPLIT_MAX_S.value * 1000) {
                         val keep = minOf(length, gap * samples.size)
-                        Log.i(TAG, "a long phrase ends at a short pause")
+                        Log.i(TAG, if (gap >= gapFrames) "a long phrase ends at a short pause" else "a long phrase without a pause is cut")
                         say(router, phrase.copyOf(length - keep), startedAt, frame.at - gap * FRAME_MS.toLong(), "", background, more = true)
                         System.arraycopy(phrase, length - keep, phrase, 0, keep)
                         length = keep
@@ -396,6 +400,8 @@ private class LocalListening(
         private const val TAG = "hearing"
 
         private const val BACKGROUND_PULL = 0.05f
+
+        private const val FLOOR_RISE_DB = 0.02f
 
         private const val POLL_MS = 100L
 

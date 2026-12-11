@@ -79,7 +79,9 @@ object Tuning {
 
     val BARGE_HOLD_FRAMES = knob("barge.hold_frames", 12f, "32 ms frames of voice before the phone stops")
 
-    val SPLIT_AFTER_S = knob("split.after_s", 8f, "when listening to people around, seconds of speech after which a phrase ends at the next short pause")
+    val SPLIT_MAX_S = knob("split.max_s", 20f, "when listening to people around, the longest phrase in seconds; one this long without a pause is cut")
+
+    val SPLIT_AFTER_S = knob("split.after_s", 5f, "when listening to people around, seconds of speech after which a phrase ends at the next short pause")
 
     val SPLIT_GAP_MS = knob("split.gap_ms", 120f, "the shortest pause that ends such a long phrase")
 
