@@ -142,7 +142,15 @@ class AudioBus(
                     Tuning.MIC_SOURCE.int == 3 && raw -> MediaRecorder.AudioSource.UNPROCESSED
                     else -> MediaRecorder.AudioSource.VOICE_RECOGNITION
                 }
-            val record = AudioRecord(source, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT, size)
+            val first = AudioRecord(source, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT, size)
+            val record =
+                if (first.state == AudioRecord.STATE_INITIALIZED || talk || source == MediaRecorder.AudioSource.VOICE_RECOGNITION) {
+                    first
+                } else {
+                    first.release()
+                    Log.w(TAG, "source $source doesn't open, listening with voice recognition")
+                    AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT, size)
+                }
             val echo = if (talk && AcousticEchoCanceler.isAvailable()) AcousticEchoCanceler.create(record.audioSessionId)?.also { it.enabled = true } else null
             try {
                 check(record.state == AudioRecord.STATE_INITIALIZED) { "the microphone can't be opened" }

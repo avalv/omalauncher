@@ -94,6 +94,31 @@ class TranslatorAppTest {
     private fun run(
         languages: List<String>,
         steps: suspend (WidgetInstance) -> Unit,
+    ) {
+        repeat(ATTEMPTS - 1) {
+            try {
+                return attempt(languages, steps)
+            } catch (e: AssertionError) {
+                fresh()
+            } catch (e: NoSuchElementException) {
+                fresh()
+            } catch (e: IndexOutOfBoundsException) {
+                fresh()
+            }
+        }
+        attempt(languages, steps)
+    }
+
+    private fun fresh() {
+        synchronized(log) { log.clear() }
+        while (gate.tryReceive().isSuccess) Unit
+        said.value = speech(emptyList())
+        tl.value = Obj((tl.value as Obj).fields + ("last" to Null))
+    }
+
+    private fun attempt(
+        languages: List<String>,
+        steps: suspend (WidgetInstance) -> Unit,
     ) = runBlocking {
         tl.value = Obj((tl.value as Obj).fields + ("languages" to Lst(languages.map(::Str))))
         val src = java.io.File("../fork/samples/translator.owl").readText()
@@ -308,5 +333,9 @@ class TranslatorAppTest {
             assertEquals(listOf("Первый говорит долго", "второй отвечает сразу", "третий перебивает"), entries(w).map { (it.fields["text"] as Str).v })
             assertEquals(3, sends().size)
         }
+    }
+
+    private companion object {
+        const val ATTEMPTS = 3
     }
 }

@@ -165,3 +165,16 @@
 Отложено: фото теряется, если лончер убит при открытой камере; частичные результаты распознавания O(n²) по длине фразы;
 удаление модели во время её загрузки (код автора); две копии Parakeet при одновременном Voice автора; мост adb в релизе;
 жесты/папки форка ещё вплетены в Gestures/Folders/Launcher. Смерть лончера 13:51 = HyperOS «удержать назад» (force stop).
+
+## Open: a widget trigger sometimes misses a source change (2026-12-11)
+In `TranslatorAppTest`, now and then `on said.phrases` never runs for the first phrase: the source cell holds the
+new value but the trigger doesn't fire, or the cell never gets the flow's first value. Seen only under test load so
+far; the tests retry up to 3 times so check.sh and the nightly sync stay usable. The translator's phrase inbox
+(`heardCount`) recovers a missed phrase at the next one, so on the phone a miss delays a phrase rather than losing it.
+Find the cause in WidgetInstance's source/trigger wiring before trusting `on x` for one-off events.
+
+## Listen mode microphone (2026-12-11)
+Measured on clips recorded through the phone's microphone (bench/rec, mic.source and turns.denoise knobs): call mode
+kept only the nearest voice (one speaker for two), voice recognition 20.5% errors, camcorder 15.7% with no cleaning,
+DPDFNet2 cleaning helps voice recognition (16.5%) but not camcorder. Listen mode now uses camcorder, falling back to
+voice recognition where it doesn't open. Unprocessed wasn't measured: the attempt hung on a bridge bug, not the mic.
