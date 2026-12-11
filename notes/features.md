@@ -166,15 +166,15 @@
 удаление модели во время её загрузки (код автора); две копии Parakeet при одновременном Voice автора; мост adb в релизе;
 жесты/папки форка ещё вплетены в Gestures/Folders/Launcher. Смерть лончера 13:51 = HyperOS «удержать назад» (force stop).
 
-## Open: a widget trigger sometimes misses a source change (2026-12-11)
-In `TranslatorAppTest`, now and then `on said.phrases` never runs for the first phrase: the source cell holds the
-new value but the trigger doesn't fire, or the cell never gets the flow's first value. Seen only under test load so
-far; the tests retry up to 3 times so check.sh and the nightly sync stay usable. The translator's phrase inbox
-(`heardCount`) recovers a missed phrase at the next one, so on the phone a miss delays a phrase rather than losing it.
-Find the cause in WidgetInstance's source/trigger wiring before trusting `on x` for one-off events.
+## Открыто: обработчик виджета иногда пропускает изменение источника (2026-12-11)
+В `TranslatorAppTest` изредка `on said.phrases` не срабатывает на первую фразу: значение источника уже новое, а
+обработчик не вызывается, или источник вообще не получает первое значение. Пока видно только под нагрузкой тестов;
+тесты повторяются до 3 раз, чтобы check.sh и ночная синхронизация не ломались. В переводчике очередь фраз
+(`heardCount`) подбирает пропущенную фразу со следующей, так что на телефоне пропуск задерживает фразу, а не теряет её.
+Найти причину в связке источников и обработчиков WidgetInstance.
 
-## Listen mode microphone (2026-12-11)
-Measured on clips recorded through the phone's microphone (bench/rec, mic.source and turns.denoise knobs): call mode
-kept only the nearest voice (one speaker for two), voice recognition 20.5% errors, camcorder 15.7% with no cleaning,
-DPDFNet2 cleaning helps voice recognition (16.5%) but not camcorder. Listen mode now uses camcorder, falling back to
-voice recognition where it doesn't open. Unprocessed wasn't measured: the attempt hung on a bridge bug, not the mic.
+## Микрофон в режиме «Слушать» (2026-12-11)
+Замер на клипах, записанных микрофоном телефона (bench/rec, настройки mic.source и turns.denoise): режим звонка
+оставляет только ближний голос (двое сливаются в одного), распознавание — 20,5% ошибок, камера — 15,7% без очистки;
+очистка DPDFNet2 помогает распознаванию (16,5%), но не камере. Режим «Слушать» теперь берёт камеру, а если она не
+открывается — распознавание. «Без обработки» не измерен: тогда завис мост adb из-за своей ошибки, микрофон ни при чём.
