@@ -130,8 +130,7 @@ class TranslatorAppTest {
         try {
             val until = System.currentTimeMillis() + 10_000
             val phrases = w.program.triggers.indexOfFirst { src.startsWith("on said.phrases", it.pos) }
-            val offline = languages.isNotEmpty()
-            while ((synchronized(log) { log.none { it.startsWith("speech") } || (offline && log.none { it.startsWith("downloadLanguage") }) } || !w.watching(phrases)) && System.currentTimeMillis() < until) delay(20)
+            while ((synchronized(log) { log.none { it.startsWith("speech") } } || !w.watching(phrases)) && System.currentTimeMillis() < until) delay(20)
             val heard = w.program.globals.indexOfFirst { it.name == "said" }
             while (w.read(heard) != said.value && System.currentTimeMillis() < until) delay(20)
             delay(300)

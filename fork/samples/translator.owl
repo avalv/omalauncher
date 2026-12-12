@@ -102,28 +102,14 @@ widget "translator" {
   let hearTurns = listen && said.models.voices
   let listenWith = {languages: [a.tag, b.tag], engine: engine, pause: hearPause, speakers: hearVoices, turns: hearTurns}
 
-  on ol first {
-    if !ol.metered && !aiOnly {
-      if a.code != "en" { translation("download", a.tag) }
-      if b.code != "en" { translation("download", b.tag) }
-    }
-  }
   on said first {
     speech("prepare", {languages: [a.tag, b.tag]})
   }
   on one {
     speech("prepare", {languages: [a.tag, b.tag]})
-    if !ol.metered && !aiOnly {
-      if a.code != "en" { translation("download", a.tag) }
-      if b.code != "en" { translation("download", b.tag) }
-    }
   }
   on two {
     speech("prepare", {languages: [a.tag, b.tag]})
-    if !ol.metered && !aiOnly {
-      if a.code != "en" { translation("download", a.tag) }
-      if b.code != "en" { translation("download", b.tag) }
-    }
   }
   on said.listening {
     if !value && turn != null {
@@ -554,9 +540,7 @@ widget "translator" {
         background: alpha(accent, small ? 0 : 0.1)
         if !small { Text { text: "To hear ${a.name} and ${b.name}, the phone needs"; color: soft; align: center; fontSize: 13 } }
         Text { text: said.downloading ? "📥 ${hearNames} · ${round(100 * said.progress)}%" : "🎤 ${hearNames} · ${hearMb} MB"; bold: true; align: center; fontSize: small ? 12 : 15; maxLines: 2 }
-        if !said.downloading {
-          Text { text: ol.metered ? "download over mobile data" : "download"; padding: [18, 8]; radius: 12; background: alpha(accent, 0.5); fontSize: small ? 12 : 14; onTap: speech("download", {languages: [a.tag, b.tag]}) }
-        }
+        if !said.downloading { Text { text: "download it in the launcher's settings › speech recognition"; fontSize: small ? 11 : 13; color: soft; align: center } }
         if !small { Text { text: "once; then it listens without the internet"; fontSize: 11; color: soft; align: center } }
       }
     }
@@ -726,12 +710,11 @@ widget "translator" {
   component Offline(small = false) {
     if len(missing) > 0 {
       Text {
-        text: len(fetching) > 0 ? "📥 ${missing.map(l => l.name).join(", ")} for offline · ${fetchPct}%" + (small ? "" : " · AI translates meanwhile") : "📴 ${missing.map(l => l.name).join(", ")} offline · ${fetchMb} MB" + (small ? "" : " · tap to download")
+        text: len(fetching) > 0 ? "📥 ${missing.map(l => l.name).join(", ")} for offline · ${fetchPct}%" + (small ? "" : " · AI translates meanwhile") : "📴 ${missing.map(l => l.name).join(", ")} offline · ${fetchMb} MB" + (small ? "" : " · download in the launcher's settings › offline translation")
         fontSize: small ? 10 : 12
         color: soft
         align: center
-        maxLines: 1
-        onTap: { if a.code != "en" { translation("download", a.tag) }; if b.code != "en" { translation("download", b.tag) } }
+        maxLines: small ? 1 : 2
       }
     }
   }
