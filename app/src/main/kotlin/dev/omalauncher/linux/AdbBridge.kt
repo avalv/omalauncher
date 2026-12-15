@@ -64,6 +64,8 @@ class AdbBridge : ContentProvider() {
                     "talker" -> a.chooseTalker(Assistant.TalkerKind.valueOf(rest))
                     "stop-model" -> PhoneModel.stopNow()
                     "compact" -> a.debugCompact()
+                    "conversations" -> return@runBlocking a.debugConversations()
+                    "delete-titled" -> a.debugDelete(rest)
                     else -> throw IllegalArgumentException("assistant: state, open, hide, new, say <text>, heard <text>, talker <Phone|Claude|Codex|Off> or stop-model")
                 }
                 a.debugState()

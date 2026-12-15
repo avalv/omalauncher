@@ -614,6 +614,14 @@ class Assistant(
         send(t)
     }
 
+    fun debugConversations(): String =
+        conversations.all.joinToString("\n") { "${it.id} | ${it.title} | ${conversations.lines(it.id).size} lines" } + "\nfiles:\n" +
+            File(context.filesDir, "assistant").listFiles().orEmpty().sortedBy { it.lastModified() }.joinToString("\n") {
+                "${it.name} ${it.length()} ${java.text.SimpleDateFormat("MM-dd HH:mm", Locale.ROOT).format(it.lastModified())}"
+            }
+
+    fun debugDelete(prefix: String) = conversations.all.filter { it.title.startsWith(prefix) }.map { it.id }.forEach(::delete)
+
     fun debugCompact() = (talker as? PhoneTalker)?.compactNow()
 
     fun debugState(): String =

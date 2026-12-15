@@ -40,11 +40,34 @@ class Conversations(
 
     fun load() {
         all.clear()
-        val arr = runCatching { JSONArray(index.readText()) }.getOrNull() ?: return
+        val arr =
+            if (index.exists()) {
+                runCatching { JSONArray(index.readText()) }.getOrElse {
+                    Log.w("assistant", "the conversation list is unreadable; set aside, rebuilt from the conversations", it)
+                    index.renameTo(File(dir, "conversations.unreadable-${System.currentTimeMillis()}.json"))
+                    JSONArray()
+                }
+            } else {
+                JSONArray()
+            }
         for (i in 0 until arr.length()) {
-            val o = arr.getJSONObject(i)
+            val o = arr.optJSONObject(i) ?: continue
             val sessions = o.optJSONObject("sessions")?.let { s -> s.keys().asSequence().associateWith { s.getString(it) } }.orEmpty()
             all += Conversation(o.getString("id"), o.optString("title"), o.optString("agent"), o.optBoolean("pinned"), o.optLong("created"), o.optLong("updated"), sessions, o.optString("first"))
+        }
+        val known = all.map { it.id }.toSet()
+        val found =
+            dir.listFiles().orEmpty()
+                .mapNotNull { f -> Regex("lines-(.+)\\.json").matchEntire(f.name)?.groupValues?.get(1)?.takeIf { it !in known }?.let { it to f } }
+                .mapNotNull { (id, f) ->
+                    val first = lines(id).firstOrNull { it.who == "me" }?.text ?: return@mapNotNull null
+                    Conversation(id, first.take(TITLE), "claude", created = f.lastModified(), updated = f.lastModified(), first = first.take(FIRST))
+                }
+        if (found.isNotEmpty()) {
+            Log.i("assistant", "brought back ${found.size} conversations missing from the list")
+            all += found
+            all.sortByDescending { it.updated }
+            save()
         }
     }
 
@@ -121,5 +144,10 @@ class Conversations(
                 tmp.renameTo(f)
             }
         }.onFailure { Log.w("assistant", "couldn't save ${f.name}", it) }
+    }
+
+    private companion object {
+        const val TITLE = 40
+        const val FIRST = 80
     }
 }
