@@ -80,7 +80,11 @@ class Assistant(
         private set
     var dictating by mutableStateOf(false)
         private set
+    var said by mutableStateOf("")
+        private set
     private var dictated: ((String) -> Unit)? = null
+    val levels = mutableStateListOf<Float>().apply { repeat(LEVELS) { add(0f) } }
+    private var meter: AutoCloseable? = null
     var heard by mutableStateOf("")
         private set
     var level by mutableFloatStateOf(0f)
@@ -104,6 +108,7 @@ class Assistant(
     private var sentByHand: String? = null
     private var about: Pair<String, String>? = null
     private val disk = Executors.newSingleThreadExecutor()
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
 
     fun choosePermission(p: Permission) {
         permission = p
@@ -216,17 +221,19 @@ class Assistant(
         if (voice || dictating) return
         dictating = true
         dictated = done
+        said = ""
         heard = ""
         listen()
     }
 
     fun stopDictation() {
         if (!dictating) return
-        val t = heard
+        val t = listOf(said, heard).filter { it.isNotBlank() }.joinToString(" ").trim()
         dictating = false
+        said = ""
         heard = ""
         dropListening()
-        if (t.isNotBlank()) dictated?.invoke(t.trim())
+        if (t.isNotEmpty()) dictated?.invoke(t)
         dictated = null
     }
 
@@ -460,12 +467,37 @@ class Assistant(
         val h = Hearing()
         hearing = h
         listening = engine.listen(context, bus, ask, h)
+        meter = bus.listen(Meter(), failed = {})
     }
 
     private fun dropListening() {
         hearing = null
         listening?.cancel()
         listening = null
+        meter?.close()
+        meter = null
+        for (i in levels.indices) levels[i] = 0f
+    }
+
+    private inner class Meter : AudioBus.Listener {
+        private var sum = 0.0
+        private var count = 0
+
+        override fun heard(frame: FloatArray) {
+            for (x in frame) sum += x * x
+            count += frame.size
+            if (count < AudioBus.RATE / METER_HZ) return
+            val rms = kotlin.math.sqrt(sum / count)
+            sum = 0.0
+            count = 0
+            val l = ((20 * kotlin.math.log10(rms.coerceAtLeast(1e-6)) + 60) / 45).toFloat().coerceIn(0f, 1f)
+            main.post {
+                if (meter == null) return@post
+                levels.removeAt(0)
+                levels.add(l)
+                level = l
+            }
+        }
     }
 
     private inner class Hearing : Heard {
@@ -478,14 +510,13 @@ class Assistant(
             if (!voice) return
             if (text.count(Char::isLetter) >= 2 && speaker.speaking) speaker.stop()
             heard = text
-            level = (0.5f + text.length % 7 / 14f)
         }
 
         override fun phrase(phrase: Phrase) {
             if (hearing !== this) return
             if (dictating) {
                 heard = ""
-                phrase.text.trim().takeIf { it.isNotEmpty() }?.let { dictated?.invoke(it) }
+                phrase.text.trim().takeIf { it.isNotEmpty() }?.let { said = if (said.isEmpty()) it else "$said $it" }
                 return
             }
             if (!voice) return
@@ -563,6 +594,8 @@ class Assistant(
     companion object {
         private const val TITLE = 40
         private const val THUMB = 400
+        const val LEVELS = 28
+        private const val METER_HZ = 16
         const val MIN_RATE = 0.8f
         const val MAX_RATE = 2f
         private const val RECALL = 12

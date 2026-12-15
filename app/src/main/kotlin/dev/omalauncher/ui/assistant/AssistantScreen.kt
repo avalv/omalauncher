@@ -68,6 +68,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.withContext
@@ -212,10 +215,9 @@ fun AssistantScreen(
                 )
             } else {
                 Composer(
+                    assistant,
                     input,
                     pictures,
-                    dictating = assistant.dictating,
-                    heard = assistant.heard,
                     onAttach = { attachMenu = true },
                     onMic = { if (assistant.dictating) assistant.stopDictation() else withMic(voice = false) },
                     onVoice = { withMic(voice = true) },
@@ -613,15 +615,15 @@ private fun Pulse(warm: Boolean) {
 
 @Composable
 private fun Composer(
+    assistant: Assistant,
     input: TextFieldState,
     pictures: MutableList<String>,
-    dictating: Boolean,
-    heard: String,
     onAttach: () -> Unit,
     onMic: () -> Unit,
     onVoice: () -> Unit,
     onSend: () -> Unit,
 ) {
+    val dictating = assistant.dictating
     Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)) {
         if (pictures.isNotEmpty()) {
             Row(Modifier.padding(bottom = 6.dp, start = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -645,37 +647,73 @@ private fun Composer(
             verticalAlignment = Alignment.Bottom,
         ) {
             IconButton(Lines.Plus, Ember.fg, onClick = onAttach)
-            Box(Modifier.weight(1f).padding(horizontal = 4.dp, vertical = 10.dp)) {
-                if (input.text.isEmpty() && heard.isEmpty()) {
-                    BasicText(stringResource(if (dictating) R.string.assistant_listening else R.string.assistant_message_hint), style = Body.copy(color = Ember.faint))
-                }
-                BasicTextField(
-                    input,
-                    Modifier.fillMaxWidth(),
-                    textStyle = Body,
-                    cursorBrush = SolidColor(Ember.accent),
-                    lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 6),
-                )
-                if (heard.isNotEmpty() && dictating) {
-                    BasicText(
-                        (if (input.text.isBlank()) "" else input.text.toString().trimEnd() + " ") + heard,
-                        Modifier.fillMaxWidth().background(Ember.panel),
-                        style = Body.copy(color = Ember.muted),
+            Box(Modifier.weight(1f).heightIn(max = 160.dp).padding(horizontal = 4.dp, vertical = 10.dp)) {
+                if (dictating) {
+                    val typed = input.text.toString().trimEnd()
+                    val now = listOf(assistant.said, assistant.heard).filter { it.isNotBlank() }.joinToString(" ")
+                    val shown =
+                        buildAnnotatedString {
+                            append(typed)
+                            if (now.isNotEmpty()) {
+                                if (typed.isNotEmpty()) append(" ")
+                                withStyle(SpanStyle(color = Ember.muted)) { append(now) }
+                            }
+                        }
+                    if (shown.isEmpty()) {
+                        BasicText(stringResource(R.string.assistant_listening), style = Body.copy(color = Ember.faint))
+                    } else {
+                        BasicText(shown, Modifier.verticalScroll(rememberScrollState(), reverseScrolling = true), style = Body)
+                    }
+                } else {
+                    if (input.text.isEmpty()) BasicText(stringResource(R.string.assistant_message_hint), style = Body.copy(color = Ember.faint))
+                    BasicTextField(
+                        input,
+                        Modifier.fillMaxWidth(),
+                        textStyle = Body,
+                        cursorBrush = SolidColor(Ember.accent),
+                        lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 6),
                     )
                 }
             }
-            val empty = input.text.isBlank() && pictures.isEmpty()
+            val empty = input.text.isBlank() && pictures.isEmpty() && !dictating
             if (dictating) {
-                RoundButton(Lines.Stop, Ember.onAccent, Ember.accent, onClick = onMic)
+                RoundButton(Lines.Mic, Ember.onAccent, Ember.accent, onClick = onMic)
             } else {
                 IconButton(Lines.Mic, if (empty) Ember.fg else Ember.muted, onClick = onMic)
             }
             Spacer(Modifier.width(2.dp))
-            if (empty && !dictating) {
+            if (empty) {
                 RoundButton(Lines.Wave, Ember.bg, Ember.fg, onClick = onVoice)
             } else {
                 RoundButton(Lines.Send, Ember.bg, Ember.fg, onClick = onSend)
             }
+        }
+        AnimatedVisibility(dictating) {
+            Levels(assistant.levels, Modifier.padding(start = 18.dp, top = 8.dp).height(18.dp).width(140.dp))
+        }
+    }
+}
+
+@Composable
+private fun Levels(
+    levels: List<Float>,
+    modifier: Modifier,
+) {
+    Canvas(modifier) {
+        val n = levels.size
+        if (n == 0) return@Canvas
+        val step = size.width / n
+        val w = step * 0.45f
+        for ((i, l) in levels.withIndex()) {
+            val h = (size.height * (0.12f + 0.88f * l)).coerceAtLeast(w)
+            val x = i * step + step / 2
+            drawLine(
+                if (l > 0.05f) Ember.fg else Ember.faint,
+                Offset(x, (size.height - h) / 2),
+                Offset(x, (size.height + h) / 2),
+                strokeWidth = w,
+                cap = androidx.compose.ui.graphics.StrokeCap.Round,
+            )
         }
     }
 }
