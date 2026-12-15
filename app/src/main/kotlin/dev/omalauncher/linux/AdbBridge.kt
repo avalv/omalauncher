@@ -8,6 +8,8 @@ import android.os.Binder
 import android.os.Bundle
 import android.util.Log
 import dev.omalauncher.App
+import dev.omalauncher.assistant.Assistant
+import dev.omalauncher.assistant.PhoneModel
 import dev.omalauncher.hearing.Tuning
 import dev.omalauncher.translation.Translation
 import java.io.File
@@ -30,7 +32,8 @@ class AdbBridge : ContentProvider() {
         if (method == "log") return log(arg)
         if (method == "hear") return hear(arg)
         if (method == "record") return record(arg)
-        if (method != "exec") throw IllegalArgumentException("unknown method $method; use exec with the command as the argument, tune, translation, log, hear or record")
+        if (method == "assistant") return assistant(arg)
+        if (method != "exec") throw IllegalArgumentException("unknown method $method; use exec with the command as the argument, tune, translation, log, hear, record or assistant")
         val command = requireNotNull(arg) { "exec needs the command as its argument" }
         val timeout = (extras?.getString("timeout")?.toIntOrNull() ?: DEFAULT_TIMEOUT_S).coerceIn(1, MAX_TIMEOUT_S)
         Log.i(TAG, "exec from adb, up to ${timeout}s")
@@ -39,6 +42,34 @@ class AdbBridge : ContentProvider() {
             putInt("code", result.code)
             putString("out", result.out)
             putString("err", result.err)
+        }
+    }
+
+    private fun assistant(arg: String?): Bundle {
+        val (verb, rest) = (arg ?: "state").trim().split(" ", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+        val r = runtime
+        val out =
+            runBlocking(kotlinx.coroutines.Dispatchers.Main) {
+                val a = r.assistant
+                when (verb) {
+                    "state" -> {}
+                    "open" -> {
+                        a.opened(null)
+                        a.warm()
+                    }
+                    "hide" -> a.hidden()
+                    "new" -> a.newConversation()
+                    "say" -> a.send(rest)
+                    "heard" -> a.heardPhrase(rest)
+                    "talker" -> a.chooseTalker(Assistant.TalkerKind.valueOf(rest))
+                    "stop-model" -> PhoneModel.stopNow()
+                    else -> throw IllegalArgumentException("assistant: state, open, hide, new, say <text>, heard <text>, talker <Phone|Claude|Codex|Off> or stop-model")
+                }
+                a.debugState()
+            }
+        return Bundle().apply {
+            putInt("code", 0)
+            putString("out", out)
         }
     }
 

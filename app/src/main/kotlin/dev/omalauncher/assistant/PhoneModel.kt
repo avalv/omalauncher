@@ -2,6 +2,12 @@ package dev.omalauncher.assistant
 
 import android.app.ActivityManager
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import androidx.annotation.MainThread
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import android.util.Log
 import androidx.annotation.WorkerThread
 import dev.omalauncher.voice.ModelFiles
@@ -49,25 +55,101 @@ internal object PhoneModel {
     class Server(
         val port: Int,
         private val process: Process,
+        val gpu: Boolean,
+        val started: Long,
     ) {
+        @Volatile var saved = false
+
+        val pid: Long get() = Regex("pid=(\\d+)").find(process.toString())?.groupValues?.get(1)?.toLongOrNull() ?: -1
+
         val alive get() = process.isAlive
 
+        @WorkerThread
         fun stop() {
-            process.destroy()
+            process.destroyForcibly()
+            runCatching { process.waitFor(STOP_WAIT_S, java.util.concurrent.TimeUnit.SECONDS) }
         }
 
         fun url(path: String) = URL("http://127.0.0.1:$port$path")
     }
 
+    var loading by mutableStateOf(false)
+        private set
+
+    private val main = Handler(Looper.getMainLooper())
+    private val lock = Any()
+
+    @Volatile private var running: Server? = null
+
+    @Volatile private var starting: Process? = null
+
+    @Volatile private var stopped = false
+    private var users = 0
+    private val stopLater = Runnable { stopNow() }
+
+    @MainThread
+    fun acquire() {
+        users++
+        stopped = false
+        main.removeCallbacks(stopLater)
+    }
+
+    @MainThread
+    fun release() {
+        users = (users - 1).coerceAtLeast(0)
+        if (users == 0) main.postDelayed(stopLater, KEEP_MS)
+    }
+
+    fun status(): String {
+        val s = running?.takeIf { it.alive } ?: return "model: stopped, users $users, loading $loading"
+        val rss = runCatching { File("/proc/${s.pid}/status").readLines().firstOrNull { it.startsWith("VmRSS") }?.substringAfter(':')?.trim() }.getOrNull()
+        return "model: ${if (s.gpu) "GPU" else "CPU"}, pid ${s.pid}, rss $rss, users $users, loading $loading"
+    }
+
+    @MainThread
+    fun stopNow() {
+        stopped = true
+        starting?.destroyForcibly()
+        val r = running
+        running = null
+        if (r != null) Thread({ r.stop() }, "phone-model-stop").start()
+    }
+
+    private fun gpuKey(context: Context) = "gpu-broken-" + runCatching { context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode }.getOrDefault(0)
+
+    private fun gpuBroken(context: Context) = context.getSharedPreferences("phone-model", Context.MODE_PRIVATE).getBoolean(gpuKey(context), false)
+
+    private fun markGpuBroken(context: Context) {
+        Log.w(TAG, "the GPU build didn't come up; this version uses the CPU from now on")
+        context.getSharedPreferences("phone-model", Context.MODE_PRIVATE).edit().putBoolean(gpuKey(context), true).apply()
+    }
+
     @WorkerThread
-    fun start(context: Context): Server? = start(context, gpu = true) ?: start(context, gpu = false)
+    fun server(context: Context): Server? =
+        synchronized(lock) {
+            running?.takeIf { it.alive }?.let { return it }
+            if (stopped) return null
+            main.post { loading = true }
+            try {
+                val onGpu = if (gpuBroken(context)) null else start(context, gpu = true).also { if (it == null && !stopped) markGpuBroken(context) }
+                val s = onGpu ?: start(context, gpu = false)
+                if (stopped) {
+                    s?.stop()
+                    null
+                } else {
+                    s.also { running = it }
+                }
+            } finally {
+                main.post { loading = false }
+            }
+        }
 
     @WorkerThread
     private fun start(
         context: Context,
         gpu: Boolean,
     ): Server? {
-        if (!binary(context, gpu).canExecute()) return null
+        if (stopped || !binary(context, gpu).canExecute()) return null
         val dir = files.dir(context)
         File(dir, "Qwen3.5-0.8B-Q4_K_M.gguf").delete()
         val slots = File(context.noBackupFilesDir, "phone-model-slots").apply { mkdirs() }
@@ -86,35 +168,59 @@ internal object PhoneModel {
                 "--no-webui",
             ) + if (gpu) listOf("-ngl", "99") else emptyList()
         val p =
-            runCatching { ProcessBuilder(cmd).redirectErrorStream(true).start() }.getOrElse {
+            runCatching {
+                ProcessBuilder(cmd).redirectErrorStream(true).apply { if (gpu) environment()["LD_LIBRARY_PATH"] = "/system/lib64:/vendor/lib64" }.start()
+            }.getOrElse {
                 Log.w(TAG, "llama-server didn't start", it)
                 return null
             }
-        Thread({ runCatching { p.inputStream.bufferedReader().forEachLine { if (it.contains("error", true) || it.contains("loaded", true)) Log.i(TAG, it) } } }, "phone-model-log")
+        Thread({
+            var n = 0
+            runCatching {
+                p.inputStream.bufferedReader().forEachLine {
+                    if (n++ < FIRST_LINES || it.contains("error", true) || it.contains("loaded", true) || it.contains("offloaded")) Log.i(TAG, it)
+                }
+            }
+        }, "phone-model-log")
             .apply { isDaemon = true }.start()
-        val server = Server(port, p)
+        starting = p
+        val began = System.currentTimeMillis()
+        val server = Server(port, p, gpu, began)
         val until = System.currentTimeMillis() + LOAD_MS
-        while (System.currentTimeMillis() < until && p.isAlive) {
+        while (System.currentTimeMillis() < until && p.isAlive && !stopped) {
             val ok = runCatching { (server.url("/health").openConnection() as HttpURLConnection).run { connectTimeout = 500; readTimeout = 500; responseCode == 200 } }.getOrDefault(false)
             if (ok) {
+                starting = null
                 restore(server)
+                Log.i(TAG, "llama-server up on the ${if (gpu) "GPU" else "CPU"} in ${System.currentTimeMillis() - began} ms")
                 return server
             }
             Thread.sleep(250)
         }
-        Log.w(TAG, "llama-server didn't come up" + if (gpu) " on the GPU" else "")
-        p.destroy()
+        starting = null
+        if (!stopped) Log.w(TAG, "llama-server didn't come up" + if (gpu) " on the GPU" else "")
+        p.destroyForcibly()
+        runCatching { p.waitFor(STOP_WAIT_S, java.util.concurrent.TimeUnit.SECONDS) }
         return null
     }
 
     @WorkerThread
     private fun restore(server: Server) {
-        runCatching { post(server, "/slots/0?action=restore", JSONObject().put("filename", WARM)) }
+        runCatching { post(server, "/slots/0?action=restore", JSONObject().put("filename", WARM)) }.onFailure { Log.i(TAG, "no saved warm-up to restore: $it") }
     }
 
     @WorkerThread
-    fun save(server: Server) {
+    fun saveOnce(server: Server) {
+        if (server.saved) return
+        server.saved = true
+        save(server)
+    }
+
+    @WorkerThread
+    private fun save(server: Server) {
         runCatching { post(server, "/slots/0?action=save", JSONObject().put("filename", WARM)) }
+            .onSuccess { Log.i(TAG, "saved the warm-up: ${it.take(200)}") }
+            .onFailure { Log.w(TAG, "couldn't save the warm-up", it) }
     }
 
     @WorkerThread
@@ -135,5 +241,8 @@ internal object PhoneModel {
     private const val THREADS = 8
     private const val LOAD_MS = 60_000L
     private const val WARM = "warm.bin"
+    private const val KEEP_MS = 120_000L
+    private const val STOP_WAIT_S = 5L
+    private const val FIRST_LINES = 25
     private const val MIN_MEMORY = 7_000_000_000L
 }

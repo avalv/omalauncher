@@ -23,14 +23,34 @@ internal class PhoneTalker(
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "phone-talker").apply { isDaemon = true } }
     private val history = mutableListOf<JSONObject>()
 
-    @Volatile private var server: PhoneModel.Server? = null
-
     @Volatile private var closed = false
-    private var saved = false
+
+    override val fresh: Boolean get() = !asked
+
+    override val busy: Boolean get() = turning || synchronized(pending) { pending.isNotEmpty() }
+
+    @Volatile private var turning = false
+
+    private var asked = false
+
+    init {
+        PhoneModel.acquire()
+    }
 
     @MainThread
     override fun ask(text: String) {
-        worker.execute { turn(text) }
+        asked = true
+        synchronized(pending) { pending += text }
+        worker.execute { next() }
+    }
+
+    private val pending = mutableListOf<String>()
+
+    @WorkerThread
+    private fun next() {
+        val texts = synchronized(pending) { pending.toList().also { pending.clear() } }
+        if (texts.isEmpty()) return
+        turn(texts.joinToString("\n"))
     }
 
     @MainThread
@@ -40,25 +60,37 @@ internal class PhoneTalker(
 
     @MainThread
     override fun close() {
+        if (closed) return
         closed = true
-        worker.execute {
-            server?.stop()
-            server = null
-        }
         worker.shutdown()
+        PhoneModel.release()
     }
 
     @WorkerThread
-    private fun serverOrNull(): PhoneModel.Server? {
-        server?.takeIf { it.alive }?.let { return it }
-        if (closed) return null
-        return PhoneModel.start(context).also { server = it }
-    }
+    private fun serverOrNull(): PhoneModel.Server? = if (closed) null else PhoneModel.server(context)
 
     @WorkerThread
     private fun turn(text: String) {
-        val s = serverOrNull() ?: return post { events.done("phone model") }
-        history += JSONObject().put("role", "user").put("content", userText(text))
+        turning = true
+        try {
+            talk(text)
+        } finally {
+            turning = false
+        }
+    }
+
+    @WorkerThread
+    private fun finish(error: String?) {
+        turning = false
+        post { events.done(error) }
+    }
+
+    @WorkerThread
+    private fun talk(text: String) {
+        val s = serverOrNull() ?: return finish("phone model")
+        val content = userText(text)
+        Log.i(TAG, "user: ${content.take(300).replace('\n', ' ')}")
+        history += JSONObject().put("role", "user").put("content", content)
         trim()
         var error: String? = null
         for (round in 0 until ROUNDS) {
@@ -67,6 +99,7 @@ internal class PhoneTalker(
                 error = it.message ?: "phone model"
                 null
             } ?: break
+            Log.i(TAG, "round $round: ${reply.text.take(200).replace('\n', ' ')} ${reply.calls.joinToString { it.name + " " + it.args }}")
             val message = JSONObject().put("role", "assistant").put("content", reply.text)
             if (reply.calls.isEmpty()) {
                 history += message
@@ -74,29 +107,26 @@ internal class PhoneTalker(
             }
             message.put("tool_calls", JSONArray(reply.calls.map { it.json }))
             history += message
-            for (c in reply.calls) history += JSONObject().put("role", "tool").put("tool_call_id", c.id).put("content", run(c))
+            for (c in reply.calls) history += JSONObject().put("role", "tool").put("tool_call_id", c.id).put("content", run(c).take(TOOL_CHARS))
         }
-        if (!saved) {
-            saved = true
-            PhoneModel.save(s)
-        }
-        val e = error
-        post { events.done(e) }
+        finish(error)
+        PhoneModel.saveOnce(s)
     }
 
     private fun userText(text: String): String {
-        val said = text.substringAfter("<said>", "").substringBefore("</said>")
-        val result = Regex("""<result session="([^"]*)">([\s\S]*)</result>""").find(text)
-        val state = "(" + board().removePrefix("<board>").removeSuffix("</board>") + ")"
-        return when {
-            result != null -> "Большой агент ответил в сессии '${result.groupValues[1]}': ${result.groupValues[2]}\nПерескажи мне главное одной-двумя фразами. $state"
-            said.isNotEmpty() -> "$said\n$state"
-            else -> text
+        val parts = mutableListOf<String>()
+        Regex("""<recent>([\s\S]*?)</recent>""").find(text)?.let { parts += "Earlier in this conversation:\n" + it.groupValues[1].trim() }
+        for (m in Regex("""<result session="([^"]*)">([\s\S]*?)</result>""").findAll(text)) {
+            parts += "The big agent answered in session '${m.groupValues[1]}': ${m.groupValues[2].trim()}\nTell me the gist in one or two sentences."
         }
+        val said = Regex("""<said>([\s\S]*?)</said>""").findAll(text).map { it.groupValues[1].trim() }.filter { it.isNotEmpty() }.joinToString("\n")
+        if (said.isNotEmpty()) parts += said
+        if (parts.isEmpty()) parts += text
+        return parts.joinToString("\n\n") + "\n(" + board().removePrefix("<board>").removeSuffix("</board>") + ")"
     }
 
     private fun trim() {
-        while (history.size > KEEP) history.removeAt(0)
+        while (history.size > KEEP || (history.size > 1 && history.sumOf { it.toString().length } > MAX_CHARS)) history.removeAt(0)
         while (history.isNotEmpty() && history[0].optString("role") != "user") history.removeAt(0)
     }
 
@@ -172,10 +202,10 @@ internal class PhoneTalker(
         return when (c.name) {
             "agent_task" -> {
                 val mode = a.optString("mode").takeIf { it in setOf("queue", "new", "now") } ?: "queue"
-                val lane = a.optString("session").takeIf { it.isNotBlank() && mode != "new" }?.let { "$it" } ?: ""
+                val lane = a.optString("session").trim().takeIf { mode != "new" && LANE.matches(it) } ?: ""
                 val task = a.optString("task").replace('\n', ' ').trim()
                 if (task.isEmpty()) return "error: empty task"
-                post { events.text("\n@agent $mode $lane: $task\n") }
+                main.post { events.directive("@agent $mode $lane: $task") }
                 when (mode) {
                     "new" -> "передано агенту в новой параллельной сессии"
                     "now" -> "агент бросил текущее и делает это"
@@ -183,8 +213,8 @@ internal class PhoneTalker(
                 }
             }
             "agent_stop" -> {
-                val lane = a.optString("session").ifBlank { "main" }
-                post { events.text("\n@stop $lane\n") }
+                val lane = a.optString("session").trim().takeIf { LANE.matches(it) } ?: "main"
+                main.post { events.directive("@stop $lane") }
                 "остановлено"
             }
             "agent_status" -> board()
@@ -235,6 +265,9 @@ internal class PhoneTalker(
         private const val TAG = "phone-talker"
         private const val ROUNDS = 3
         private const val KEEP = 24
+        private const val MAX_CHARS = 14_000
+        private const val TOOL_CHARS = 2_000
+        private val LANE = Regex("[A-Za-z0-9]+")
 
         private const val SYSTEM =
             "You are the voice of a personal assistant on the user's phone and run on the phone itself, offline. The user " +

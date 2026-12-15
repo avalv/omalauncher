@@ -68,6 +68,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import dev.omalauncher.widgets.render.Markdown
+import dev.omalauncher.widgets.render.MarkdownLook
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -104,6 +106,7 @@ import dev.omalauncher.assistant.Assistant
 import dev.omalauncher.assistant.Conversation
 import dev.omalauncher.assistant.Line
 import dev.omalauncher.assistant.Permission
+import dev.omalauncher.assistant.PhoneModel
 import dev.omalauncher.system.hasPermission
 import kotlinx.coroutines.delay
 import java.io.File
@@ -477,10 +480,19 @@ private fun Message(
                     BasicText((assistant.agent?.name ?: "") + if (lane != "main") " · $lane" else "", style = Small.copy(fontSize = 12.sp))
                 }
                 Spacer(Modifier.height(3.dp))
-                BasicText(l.text, style = Body)
+                Rendered(l.text, Modifier)
             }
-        else -> BasicText(l.text, Modifier.fillMaxWidth().padding(horizontal = 18.dp), style = Body)
+        else -> Rendered(l.text, Modifier.fillMaxWidth().padding(horizontal = 18.dp))
     }
+}
+
+@Composable
+private fun Rendered(
+    text: String,
+    modifier: Modifier,
+) {
+    val shown = remember(text) { Markdown.render(text, MarkdownLook(Ember.accent, Ember.muted, Ember.panel2)) }
+    BasicText(shown, modifier, style = Body)
 }
 
 @Composable
@@ -504,7 +516,13 @@ private fun Picture(
 private fun Thinking() {
     val t = rememberInfiniteTransition()
     val a by t.animateFloat(0.3f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse))
-    Box(Modifier.padding(horizontal = 20.dp, vertical = 6.dp).size(10.dp).clip(CircleShape).background(Ember.fg.copy(alpha = a)))
+    Row(Modifier.padding(horizontal = 20.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(10.dp).clip(CircleShape).background(Ember.fg.copy(alpha = a)))
+        if (PhoneModel.loading) {
+            Spacer(Modifier.width(10.dp))
+            BasicText(stringResource(R.string.assistant_loading_model), style = Small)
+        }
+    }
 }
 
 @Composable

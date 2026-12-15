@@ -52,4 +52,5 @@
     <string name="assistant_speed">Konuşma hızı</string>
     <string name="assistant_settings">Ayarlar</string>
     <string name="assistant_talker_phone">Telefonda (Qwen, çevrimdışı)</string>
+    <string name="assistant_loading_model">model telefonda yükleniyor…</string>
 </resources>

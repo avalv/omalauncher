@@ -12,6 +12,10 @@ import dev.omalauncher.widgets.runtime.AgentChat
 import java.util.concurrent.Executors
 
 interface Chat {
+    val fresh: Boolean
+
+    val busy: Boolean
+
     fun ask(text: String)
 
     fun close()
@@ -28,6 +32,8 @@ class Talker(
         fun text(delta: String)
 
         fun done(error: String?)
+
+        fun directive(line: String)
     }
 
     private var link: AgentLink? = null
@@ -37,10 +43,15 @@ class Talker(
     private val main = Handler(Looper.getMainLooper())
     private val writer = Executors.newSingleThreadExecutor { Thread(it, "talker-write").apply { isDaemon = true } }
 
-    var busy = false
+    override var busy = false
         private set
 
+    override val fresh: Boolean get() = !asked
+
+    private var asked = false
+
     override fun ask(text: String) {
+        asked = true
         if (process?.isAlive != true && !start()) {
             events.done("talker")
             return

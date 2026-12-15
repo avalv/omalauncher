@@ -52,4 +52,5 @@
     <string name="assistant_speed">Velocidade da voz</string>
     <string name="assistant_settings">Configurações</string>
     <string name="assistant_talker_phone">No telefone (Qwen, offline)</string>
+    <string name="assistant_loading_model">carregando o modelo no telefone…</string>
 </resources>

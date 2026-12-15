@@ -52,4 +52,5 @@
     <string name="assistant_speed">Tốc độ giọng nói</string>
     <string name="assistant_settings">Cài đặt</string>
     <string name="assistant_talker_phone">Trên điện thoại (Qwen, ngoại tuyến)</string>
+    <string name="assistant_loading_model">đang tải mô hình trên điện thoại…</string>
 </resources>

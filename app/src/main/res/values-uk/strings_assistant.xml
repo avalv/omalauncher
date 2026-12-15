@@ -52,4 +52,5 @@
     <string name="assistant_speed">Швидкість мовлення</string>
     <string name="assistant_settings">Налаштування</string>
     <string name="assistant_talker_phone">На телефоні (Qwen, офлайн)</string>
+    <string name="assistant_loading_model">завантажую модель на телефоні…</string>
 </resources>

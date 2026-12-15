@@ -52,4 +52,5 @@
     <string name="assistant_speed">سرعة الصوت</string>
     <string name="assistant_settings">الإعدادات</string>
     <string name="assistant_talker_phone">على الهاتف (Qwen، دون اتصال)</string>
+    <string name="assistant_loading_model">جارٍ تحميل النموذج على الهاتف…</string>
 </resources>
