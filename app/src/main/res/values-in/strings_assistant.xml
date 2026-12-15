@@ -49,4 +49,5 @@
     <string name="assistant_agent_exited">agen keluar</string>
     <string name="assistant_agent_waiting">menunggu jawabanmu</string>
     <string name="assistant_agent_retrying">mencoba lagi</string>
+    <string name="assistant_speed">Kecepatan suara</string>
 </resources>

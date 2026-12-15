@@ -160,7 +160,7 @@ class Runtime(
 
     private val voiceSession = lazy { VoiceSession(context, proot, agents, speaker) }
     val voice by voiceSession
-    val assistant by lazy { Assistant(context, proot, agents, speaker, mic) }
+    val assistant by lazy { Assistant(context, proot, agents, speaker, mic) { Triple(voice.language, voice.voice, voice.rate) } }
 
     init {
         agents.release = { agent -> voiceSession.isInitialized() && voice.release(agent.bin) }

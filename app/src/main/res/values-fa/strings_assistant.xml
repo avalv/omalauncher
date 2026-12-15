@@ -49,4 +49,5 @@
     <string name="assistant_agent_exited">عامل بسته شد</string>
     <string name="assistant_agent_waiting">منتظر پاسخ شما</string>
     <string name="assistant_agent_retrying">تلاش دوباره</string>
+    <string name="assistant_speed">سرعت گفتار</string>
 </resources>

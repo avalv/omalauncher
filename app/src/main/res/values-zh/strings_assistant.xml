@@ -49,4 +49,5 @@
     <string name="assistant_agent_exited">智能体已退出</string>
     <string name="assistant_agent_waiting">等待你的回复</string>
     <string name="assistant_agent_retrying">正在重试</string>
+    <string name="assistant_speed">语速</string>
 </resources>

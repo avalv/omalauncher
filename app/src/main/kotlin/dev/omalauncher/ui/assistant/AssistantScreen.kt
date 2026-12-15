@@ -796,6 +796,17 @@ private fun Drawer(
             if (section == "talker") {
                 for (k in Assistant.TalkerKind.entries) Choice(stringResource(talkerName(k)), assistant.talkerKind == k) { assistant.chooseTalker(k) }
             }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Glyph(Lines.Wave, Ember.muted, 18.dp)
+                Spacer(Modifier.width(12.dp))
+                BasicText(stringResource(R.string.assistant_speed), Modifier.weight(1f), style = Body.copy(fontSize = 15.sp))
+            }
+            Row(Modifier.fillMaxWidth().padding(start = 48.dp, end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (r in Assistant.RATES) {
+                    val on = r == assistant.rate
+                    Pill("${r.toString().removeSuffix(".0")}×", if (on) Ember.accent else Ember.panel2, if (on) Ember.onAccent else Ember.fg) { assistant.chooseRate(r) }
+                }
+            }
             Row(
                 Modifier.fillMaxWidth().clickable { assistant.chooseReplacesVoice(!assistant.replacesVoice) }.padding(horizontal = 18.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,

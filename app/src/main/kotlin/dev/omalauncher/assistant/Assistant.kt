@@ -36,6 +36,7 @@ class Assistant(
     private val agents: AgentStore,
     private val speaker: Speaker,
     private val bus: AudioBus,
+    private val voiceOf: () -> Triple<String?, String?, Float>,
 ) {
     enum class TalkerKind { Claude, Codex, Off }
 
@@ -56,6 +57,20 @@ class Assistant(
         private set
     var replacesVoice by mutableStateOf(prefs.getBoolean("replacesVoice", true))
         private set
+
+    var rate by mutableFloatStateOf(prefs.getFloat("rate", 0f).takeIf { it in RATES } ?: voiceOf().third)
+        private set
+
+    fun chooseRate(r: Float) {
+        rate = r
+        prefs.edit().putFloat("rate", r).apply()
+        useVoice()
+    }
+
+    private fun useVoice() {
+        val (language, voice, _) = voiceOf()
+        speaker.use(language, voice, rate)
+    }
 
     var thinking by mutableStateOf(false)
         private set
@@ -220,6 +235,7 @@ class Assistant(
         if (voice) return
         voice = true
         heard = ""
+        useVoice()
         listen()
     }
 
@@ -537,6 +553,7 @@ class Assistant(
     companion object {
         private const val TITLE = 40
         private const val THUMB = 400
+        val RATES = listOf(1f, 1.25f, 1.5f, 1.75f, 2f)
         private const val RECALL = 12
         private const val PAUSE_MS = 700
         private val SAFE_ID = Regex("[A-Za-z0-9-]{8,80}")

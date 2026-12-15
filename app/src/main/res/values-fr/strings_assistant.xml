@@ -49,4 +49,5 @@
     <string name="assistant_agent_exited">l\'agent s\'est fermé</string>
     <string name="assistant_agent_waiting">attend ta réponse</string>
     <string name="assistant_agent_retrying">réessaie</string>
+    <string name="assistant_speed">Vitesse de la voix</string>
 </resources>
