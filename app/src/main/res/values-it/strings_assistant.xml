@@ -51,4 +51,5 @@
     <string name="assistant_agent_retrying">riprova</string>
     <string name="assistant_speed">Velocità della voce</string>
     <string name="assistant_settings">Impostazioni</string>
+    <string name="assistant_talker_phone">Sul telefono (Qwen, offline)</string>
 </resources>

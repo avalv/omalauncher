@@ -33,4 +33,6 @@
     <string name="ai_model_opus">Opus</string>
     <string name="ai_model_sonnet">Sonnet</string>
     <string name="ai_model_haiku">Haiku</string>
+    <string name="ai_phone_model">مدل روی گوشی</string>
+    <string name="ai_phone_model_about">صدای آفلاین دستیار: گفتگو می‌کند، یادداشت‌ها را در ~/notes نگه می‌دارد و کارهای بزرگ را به عامل می‌سپارد. تا وقتی دستیار باز است حدود ۴ گیگابایت حافظه می‌گیرد · %1$s</string>
 </resources>

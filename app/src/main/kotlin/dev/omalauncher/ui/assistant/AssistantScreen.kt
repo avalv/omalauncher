@@ -925,6 +925,7 @@ private fun Slider(
 
 private fun talkerName(k: Assistant.TalkerKind) =
     when (k) {
+        Assistant.TalkerKind.Phone -> R.string.assistant_talker_phone
         Assistant.TalkerKind.Claude -> R.string.assistant_talker_claude
         Assistant.TalkerKind.Codex -> R.string.assistant_talker_codex
         Assistant.TalkerKind.Off -> R.string.assistant_talker_off

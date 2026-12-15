@@ -33,4 +33,6 @@
     <string name="ai_model_opus">Opus</string>
     <string name="ai_model_sonnet">Sonnet</string>
     <string name="ai_model_haiku">Haiku</string>
+    <string name="ai_phone_model">Model di ponsel</string>
+    <string name="ai_phone_model_about">Suara offline asisten: mengobrol, mencatat di ~/notes, dan menyerahkan tugas besar ke agen. Memakai sekitar 4 GB memori selama asisten terbuka · %1$s</string>
 </resources>

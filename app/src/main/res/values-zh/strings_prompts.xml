@@ -33,4 +33,6 @@
     <string name="ai_model_opus">Opus</string>
     <string name="ai_model_sonnet">Sonnet</string>
     <string name="ai_model_haiku">Haiku</string>
+    <string name="ai_phone_model">手机上的模型</string>
+    <string name="ai_phone_model_about">助手的离线声音：聊天、在 ~/notes 中记笔记，并把较大的任务交给智能体。助手打开时约占 4 GB 内存 · %1$s</string>
 </resources>

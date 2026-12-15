@@ -39,7 +39,7 @@ class Assistant(
     private val bus: AudioBus,
     private val voiceOf: () -> Triple<String?, String?, Float>,
 ) {
-    enum class TalkerKind { Claude, Codex, Off }
+    enum class TalkerKind { Phone, Claude, Codex, Off }
 
     private val prefs = context.getSharedPreferences("assistant", Context.MODE_PRIVATE)
 
@@ -98,7 +98,7 @@ class Assistant(
 
     val conversation get() = current?.let(conversations::get)
 
-    private var talker: Talker? = null
+    private var talker: Chat? = null
     private var reply = StringBuilder()
     private var replyLine = -1
     private var spoken = 0
@@ -128,6 +128,14 @@ class Assistant(
     fun chooseReplacesVoice(on: Boolean) {
         replacesVoice = on
         prefs.edit().putBoolean("replacesVoice", on).apply()
+    }
+
+    fun warm() {
+        if (talker == null && talkerInUse == TalkerKind.Phone) (makeTalker() as? PhoneTalker)?.warm()
+    }
+
+    fun hidden() {
+        if (talker is PhoneTalker) closeTalker()
     }
 
     fun opened(edit: Pair<String, String>?) {
@@ -331,7 +339,15 @@ class Assistant(
         return "<recent>" + recent.joinToString("\n") { "${it.who}: ${it.text}" } + "</recent>\n"
     }
 
-    val talkerKinds: List<TalkerKind> get() = TalkerKind.entries.filter { it == TalkerKind.Off || binOf(it) in agents.installed.map(Agent::bin) }
+    val talkerKinds: List<TalkerKind>
+        get() =
+            TalkerKind.entries.filter {
+                when (it) {
+                    TalkerKind.Off -> true
+                    TalkerKind.Phone -> PhoneModel.ready(context)
+                    else -> binOf(it) in agents.installed.map(Agent::bin)
+                }
+            }
 
     val talkerInUse: TalkerKind get() = talkerKind.takeIf { it in talkerKinds } ?: talkerKinds.first()
 
@@ -339,10 +355,11 @@ class Assistant(
         when (k) {
             TalkerKind.Claude -> "claude"
             TalkerKind.Codex -> "codex"
-            TalkerKind.Off -> null
+            TalkerKind.Off, TalkerKind.Phone -> null
         }
 
-    private fun makeTalker(): Talker? {
+    private fun makeTalker(): Chat? {
+        if (talkerInUse == TalkerKind.Phone) return PhoneTalker(context, proot, ::board, TalkerEvents()).also { talker = it }
         val kind = binOf(talkerInUse) ?: return null
         return Talker(proot, kind, if (kind == "claude") "haiku" else null, TalkerEvents()).also { talker = it }
     }

@@ -51,4 +51,5 @@
     <string name="assistant_agent_retrying">yeniden deniyor</string>
     <string name="assistant_speed">Konuşma hızı</string>
     <string name="assistant_settings">Ayarlar</string>
+    <string name="assistant_talker_phone">Telefonda (Qwen, çevrimdışı)</string>
 </resources>

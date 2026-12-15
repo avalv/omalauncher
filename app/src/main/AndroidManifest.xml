@@ -380,6 +380,10 @@
             android:taskAffinity="${applicationId}.voice"
             android:theme="@style/Theme.Omalauncher.Window" />
 
+        <uses-native-library
+            android:name="libOpenCL.so"
+            android:required="false" />
+
         <activity
             android:name=".AssistantActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode"

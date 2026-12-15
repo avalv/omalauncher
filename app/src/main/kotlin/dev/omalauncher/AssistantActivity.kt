@@ -37,10 +37,16 @@ class AssistantActivity : InstantActivity() {
         return getString(R.string.voice_note_edit, spec.name) to editByVoicePrompt(spec)
     }
 
+    override fun onStart() {
+        super.onStart()
+        runtime.assistant.warm()
+    }
+
     override fun onStop() {
         if (!isChangingConfigurations) {
             runtime.assistant.stopDictation()
             runtime.assistant.stopVoice()
+            runtime.assistant.hidden()
         }
         super.onStop()
     }

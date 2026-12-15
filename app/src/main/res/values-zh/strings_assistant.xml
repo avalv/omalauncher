@@ -51,4 +51,5 @@
     <string name="assistant_agent_retrying">正在重试</string>
     <string name="assistant_speed">语速</string>
     <string name="assistant_settings">设置</string>
+    <string name="assistant_talker_phone">手机上（Qwen，离线）</string>
 </resources>

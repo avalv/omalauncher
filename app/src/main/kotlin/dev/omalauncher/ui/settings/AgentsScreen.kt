@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.settings
 
+import dev.omalauncher.assistant.PhoneModel
 import dev.omalauncher.theme.Style
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
@@ -61,6 +62,7 @@ fun AgentsScreen(
     val scope = rememberCoroutineScope()
     var agentsOpen by rememberSaveable { mutableStateOf(true) }
     var promptsOpen by rememberSaveable { mutableStateOf(false) }
+    var phoneOpen by rememberSaveable { mutableStateOf(false) }
     var widgetsOpen by rememberSaveable { mutableStateOf(false) }
     val list = rememberLazyListState()
     val promptAgent: (String, (String) -> String) -> Unit = { title, command ->
@@ -87,6 +89,8 @@ fun AgentsScreen(
                     )
                 }
             }
+            item(key = "phone-model-head") { SectionHead(stringResource(R.string.ai_phone_model), phoneOpen) { phoneOpen = !phoneOpen } }
+            if (phoneOpen) item(key = "phone-model") { ModelRow(PhoneModel.NAME, PhoneModel.files, null, R.string.ai_phone_model_about) }
             item(key = "prompts-head") { SectionHead(stringResource(R.string.prompts_title), promptsOpen) { promptsOpen = !promptsOpen } }
             if (promptsOpen) item(key = "prompts") { Prompts(runtime, promptAgent) }
             item(key = "widgets-head") { SectionHead(stringResource(R.string.ai_widgets), widgetsOpen) { widgetsOpen = !widgetsOpen } }

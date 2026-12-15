@@ -11,13 +11,19 @@ import dev.omalauncher.voice.LinkEvent
 import dev.omalauncher.widgets.runtime.AgentChat
 import java.util.concurrent.Executors
 
+interface Chat {
+    fun ask(text: String)
+
+    fun close()
+}
+
 @MainThread
 class Talker(
     private val proot: Proot,
     val agent: String,
     private val model: String?,
     private val events: Events,
-) {
+) : Chat {
     interface Events {
         fun text(delta: String)
 
@@ -34,7 +40,7 @@ class Talker(
     var busy = false
         private set
 
-    fun ask(text: String) {
+    override fun ask(text: String) {
         if (process?.isAlive != true && !start()) {
             events.done("talker")
             return
@@ -47,7 +53,7 @@ class Talker(
         if (busy) link?.cancel()
     }
 
-    fun close() {
+    override fun close() {
         val p = process
         process = null
         link = null
