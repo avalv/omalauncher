@@ -168,7 +168,7 @@ class Runtime(
 
     private val voiceSession = lazy { VoiceSession(context, proot, agents, speaker) }
     val voice by voiceSession
-    val assistant by lazy { Assistant(context, proot, agents, speaker, mic, androidApps) { Triple(voice.language, voice.voice, voice.rate) } }
+    val assistant by lazy { Assistant(context, proot, agents, speaker, mic) { Triple(voice.language, voice.voice, voice.rate) } }
 
     private val resumeDownloads =
         ResumeDownloads(context) {

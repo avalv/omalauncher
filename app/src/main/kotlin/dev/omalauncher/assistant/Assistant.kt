@@ -14,7 +14,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.omalauncher.R
-import dev.omalauncher.apps.AndroidAppCatalog
 import dev.omalauncher.audio.AudioBus
 import dev.omalauncher.hearing.Ask
 import dev.omalauncher.hearing.Ears
@@ -43,10 +42,8 @@ class Assistant(
     private val agents: AgentStore,
     private val speaker: Speaker,
     private val bus: AudioBus,
-    apps: AndroidAppCatalog,
     private val voiceOf: () -> Triple<String?, String?, Float>,
 ) {
-    private val tools = PhoneTools(context, apps)
 
     enum class TalkerKind { Phone, Claude, Codex, Off }
 
@@ -332,6 +329,7 @@ class Assistant(
     }
 
     private fun talk(message: String) {
+        if (talker != null && talkerOf != talkerInUse && talker?.busy != true) closeTalker()
         val t = talker ?: makeTalker() ?: return toAgent("main", "queue", message.substringAfter("<said>").substringBefore("</said>"))
         val fresh = t.fresh
         if (!thinking) {
@@ -359,7 +357,18 @@ class Assistant(
                 }
             }
 
-    val talkerInUse: TalkerKind get() = talkerKind.takeIf { it in talkerKinds } ?: talkerKinds.first()
+    val talkerInUse: TalkerKind
+        get() {
+            val kinds = talkerKinds
+            val chosen = talkerKind.takeIf { it in kinds } ?: kinds.first()
+            return if (chosen != TalkerKind.Phone && chosen != TalkerKind.Off && TalkerKind.Phone in kinds && !online()) TalkerKind.Phone else chosen
+        }
+
+    private fun online(): Boolean {
+        val cm = context.getSystemService(android.net.ConnectivityManager::class.java) ?: return true
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+        return caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    }
 
     private fun binOf(k: TalkerKind) =
         when (k) {
@@ -368,8 +377,11 @@ class Assistant(
             TalkerKind.Off, TalkerKind.Phone -> null
         }
 
+    private var talkerOf: TalkerKind? = null
+
     private fun makeTalker(): Chat? {
-        if (talkerInUse == TalkerKind.Phone) return PhoneTalker(context, proot, ::board, tools, TalkerEvents(current)).also { talker = it }
+        talkerOf = talkerInUse
+        if (talkerInUse == TalkerKind.Phone) return PhoneTalker(context, proot, ::board, TalkerEvents(current)).also { talker = it }
         val kind = binOf(talkerInUse) ?: return null
         return Talker(proot, kind, if (kind == "claude") "haiku" else null, TalkerEvents(current)).also { talker = it }
     }
@@ -377,6 +389,15 @@ class Assistant(
     private inner class TalkerEvents(
         private val conversation: String?,
     ) : Talker.Events {
+        override fun retract() {
+            reply = StringBuilder()
+            if (replyLine in lines.indices) {
+                lines.removeAt(replyLine)
+                replyLine = -1
+            }
+            spoken = 0
+        }
+
         override fun directive(line: String) {
             if (current != conversation && conversation != null) return
             DIRECTIVE.find(line)?.let { m -> act(m.groupValues[1], m.groupValues[2], m.groupValues[3], m.groupValues[4]) }
@@ -564,7 +585,8 @@ class Assistant(
                 return
             }
             if (!voice) return
-            if (speaker.speaking && text.trim().split(Regex("\\s+")).count { w -> w.count(Char::isLetter) >= 2 } >= BARGE_WORDS) speaker.stop()
+            val words = text.trim().lowercase().split(Regex("\\s+")).map { w -> w.filter(Char::isLetter) }.filter { it.length >= 2 }
+            if (speaker.speaking && (words.size >= BARGE_WORDS || words.singleOrNull() in STOPS)) speaker.stop()
             heard = text
         }
 
@@ -637,6 +659,7 @@ class Assistant(
     private fun noise(t: String): Boolean {
         val words = t.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
         if (words.isEmpty()) return true
+        if (words.size == 1 && words[0] in STOPS) return false
         val echo = speaker.speaking || System.currentTimeMillis() - lastSpoke < ECHO_MS
         if (echo && words.size < BARGE_WORDS) return true
         val waiting = runs.any { it.asks.isNotEmpty() }
@@ -693,6 +716,7 @@ class Assistant(
         private const val TITLE = 40
         private const val THUMB = 400
         private const val BARGE_WORDS = 2
+        private val STOPS = setOf("стоп", "хватит", "отмена", "нет", "stop", "cancel", "no", "wait", "подожди", "погоди")
         private const val DEBUG_LINES = 12
         private const val ECHO_MS = 1200L
         private val FILLERS = setOf("ага", "угу", "ой", "ох", "ах", "эх", "эм", "мм", "хм", "а", "о", "э", "ну", "okay", "ok", "oh", "ohh", "ah", "uh", "um", "hm", "hmm")

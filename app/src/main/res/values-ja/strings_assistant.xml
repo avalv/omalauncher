@@ -53,4 +53,12 @@
     <string name="assistant_settings">設定</string>
     <string name="assistant_talker_phone">スマホ上 (Qwen、オフライン)</string>
     <string name="assistant_loading_model">スマホでモデルを読み込み中…</string>
+    <string name="assistant_done_note">%1$s に保存しました。</string>
+    <string name="assistant_done_agent">エージェントに渡しました。</string>
+    <string name="assistant_done_agent_parallel">並行するエージェントのセッションで開始しました。</string>
+    <string name="assistant_done_agent_now">エージェントは今の作業をやめてこれに取りかかりました。</string>
+    <string name="assistant_done_agent_stop">エージェントを止めました。</string>
+    <string name="assistant_done_nothing_to_stop">エージェントは今何もしていません。</string>
+    <string name="assistant_done_failed">うまくいきませんでした。</string>
+    <string name="assistant_done_cant_phone">アラーム、タイマー、電話、設定はスマホ本体のアシスタントの担当です。</string>
 </resources>

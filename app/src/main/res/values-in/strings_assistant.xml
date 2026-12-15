@@ -53,4 +53,12 @@
     <string name="assistant_settings">Setelan</string>
     <string name="assistant_talker_phone">Di ponsel (Qwen, offline)</string>
     <string name="assistant_loading_model">memuat model di ponsel…</string>
+    <string name="assistant_done_note">Disimpan ke %1$s.</string>
+    <string name="assistant_done_agent">Sudah kuserahkan ke agen.</string>
+    <string name="assistant_done_agent_parallel">Dimulai di sesi agen paralel.</string>
+    <string name="assistant_done_agent_now">Agen meninggalkan tugasnya untuk ini.</string>
+    <string name="assistant_done_agent_stop">Agen dihentikan.</string>
+    <string name="assistant_done_nothing_to_stop">Agen sedang tidak mengerjakan apa pun.</string>
+    <string name="assistant_done_failed">Tidak berhasil.</string>
+    <string name="assistant_done_cant_phone">Alarm, timer, panggilan, dan pengaturan adalah tugas asisten bawaan ponselmu.</string>
 </resources>

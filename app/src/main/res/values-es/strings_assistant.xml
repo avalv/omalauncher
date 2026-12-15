@@ -53,4 +53,12 @@
     <string name="assistant_settings">Ajustes</string>
     <string name="assistant_talker_phone">En el teléfono (Qwen, sin conexión)</string>
     <string name="assistant_loading_model">cargando el modelo en el teléfono…</string>
+    <string name="assistant_done_note">Guardado en %1$s.</string>
+    <string name="assistant_done_agent">Se lo pasé al agente.</string>
+    <string name="assistant_done_agent_parallel">Lo empecé en una sesión paralela del agente.</string>
+    <string name="assistant_done_agent_now">El agente dejó su tarea por esto.</string>
+    <string name="assistant_done_agent_stop">Detuve al agente.</string>
+    <string name="assistant_done_nothing_to_stop">El agente no está haciendo nada.</string>
+    <string name="assistant_done_failed">No funcionó.</string>
+    <string name="assistant_done_cant_phone">Alarmas, temporizadores, llamadas y ajustes son cosa del asistente de tu teléfono.</string>
 </resources>

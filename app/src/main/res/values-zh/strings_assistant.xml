@@ -53,4 +53,12 @@
     <string name="assistant_settings">设置</string>
     <string name="assistant_talker_phone">手机上（Qwen，离线）</string>
     <string name="assistant_loading_model">正在手机上加载模型…</string>
+    <string name="assistant_done_note">已保存到 %1$s。</string>
+    <string name="assistant_done_agent">已交给智能体。</string>
+    <string name="assistant_done_agent_parallel">已在并行的智能体会话中开始。</string>
+    <string name="assistant_done_agent_now">智能体已放下当前任务来做这个。</string>
+    <string name="assistant_done_agent_stop">已停止智能体。</string>
+    <string name="assistant_done_nothing_to_stop">智能体现在没有在做任何事。</string>
+    <string name="assistant_done_failed">没有成功。</string>
+    <string name="assistant_done_cant_phone">闹钟、计时器、电话和设置请交给手机自带的助手。</string>
 </resources>

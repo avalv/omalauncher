@@ -53,4 +53,12 @@
     <string name="assistant_settings">الإعدادات</string>
     <string name="assistant_talker_phone">على الهاتف (Qwen، دون اتصال)</string>
     <string name="assistant_loading_model">جارٍ تحميل النموذج على الهاتف…</string>
+    <string name="assistant_done_note">حُفظ في %1$s.</string>
+    <string name="assistant_done_agent">أرسلته إلى الوكيل.</string>
+    <string name="assistant_done_agent_parallel">بدأته في جلسة موازية للوكيل.</string>
+    <string name="assistant_done_agent_now">ترك الوكيل مهمته من أجل هذا.</string>
+    <string name="assistant_done_agent_stop">أوقفت الوكيل.</string>
+    <string name="assistant_done_nothing_to_stop">الوكيل لا يفعل شيئاً الآن.</string>
+    <string name="assistant_done_failed">لم ينجح ذلك.</string>
+    <string name="assistant_done_cant_phone">المنبّهات والمؤقّتات والمكالمات والإعدادات من شأن مساعد هاتفك.</string>
 </resources>

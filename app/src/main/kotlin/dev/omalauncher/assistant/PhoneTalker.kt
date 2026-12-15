@@ -6,6 +6,7 @@ import android.os.Looper
 import android.util.Log
 import androidx.annotation.MainThread
 import androidx.annotation.WorkerThread
+import dev.omalauncher.R
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.linux.shellQuote
 import org.json.JSONArray
@@ -13,11 +14,16 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.util.concurrent.Executors
 
+class Done(
+    val forModel: String,
+    val said: String? = null,
+    val failed: Boolean = forModel.startsWith("error"),
+)
+
 internal class PhoneTalker(
     private val context: Context,
     private val proot: Proot,
     private val board: () -> String,
-    private val tools: PhoneTools,
     private val events: Talker.Events,
 ) : Chat {
     private val main = Handler(Looper.getMainLooper())
@@ -90,12 +96,15 @@ internal class PhoneTalker(
     private fun talk(text: String) {
         val s = serverOrNull() ?: return finish("phone model")
         val content = userText(text)
-        said = text.lowercase()
+        said = Regex("""<said>([\s\S]*?)</said>""").findAll(text).joinToString("\n") { it.groupValues[1] }.lowercase()
         stopped = false
         Log.i(TAG, "user: ${content.take(300).replace('\n', ' ')}")
         history += JSONObject().put("role", "user").put("content", content)
         trim()
         var error: String? = null
+        var nudged = false
+        var failed = false
+        var answered = false
         for (round in 0 until ROUNDS) {
             val reply = runCatching { complete(s) }.getOrElse {
                 Log.w(TAG, "the phone model failed", it)
@@ -105,16 +114,49 @@ internal class PhoneTalker(
             Log.i(TAG, "round $round: ${reply.text.take(200).replace('\n', ' ')} ${reply.calls.joinToString { it.name + " " + it.args }}")
             val message = JSONObject().put("role", "assistant").put("content", reply.text)
             if (reply.calls.isEmpty()) {
+                val claims = CLAIM.containsMatchIn(reply.text)
+                if (claims && failed) {
+                    val honest = context.getString(R.string.assistant_done_failed)
+                    history += JSONObject().put("role", "assistant").put("content", honest)
+                    post {
+                        events.retract()
+                        events.text(honest)
+                    }
+                    answered = true
+                    break
+                }
                 history += message
+                if (!nudged && "<said>" in text && claims) {
+                    nudged = true
+                    history += JSONObject().put("role", "user").put("content", NUDGE)
+                    post { events.retract() }
+                    continue
+                }
+                answered = true
                 break
             }
             message.put("tool_calls", JSONArray(reply.calls.map { it.json }))
             history += message
-            for (c in reply.calls) {
-                val out = run(c).take(TOOL_CHARS)
-                Log.i(TAG, "tool ${c.name} -> ${out.take(120).replace('\n', ' ')}")
-                history += JSONObject().put("role", "tool").put("tool_call_id", c.id).put("content", out)
+            val results = reply.calls.map { c -> run(c).also { Log.i(TAG, "tool ${c.name} -> ${it.forModel.take(120).replace('\n', ' ')}") } }
+            for ((c, r) in reply.calls.zip(results)) history += JSONObject().put("role", "tool").put("tool_call_id", c.id).put("content", r.forModel.take(TOOL_CHARS))
+            failed = failed || results.any { it.failed }
+            val spoken = results.mapNotNull { it.said }
+            if (spoken.size == results.size) {
+                val line = spoken.distinct().joinToString(" ")
+                history += JSONObject().put("role", "assistant").put("content", line)
+                post {
+                    events.retract()
+                    events.text(line)
+                }
+                Log.i(TAG, "said for the tools: $line")
+                answered = true
+                break
             }
+        }
+        if (!answered && error == null) {
+            val honest = context.getString(R.string.assistant_done_failed)
+            history += JSONObject().put("role", "assistant").put("content", honest)
+            post { events.text(honest) }
         }
         finish(error)
         PhoneModel.saveOnce(s)
@@ -178,7 +220,10 @@ internal class PhoneTalker(
         val said = Regex("""<said>([\s\S]*?)</said>""").findAll(text).map { it.groupValues[1].trim() }.filter { it.isNotEmpty() }.joinToString("\n")
         if (said.isNotEmpty()) parts += said
         if (parts.isEmpty()) parts += text
-        return parts.joinToString("\n\n") + "\n(" + board().removePrefix("<board>").removeSuffix("</board>") + ")"
+        val now = java.text.SimpleDateFormat("EEEE d MMMM yyyy, HH:mm", java.util.Locale.ENGLISH).format(java.util.Date())
+        val notes = sh("ls -1 ~/notes 2>/dev/null | head -30").lines().filter { it.isNotBlank() && it != "(пусто)" }.joinToString(", ").ifEmpty { "none" }
+        val agent = board().removePrefix("<board>").removeSuffix("</board>")
+        return "[Now: $now. Notes in ~/notes: $notes. Agent: $agent.]\n" + parts.joinToString("\n\n")
     }
 
     private fun trim() {
@@ -255,38 +300,82 @@ internal class PhoneTalker(
     }
 
     @WorkerThread
-    private fun run(c: Call): String {
+    private fun run(c: Call): Done {
         val a = c.args
         return when (c.name) {
             "agent_task" -> {
-                if (stopped) return "not started: the agent was just stopped as the user asked; don't restart it"
+                if (stopped) return Done("not started: the agent was just stopped as the user asked; don't restart it")
+                if (PHONE_ONLY.containsMatchIn(said)) return Done("error: the phone's own things are for the phone's own assistant", context.getString(R.string.assistant_done_cant_phone))
                 val asked = a.optString("mode").takeIf { it in setOf("queue", "new", "now") } ?: "queue"
-                val mode = if (asked == "new" && PARALLEL.none { it in said }) "queue" else asked
+                val busy = BUSY.containsMatchIn(board())
+                val mode =
+                    when {
+                        asked == "new" && PARALLEL.none { it in said } -> "queue"
+                        asked == "now" && !busy -> "queue"
+                        else -> asked
+                    }
                 val lane = a.optString("session").trim().takeIf { mode != "new" && LANE.matches(it) } ?: ""
                 val task = a.optString("task").replace('\n', ' ').trim()
-                if (task.isEmpty()) return "error: empty task"
+                if (task.isEmpty()) return Done("error: empty task")
                 main.post { events.directive("@agent $mode $lane: $task") }
                 when (mode) {
-                    "new" -> "передано агенту в новой параллельной сессии"
-                    "now" -> "агент бросил текущее и делает это"
-                    else -> "поставлено агенту в очередь"
+                    "new" -> Done("handed to the agent in a new parallel session; not done yet", context.getString(R.string.assistant_done_agent_parallel))
+                    "now" -> Done("the agent dropped its task to do this; not done yet", context.getString(R.string.assistant_done_agent_now))
+                    else -> Done("queued for the agent; not done yet", context.getString(R.string.assistant_done_agent))
                 }
             }
             "agent_stop" -> {
+                if (!BUSY.containsMatchIn(board())) return Done("nothing was running", context.getString(R.string.assistant_done_nothing_to_stop))
                 stopped = true
                 val lane = a.optString("session").trim().takeIf { LANE.matches(it) } ?: "main"
                 main.post { events.directive("@stop $lane") }
-                "остановлено"
+                Done("stopped", context.getString(R.string.assistant_done_agent_stop))
             }
-            "agent_status" -> board()
-            "set_timer", "set_alarm", "open_app", "phone_setting" -> onMain { tools.run(c.name, a) }
-            "read_file" -> sh("cat -- ${path(a.optString("path"))} | head -c 8000")
-            "list_files" -> sh("ls -1 -- ${path(a.optString("folder").ifBlank { "~/notes" })}")
-            "write_file" -> write(a.optString("path"), a.optString("content"), append = false)
-            "append_file" -> write(a.optString("path"), a.optString("content"), append = true)
-            else -> "error: no tool ${c.name}"
+            "agent_status" -> Done(board())
+            "read_file" -> {
+                val out = sh("cat -- ${path(existing(notePath(a.optString("path"))))} 2>&1 | head -c 8000")
+                if ("No such file" in out) Done("error: no such note; the notes are: " + sh("ls -1 ~/notes 2>/dev/null").lines().joinToString(", ")) else Done(out)
+            }
+            "list_files" -> Done(sh("ls -1 -- ${path(a.optString("folder").ifBlank { "~/notes" })}"))
+            "write_file", "append_file" -> {
+                var name = existing(notePath(a.optString("path")))
+                if (NEW_NOTE.containsMatchIn(said) && name.startsWith("~/notes/") && stemOf(name).let { it.isNotEmpty() && it !in said.replace(Regex("[^\\p{L}\\p{N}]"), "") }) {
+                    val slug = a.optString("content").lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length > 2 }.take(SLUG_WORDS).joinToString("_").ifEmpty { "note" }
+                    val fresh = "~/notes/$slug.md"
+                    if (sh("test -e ${path(fresh)} && echo yes").trim() != "yes") name = fresh
+                }
+                val replace = c.name == "write_file" && OVERWRITE.containsMatchIn(said)
+                val exists = sh("test -e ${path(name)} && echo yes").trim() == "yes"
+                val out = write(name, a.optString("content"), append = exists && !replace)
+                if (out == "ok") Done("saved to $name", context.getString(R.string.assistant_done_note, name)) else Done(out)
+            }
+            else -> Done("error: no tool ${c.name}")
         }
     }
+
+    private fun notePath(p: String) = p.trim().let { if ('/' in it || it.startsWith("~")) it else "~/notes/$it" }
+
+    @WorkerThread
+    private fun existing(name: String): String {
+        if (!name.startsWith("~/notes/")) return name
+        val stem = stemOf(name)
+        if (stem.isEmpty()) return name
+        val notes = sh("ls -1 ~/notes 2>/dev/null").lines().filter { it.isNotBlank() && it != "(пусто)" }
+        if (notes.any { "~/notes/$it" == name }) return name
+        val near = notes.filter { n -> stemOf(n).let { it.isNotEmpty() && (it in stem || stem in it || alike(it, stem)) } }
+        return near.singleOrNull()?.let { "~/notes/$it" } ?: name
+    }
+
+    private fun alike(
+        a: String,
+        b: String,
+    ): Boolean {
+        val shared = a.zip(b).takeWhile { (x, y) -> x == y }.size
+        return shared >= ALIKE_MIN && shared >= minOf(a.length, b.length) - ALIKE_ENDING
+    }
+
+    private fun stemOf(name: String) =
+        name.substringAfterLast('/').substringBeforeLast('.').lowercase().replace(Regex("список|list|заметк[аи]|note|[^\\p{L}\\p{N}]"), "")
 
     private fun path(p: String): String {
         val t = p.trim().ifEmpty { "~/notes" }
@@ -300,7 +389,7 @@ internal class PhoneTalker(
         append: Boolean,
     ): String {
         if (p.isBlank()) return "error: no path"
-        val q = path(if ('/' in p || p.startsWith("~")) p else "~/notes/$p")
+        val q = path(notePath(p))
         return runCatching {
             val proc = proot.process("mkdir -p \"\$(dirname $q)\" && cat ${if (append) ">>" else ">"} $q").redirectErrorStream(true).start()
             proc.outputStream.use { it.write((if (append) "\n" + content else content).toByteArray()) }
@@ -319,25 +408,29 @@ internal class PhoneTalker(
             out.ifBlank { "(пусто)" }
         }.getOrElse { "error: ${it.message}" }
 
-    @WorkerThread
-    private fun onMain(f: () -> String): String {
-        val done = java.util.concurrent.CountDownLatch(1)
-        var out = "error: the phone didn't answer"
-        main.post {
-            out = runCatching(f).getOrElse { "error: ${it.message}" }
-            done.countDown()
-        }
-        done.await(MAIN_WAIT_S, java.util.concurrent.TimeUnit.SECONDS)
-        return out
-    }
-
     private fun post(f: () -> Unit) {
         main.post { if (!closed) f() }
     }
 
     companion object {
         private const val TAG = "phone-talker"
-        private const val ROUNDS = 3
+        private const val ROUNDS = 4
+        private val PHONE_ONLY = Regex("(?iu)будильник|таймер|позвон|набери|смс|sms|сообщени|уведомлени|фонар|громкост|\\b(alarm|timer|call|notification|flashlight|volume)")
+        private val BUSY = Regex("busy with")
+        private val NEW_NOTE = Regex("(?iu)\\b(мысль|идею|идея|заметку|новую заметку|запомни|note|idea|thought)\\b")
+        private const val SLUG_WORDS = 3
+        private const val ALIKE_MIN = 4
+        private const val ALIKE_ENDING = 2
+        private val OVERWRITE = Regex("(?iu)перезапиш|замени|очисти|с нуля|overwrite|replace")
+        private val CLAIM =
+            Regex(
+                "(?iu)\\b(включаю|включил[аи]?|выключаю|выключил[аи]?|увеличиваю|увеличил[аи]?|уменьшаю|уменьшил[аи]?|ставлю|поставил[аи]?|" +
+                    "установил[аи]?|открываю|открыл[аи]?|записываю|записал[аи]?|отменяю|отменил[аи]?|передаю|передал[аи]?|" +
+                    "поставлен[аоы]?|установлен[аоы]?|включ[её]н[аоы]?|выключен[аоы]?|отмен[её]н[аоы]?|сохран[её]н[аоы]?|записан[аоы]?|" +
+                    "готово|сделано|done|turning|turned|set|opening|opened|saved|cancelled)\\b",
+            )
+        private const val NUDGE =
+            "(You said you did something but called no tool, so nothing happened. Call the tool now, or tell the user you can't do it.)"
         private const val KEEP_RECENT = 8
         private val PARALLEL = listOf("параллел", "одновремен", "заодно", "в то же время", "parallel", "at the same time", "meanwhile", "simultaneous")
         private const val COMPACT_AT = 0.6
@@ -347,24 +440,27 @@ internal class PhoneTalker(
                 "without the full text: the user's facts and preferences, decisions, file names and their contents in short, " +
                 "tasks given to the big agent and their state, open questions. Write it in the user's language, as short notes, " +
                 "under 150 words."
-        private const val MAIN_WAIT_S = 10L
         private val MAX_CHARS = PhoneModel.CONTEXT * 3
         private const val TOOL_CHARS = 2_000
         private val LANE = Regex("[A-Za-z0-9]+")
 
-        private const val SYSTEM =
+        internal const val SYSTEM =
             "You are the voice of a personal assistant on the user's phone and run on the phone itself, offline. The user " +
                 "talks by voice, and speech recognition makes mistakes. Your replies are read aloud: answer in the user's " +
-                "language in one or two short sentences, with no markdown, lists or emoji. Do simple things yourself with tools: " +
-                "notes and documents in the phone's Linux (in ~/notes), timers, alarms, opening apps, the flashlight, volume and Do Not Disturb; " +
-                "Wi-Fi, Bluetooth and brightness only open their panel, as Android doesn't let apps switch them. Anything that needs the internet, research, code, " +
-                "complex reasoning or many steps goes to the big agent through agent_task; don't invent facts. The big agent " +
-                "has one session 'main' by default: queue new tasks (mode 'queue'); open a parallel session (mode 'new') only " +
-                "when the user explicitly asks for things in parallel or at the same time; interrupt (mode 'now' or agent_stop) " +
-                "only when they ask to stop, cancel or switch. When they just want to chat, discuss or get advice, answer " +
-                "yourself without tools. Each user message ends with the agent's state in parentheses. About yourself, if asked: you " +
-                "are Qwen3.5 4B running on the phone's own chip, GPU when it can, with a 32 thousand token context; older parts of " +
-                "a long conversation get summarized."
+                "language in one or two short sentences, with no markdown, lists or emoji. Each user message starts with the current " +
+                "date and time, the user's notes and the agent's state in square brackets: use them, for example when asked the time. " +
+                "You chat, keep notes in ~/notes (read, write, add to them; a new thought or idea goes into a new note with a short " +
+                "name of its own, unless the user names an existing note; open a note only when the user asks about notes) and " +
+                "hand work to the big agent. You don't control the " +
+                "phone: for alarms, timers, calls, messages, apps or settings say in a few words that the phone's own assistant " +
+                "does that. Never say a thing is done unless a tool's result says so; the agent's results come later as messages. " +
+                "Anything that needs the internet, current facts, research, code, complex reasoning or many steps goes to the big " +
+                "agent through agent_task, written in the user's language; don't invent facts. The big agent has one session " +
+                "'main': queue new tasks (mode 'queue'); open a parallel session (mode 'new') only when the user asks for things " +
+                "in parallel or at the same time; interrupt (mode 'now' or agent_stop) only when they ask to stop, cancel or " +
+                "switch. When they ask how the agent is doing, answer from its state. When they just want to chat, discuss or get " +
+                "advice, answer yourself without tools. About yourself, if asked: you are Qwen3.5 4B running on the phone's own " +
+                "chip, GPU when it can, with a 32 thousand token context; older parts of a long conversation get summarized."
 
         private fun tool(
             name: String,
@@ -379,34 +475,16 @@ internal class PhoneTalker(
 
         private fun str(description: String? = null) = JSONObject().put("type", "string").apply { description?.let { put("description", it) } }
 
-        private val TOOLS =
+        internal val TOOLS =
             JSONArray()
                 .put(tool("read_file", "Read a text file in the phone's Linux home.", JSONObject().put("path", str()), listOf("path")))
                 .put(tool("write_file", "Create or overwrite a text file (Markdown is fine) in the phone's Linux home.", JSONObject().put("path", str()).put("content", str()), listOf("path", "content")))
                 .put(tool("append_file", "Append text to the end of a file.", JSONObject().put("path", str()).put("content", str()), listOf("path", "content")))
-                .put(tool("open_app", "Open an Android app by its name.", JSONObject().put("name", str()), listOf("name")))
-                .put(
-                    tool(
-                        "set_timer",
-                        "Start a countdown timer.",
-                        JSONObject().put("minutes", JSONObject().put("type", "number")).put("label", str()),
-                        listOf("minutes"),
-                    ),
-                ).put(tool("set_alarm", "Set an alarm at a time of day.", JSONObject().put("time", str("HH:MM, 24h")).put("label", str()), listOf("time")))
-                .put(
-                    tool(
-                        "phone_setting",
-                        "Change a phone setting.",
-                        JSONObject()
-                            .put("setting", JSONObject().put("type", "string").put("enum", JSONArray(listOf("volume", "brightness", "wifi", "bluetooth", "flashlight", "do_not_disturb"))))
-                            .put("value", str("on, off, or a percent")),
-                        listOf("setting", "value"),
-                    ),
-                ).put(tool("list_files", "List files in a folder of the phone's Linux home.", JSONObject().put("folder", str()), listOf("folder")))
+                .put(tool("list_files", "List files in a folder of the phone's Linux home.", JSONObject().put("folder", str()), listOf("folder")))
                 .put(
                     tool(
                         "agent_task",
-                        "Give a task to the big cloud agent (a strong coding/research agent with full access to the phone's Linux, internet and files). " +
+                        "Give a task to the big cloud agent (a strong coding/research agent with full access to the phone's Linux, internet and files), written in the user's language. " +
                             "Use for anything needing research, the internet, code, complex reasoning or many steps. mode: 'queue' adds it after the current task " +
                             "in the same session (default, saves tokens); 'new' starts a parallel session, only when the user explicitly asks for things in " +
                             "parallel; 'now' interrupts the current task and does this instead.",

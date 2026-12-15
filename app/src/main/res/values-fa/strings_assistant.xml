@@ -53,4 +53,12 @@
     <string name="assistant_settings">تنظیمات</string>
     <string name="assistant_talker_phone">روی گوشی (Qwen، آفلاین)</string>
     <string name="assistant_loading_model">در حال بارگذاری مدل روی گوشی…</string>
+    <string name="assistant_done_note">در %1$s ذخیره شد.</string>
+    <string name="assistant_done_agent">به عامل سپردم.</string>
+    <string name="assistant_done_agent_parallel">در یک نشست موازی عامل شروع کردم.</string>
+    <string name="assistant_done_agent_now">عامل کارش را برای این رها کرد.</string>
+    <string name="assistant_done_agent_stop">عامل را متوقف کردم.</string>
+    <string name="assistant_done_nothing_to_stop">عامل الان کاری نمی‌کند.</string>
+    <string name="assistant_done_failed">نشد.</string>
+    <string name="assistant_done_cant_phone">زنگ، تایمر، تماس و تنظیمات کار دستیار خود گوشی است.</string>
 </resources>

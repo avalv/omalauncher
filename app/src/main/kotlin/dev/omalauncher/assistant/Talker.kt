@@ -34,6 +34,8 @@ class Talker(
         fun done(error: String?)
 
         fun directive(line: String)
+
+        fun retract()
     }
 
     private var link: AgentLink? = null

@@ -53,4 +53,12 @@
     <string name="assistant_settings">Налаштування</string>
     <string name="assistant_talker_phone">На телефоні (Qwen, офлайн)</string>
     <string name="assistant_loading_model">завантажую модель на телефоні…</string>
+    <string name="assistant_done_note">Записав у %1$s.</string>
+    <string name="assistant_done_agent">Передав агенту.</string>
+    <string name="assistant_done_agent_parallel">Запустив у паралельній сесії агента.</string>
+    <string name="assistant_done_agent_now">Агент кинув поточне й узявся за це.</string>
+    <string name="assistant_done_agent_stop">Зупинив агента.</string>
+    <string name="assistant_done_nothing_to_stop">Агент зараз нічого не робить.</string>
+    <string name="assistant_done_failed">Не вийшло.</string>
+    <string name="assistant_done_cant_phone">Будильники, таймери, дзвінки й налаштування — це до вбудованого асистента телефона.</string>
 </resources>

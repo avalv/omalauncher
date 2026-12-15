@@ -53,4 +53,12 @@
     <string name="assistant_settings">Ayarlar</string>
     <string name="assistant_talker_phone">Telefonda (Qwen, çevrimdışı)</string>
     <string name="assistant_loading_model">model telefonda yükleniyor…</string>
+    <string name="assistant_done_note">%1$s dosyasına kaydedildi.</string>
+    <string name="assistant_done_agent">Ajana ilettim.</string>
+    <string name="assistant_done_agent_parallel">Paralel bir ajan oturumunda başlattım.</string>
+    <string name="assistant_done_agent_now">Ajan bunun için işini bıraktı.</string>
+    <string name="assistant_done_agent_stop">Ajanı durdurdum.</string>
+    <string name="assistant_done_nothing_to_stop">Ajan şu an bir şey yapmıyor.</string>
+    <string name="assistant_done_failed">Olmadı.</string>
+    <string name="assistant_done_cant_phone">Alarm, zamanlayıcı, arama ve ayarlar telefonunun kendi asistanının işi.</string>
 </resources>
