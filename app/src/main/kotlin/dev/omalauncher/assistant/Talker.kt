@@ -48,13 +48,14 @@ class Talker(
     }
 
     fun close() {
-        val p = process ?: return
+        val p = process
         process = null
         link = null
         ready = false
         busy = false
         waiting.clear()
-        writer.execute { killTree(p) }
+        if (p != null) writer.execute { killTree(p) }
+        writer.shutdown()
     }
 
     private fun start(): Boolean {

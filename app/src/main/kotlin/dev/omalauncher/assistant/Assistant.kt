@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.webkit.MimeTypeMap
 import androidx.annotation.MainThread
+import androidx.annotation.WorkerThread
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -206,11 +207,9 @@ class Assistant(
     ) = run.answer(id, allow)
 
     fun stopRun(run: AgentRun) {
-        run.stop()
-        if (!run.busy && run.lane != "main") {
-            run.close()
-            runs.remove(run)
-        }
+        if (run.lane == "main") return run.stop()
+        run.close()
+        runs.remove(run)
     }
 
     fun startDictation(done: (String) -> Unit) {
@@ -305,6 +304,7 @@ class Assistant(
     }
 
     private fun talk(message: String) {
+        val fresh = talker == null
         val t = talker ?: makeTalker() ?: return toAgent("main", "queue", message.substringAfter("<said>").substringBefore("</said>"))
         if (!thinking) {
             reply = StringBuilder()
@@ -312,7 +312,13 @@ class Assistant(
             spoken = 0
         }
         thinking = true
-        t.ask(message)
+        t.ask(if (fresh) recap() + message else message)
+    }
+
+    private fun recap(): String {
+        val recent = lines.dropLast(1).takeLast(RECALL).filter { it.who == "me" || it.who == "talker" || it.who.startsWith("agent") }
+        if (recent.isEmpty()) return ""
+        return "<recent>" + recent.joinToString("\n") { "${it.who}: ${it.text}" } + "</recent>\n"
     }
 
     private fun makeTalker(): Talker? {
@@ -323,22 +329,11 @@ class Assistant(
                 TalkerKind.Off -> return null
             }
         if (agents.installed.none { it.bin == kind }) return null
-        val t = Talker(proot, kind, if (kind == "claude") "haiku" else null, TalkerEvents())
-        talker = t
-        val recent = lines.takeLast(RECALL).filter { it.who == "me" || it.who == "talker" || it.who.startsWith("agent") }
-        if (recent.isNotEmpty()) {
-            reply = StringBuilder()
-            t.ask("<recent>" + recent.joinToString("\n") { "${it.who}: ${it.text}" } + "</recent> (earlier in this conversation; reply with a single dot)")
-            ignoreNext = true
-        }
-        return t
+        return Talker(proot, kind, if (kind == "claude") "haiku" else null, TalkerEvents()).also { talker = it }
     }
-
-    private var ignoreNext = false
 
     private inner class TalkerEvents : Talker.Events {
         override fun text(delta: String) {
-            if (ignoreNext) return
             reply.append(delta)
             val shown = visible(reply.toString(), done = false)
             if (shown.isNotBlank()) {
@@ -353,10 +348,6 @@ class Assistant(
         }
 
         override fun done(error: String?) {
-            if (ignoreNext) {
-                ignoreNext = false
-                return
-            }
             thinking = false
             val full = reply.toString()
             val shown = visible(full, done = true)
@@ -393,10 +384,15 @@ class Assistant(
         val text = about?.second?.let { "$it\n\n$task" }.also { about = null } ?: task
         val run =
             when (mode) {
-                "new" -> newRun(bin, "${runs.size + 1}")
+                "new" -> newRun(bin, nextLane())
                 else -> runs.firstOrNull { it.lane == lane } ?: runs.firstOrNull { it.lane == "main" } ?: newRun(bin, "main")
             }
         if (mode == "now") run.instead(text) else run.give(text)
+    }
+
+    private fun nextLane(): String {
+        val used = runs.map { it.lane } + conversation?.sessions?.keys.orEmpty()
+        return ((used.mapNotNull { it.toIntOrNull() }.maxOrNull() ?: 1) + 1).toString()
     }
 
     private fun newRun(
@@ -549,6 +545,7 @@ class Assistant(
 
     fun pictureFile(f: File): String? = proot.guestPath(f)
 
+    @WorkerThread
     fun picture(uri: Uri): String? {
         val ext = context.contentResolver.getType(uri)?.let { MimeTypeMap.getSingleton().getExtensionFromMimeType(it) } ?: "bin"
         val f = File(attachDir, "file-${System.currentTimeMillis()}-${(0..999).random()}.$ext")
@@ -558,6 +555,7 @@ class Assistant(
         }.getOrNull()
     }
 
+    @WorkerThread
     fun thumbnail(guest: String): ImageBitmap? =
         runCatching {
             val f = proot.hostFile(guest)

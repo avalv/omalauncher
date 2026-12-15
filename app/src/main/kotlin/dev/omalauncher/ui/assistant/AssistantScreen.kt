@@ -68,6 +68,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.runtime.produceState
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -131,8 +137,12 @@ fun AssistantScreen(
     val pictures = remember { mutableStateListOf<String>() }
     val input = rememberTextFieldState()
 
+    val scope = rememberCoroutineScope()
+
     fun addPicture(uri: Uri) {
-        assistant.picture(uri)?.let(pictures::add)
+        scope.launch {
+            withContext(Dispatchers.IO) { assistant.picture(uri) }?.let(pictures::add)
+        }
     }
 
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris -> uris.forEach(::addPicture) }
@@ -464,9 +474,10 @@ private fun Picture(
     guest: String,
     size: Dp,
 ) {
-    val bitmap = remember(guest) { assistant.thumbnail(guest) }
-    if (bitmap != null) {
-        Image(bitmap, null, Modifier.size(size).clip(RoundedCornerShape(12.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+    val bitmap by produceState<ImageBitmap?>(null, guest) { value = withContext(Dispatchers.IO) { assistant.thumbnail(guest) } }
+    val b = bitmap
+    if (b != null) {
+        Image(b, null, Modifier.size(size).clip(RoundedCornerShape(12.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
     } else {
         Box(Modifier.size(size).clip(RoundedCornerShape(12.dp)).background(Ember.panel2), contentAlignment = Alignment.Center) {
             Glyph(Lines.File, Ember.muted, 24.dp)

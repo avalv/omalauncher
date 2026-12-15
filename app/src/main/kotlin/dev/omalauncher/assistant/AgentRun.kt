@@ -118,12 +118,13 @@ class AgentRun(
     }
 
     fun close() {
-        val p = process ?: return
+        val p = process
         process = null
         link = null
         busy = false
         asks.clear()
-        writer.execute { killTree(p) }
+        if (p != null) writer.execute { killTree(p) }
+        writer.shutdown()
     }
 
     private fun begin(text: String) {
@@ -173,11 +174,24 @@ class AgentRun(
     private fun exited() {
         process = null
         link = null
+        asks.clear()
         if (busy) {
             busy = false
+            queue.clear()
             events.failed(this, context.getString(R.string.assistant_agent_exited))
         }
         events.changed(this)
+    }
+
+    private fun broke(message: String) {
+        val p = process
+        process = null
+        link = null
+        busy = false
+        asks.clear()
+        queue.clear()
+        if (p != null) writer.execute { killTree(p) }
+        events.failed(this, message)
     }
 
     private fun handle(list: List<LinkEvent>) {
@@ -200,7 +214,7 @@ class AgentRun(
                     now = context.getString(R.string.assistant_agent_waiting)
                 }
                 is LinkEvent.Done -> done(e)
-                is LinkEvent.Failed -> events.failed(this, e.message)
+                is LinkEvent.Failed -> if (busy) broke(e.message) else events.failed(this, e.message)
                 is LinkEvent.Retrying -> now = context.getString(R.string.assistant_agent_retrying)
                 else -> {}
             }

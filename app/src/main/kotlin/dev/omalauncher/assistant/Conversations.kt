@@ -1,5 +1,6 @@
 package dev.omalauncher.assistant
 
+import android.util.Log
 import androidx.annotation.MainThread
 import androidx.compose.runtime.mutableStateListOf
 import org.json.JSONArray
@@ -111,9 +112,14 @@ class Conversations(
         f: File,
         text: String,
     ) {
-        f.parentFile?.mkdirs()
-        val tmp = File(f.path + ".tmp")
-        tmp.writeText(text)
-        tmp.renameTo(f)
+        runCatching {
+            f.parentFile?.mkdirs()
+            val tmp = File(f.path + ".tmp")
+            tmp.writeText(text)
+            if (!tmp.renameTo(f)) {
+                f.delete()
+                tmp.renameTo(f)
+            }
+        }.onFailure { Log.w("assistant", "couldn't save ${f.name}", it) }
     }
 }
