@@ -35,6 +35,8 @@ class WidgetSpeaker(
 ) {
     private val speaker = Speaker(context)
 
+    private var languages by mutableStateOf(emptyList<String>())
+
     private val phone = PhoneVoice(context)
 
     private val speaking get() = speaker.speaking || phone.speaking
@@ -57,6 +59,7 @@ class WidgetSpeaker(
 
     init {
         MainScope().launch { snapshotFlow { speaking to speaker.words + phone.words }.collect { (speaking, words) -> follow(speaking, words) } }
+        MainScope().launch { snapshotFlow { speaker.ready }.collect { ready -> languages = if (ready) speaker.languages() else emptyList() } }
     }
 
     private fun follow(
@@ -196,7 +199,7 @@ class WidgetSpeaker(
                 "available" to bool(speaker.problem == null || speaker.ready),
                 "speaking" to bool(mine && speaking),
                 "headphones" to bool(phone.headphones),
-                "languages" to Lst(if (speaker.ready) speaker.languages().map(::Str) else emptyList()),
+                "languages" to Lst(languages.map(::Str)),
                 "error" to (speaker.problem?.takeIf { mine }?.let(::Str) ?: Null),
                 "startMs" to (startedInMs?.takeIf { mine }?.let { Num(it.toDouble()) } ?: Null),
                 "ms" to (spokeMs?.takeIf { mine }?.let { Num(it.toDouble()) } ?: Null),

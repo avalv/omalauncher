@@ -3,6 +3,7 @@ package dev.omalauncher.ui.settings
 import androidx.compose.ui.platform.LocalContext
 import dev.omalauncher.assistant.PhoneModel
 import dev.omalauncher.theme.Style
+import dev.omalauncher.ui.LocalPanelScrollEnd
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -74,8 +75,8 @@ fun AgentsScreen(
             scope.launch { list.animateScrollToItem(0) }
         }
     }
-    OverlayPanel(stringResource(R.string.ai_title), onDismiss, contentWidth = ReadingWidth) {
-        LazyColumn(state = list, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    OverlayPanel(stringResource(R.string.ai_title), onDismiss, contentWidth = ReadingWidth, scrollsUnderBars = true) {
+        LazyColumn(state = list, contentPadding = LocalPanelScrollEnd.current, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item(key = "agents-head") { SectionHead(stringResource(R.string.ai_agents), agentsOpen) { agentsOpen = !agentsOpen } }
             if (agentsOpen) {
                 item(key = "agents-intro") { Intro(stringResource(R.string.agents_intro)) }
@@ -106,7 +107,7 @@ fun AgentsScreen(
             if (widgetsOpen) {
                 item(key = "widgets-intro") { Intro(stringResource(R.string.ai_widgets_intro)) }
                 item(key = "widgets-model") {
-                    ChoiceOption(
+                    ChoiceRow(
                         R.string.ai_model,
                         listOf("default" to R.string.ai_default, "opus" to R.string.ai_model_opus, "sonnet" to R.string.ai_model_sonnet, "haiku" to R.string.ai_model_haiku),
                         Style.AGENT_MODEL,
@@ -114,7 +115,7 @@ fun AgentsScreen(
                     )
                 }
                 item(key = "widgets-effort") {
-                    ChoiceOption(
+                    ChoiceRow(
                         R.string.ai_effort,
                         listOf("default" to R.string.ai_default, "low" to R.string.ai_effort_low, "medium" to R.string.ai_effort_medium, "high" to R.string.ai_effort_high),
                         Style.AGENT_EFFORT,

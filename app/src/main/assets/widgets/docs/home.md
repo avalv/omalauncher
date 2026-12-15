@@ -32,7 +32,8 @@ tiles = [
   left of page 1).
 - `x` and `y` count cells from the top left; `w` and `h` are a widget's size.
   Apps and folders are one cell. A tile off the grid or on top of one before it
-  takes the first free spot instead.
+  takes the first free spot instead. How many rows fit depends on the phone: `owl-check <a widget on home>`
+  says the grid, as `on a grid of 6x11` (columns x rows).
 - `folder` is the folder's name; `""` leaves it unnamed, and a name of only spaces (or other characters
   that don't show) shows no name: no title in the open folder and no label under it. How an open folder
   looks, where it opens and whether it shows app names is `[folders]` in ../style/style.toml (see
@@ -47,7 +48,7 @@ tiles = [
   setting's. A widget's `size:` and `minSize:` are in whole cells either way.
 - `app` is an Android package (`"org.mozilla.firefox"`), an activity with its
   profile when there's more than one (`"com.android.chrome/.Main@10"`),
-  `"linux:<desktop id>"`, `"owl:<file>"` for an owl app, or `"shortcut:<id>"` for an app's shortcut pinned
+  `"linux:<desktop id>"`, `"owl:<file>"` for an owl app, `"launcher:store"` for the app store, or `"shortcut:<id>"` for an app's shortcut pinned
   from its long-press menu (leave those as they are: only the launcher knows the id). Adding one pins it;
   removing it takes it off home (it stays installed).
 - A widget file left out of the file stays where it is, and a new file goes by

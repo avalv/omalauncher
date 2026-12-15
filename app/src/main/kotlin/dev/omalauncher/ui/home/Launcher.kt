@@ -3,14 +3,16 @@ package dev.omalauncher.ui.home
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -39,8 +41,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
@@ -48,13 +50,10 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.AbsoluteAlignment
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -90,7 +89,7 @@ import dev.omalauncher.ui.keysRoot
 import dev.omalauncher.ui.settings.SetupScreen
 import dev.omalauncher.ui.store.ShareWidgetScreen
 import dev.omalauncher.ui.store.SharedWidgetScreen
-import dev.omalauncher.ui.wallpaperCrop
+import dev.omalauncher.ui.drawWallpaper
 
 @Composable
 fun LauncherRoot(
@@ -130,20 +129,13 @@ private fun DesktopScreen(
     if (!runtime.themes.liveWallpaperActive) {
         runtime.themes.wallpaper?.let { bmp ->
             Canvas(Modifier.fillMaxSize().graphicsLayer()) {
-                val src = wallpaperCrop(bmp.width, bmp.height, size.width.toInt(), size.height.toInt(), state.wallpaperOffset)
-                drawImage(
-                    bmp,
-                    srcOffset = IntOffset(src.left, src.top),
-                    srcSize = IntSize(src.width(), src.height()),
-                    dstSize = IntSize(size.width.toInt(), size.height.toInt()),
-                    filterQuality = FilterQuality.Medium,
-                )
+                drawWallpaper(bmp, state.wallpaperOffset)
             }
         }
     }
     if (!state.faceShowing) SystemBarFrames()
     val covered = remember(state) { { state.homeCovered || runtime.widgets.openScreen != null } }
-    val backdrop = remember(runtime, state) { Backdrop({ runtime.themes.background }, { state.wallpaperOffset }) }
+    val backdrop = remember(runtime, state) { Backdrop({ runtime.themes.backdrop }, { state.wallpaperOffset }) }
     CompositionLocalProvider(LocalHomeCovered provides covered, LocalBackdrop provides backdrop) {
         HomeScreen(runtime, state, Modifier.fillMaxSize())
     }
@@ -156,7 +148,8 @@ private fun DesktopScreen(
     LaunchedEffect(state) { snapshotFlow { state.drawer.value == 0f }.collect { if (it) state.upPanel = null } }
 
     fun launch(hit: AppHit) {
-        if (!hit.opensAnimated) {
+        val staysUntilCovered = hit is AppHit.Linux && runtime.opensBuiltInTerminal(hit.app)
+        if (!hit.opensAnimated && !staysUntilCovered) {
             state.query = ""
             state.closeNow()
         }
@@ -173,6 +166,7 @@ private fun DesktopScreen(
                         is AppHit.Android -> runtime.widgets.shortcuts.addAndroid(hit.app, state.currentPage)
                         is AppHit.Shortcut -> runtime.widgets.shortcuts.addAndroidShortcut(hit.shortcut, state.currentPage)
                         is AppHit.Owl -> runtime.widgets.shortcuts.addOwl(hit.spec, state.currentPage)
+                        is AppHit.Store -> runtime.widgets.shortcuts.addStore(hit.label, state.currentPage)
                     }
                     state.close()
                 },
@@ -181,13 +175,14 @@ private fun DesktopScreen(
                     runtime.androidApps.openInfo(app)
                 },
                 uninstall = { app -> runtime.androidApps.uninstall(app) },
+                uninstallLinux = { app, removal -> state.uninstalling = app to removal },
                 remove = { shortcut ->
                     runtime.androidApps.remove(shortcut)
                     runtime.widgets.shortcuts.removeAndroidShortcut(shortcut)
                 },
                 shortcuts = { app -> shortcutMenu(runtime, app, page = { state.currentPage }, onOpen = state::closeNow, onPinned = state::close) },
                 edit = { spec ->
-                    state.closeNow()
+                    if (!runtime.builtInTerminal) state.closeNow()
                     state.withAgent(runtime, "Edit ${spec.name}") { editWidgetCommand(it, spec) }
                 },
                 voice = { spec ->
@@ -202,6 +197,7 @@ private fun DesktopScreen(
             )
         }
 
+    LaunchedEffect(state) { runtime.linuxWindowShown.collect { state.closeNow() } }
     LaunchedEffect(handlers) { runtime.widgets.appHandlers = handlers }
 
     val drawer = runtime.upPanel(state)
@@ -233,75 +229,79 @@ private fun DesktopScreen(
     }
     val locked = runtime.terminals.locked
     val side = homeSide()
-    if (side != null && !panelShown) {
-        if (!runtime.terminals.typing) {
-            CompositionLocalProvider(LocalBackdrop provides backdrop) {
-                LeftToRight {
-                    SideRail(runtime, state, handlers, side, Modifier.fillMaxSize().graphicsLayer { translationX = state.barShift() * size.width }.safePadding().lockedTaps(locked))
+    val railShown = side != null && !panelShown
+    if (side != null && railShown && !runtime.terminals.typing) {
+        CompositionLocalProvider(LocalBackdrop provides backdrop) {
+            LeftToRight {
+                SideRail(runtime, state, handlers, side, Modifier.fillMaxSize().graphicsLayer { translationX = state.barShift() * size.width }.safePadding().lockedTaps(locked))
+            }
+        }
+    }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .safePadding()
+            .imePadding()
+            .then(if (side != null) Modifier.wrapContentWidth().widthIn(max = ReadingWidth) else Modifier),
+    ) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            val slide =
+                Modifier.graphicsLayer {
+                    val progress = state.drawer.value
+                    alpha = progress.coerceAtMost(1f)
+                    // ModulateAlpha took a Galaxy Tab A8's slide from 40 ms a frame to 21.
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                    translationY = (1f - progress) * size.height * 0.6f
+                }
+            val release = remember(state) { { state.promptRequest = PromptRequest.Release } }
+            // Composing and measuring the drawer's list on each opening held a Galaxy Tab A8's first frame for 120-220 ms.
+            var drawerKept by remember(drawer) { mutableStateOf(false) }
+            LaunchedEffect(drawer, panelShown) {
+                if (!panelShown) {
+                    delay(DRAWER_AHEAD_MS)
+                    snapshotFlow { state.homeMoving() }.first { !it }
+                }
+                drawerKept = true
+            }
+            if ((panelShown || drawerKept) && drawer != null) {
+                val keys = if (panelShown) Modifier.holdsKeys(enters = false, traps = false) else Modifier
+                val hidden = remember(state) { { state.drawer.value <= 0.01f } }
+                CompositionLocalProvider(LocalMenuOpened provides release) {
+                    val clear = if (LauncherStyle.promptBar) Modifier else Modifier.padding(bottom = with(LocalDensity.current) { hiddenBar.coerceAtLeast(0).toDp() })
+                    UpPanel(runtime, state, drawer, hidden, Modifier.placedWhile { panelShown }.then(clear).then(slide).then(keys))
                 }
             }
         }
-    } else {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .safePadding()
-                .imePadding()
-                .then(if (side != null) Modifier.wrapContentWidth().widthIn(max = ReadingWidth) else Modifier),
-        ) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                val slide =
-                    Modifier.graphicsLayer {
-                        val progress = state.drawer.value
-                        alpha = progress.coerceAtMost(1f)
-                        // ModulateAlpha took a Galaxy Tab A8's slide from 40 ms a frame to 21.
-                        compositingStrategy = CompositingStrategy.ModulateAlpha
-                        translationY = (1f - progress) * size.height * 0.6f
+        if (!railShown && (!runtime.terminals.typing || runtime.terminals.keyboardLeaving)) {
+            Column(Modifier.graphicsLayer { if (!panelShown) translationX = state.barShift() * size.width }) {
+                CompositionLocalProvider(LocalBackdrop provides backdrop) {
+                    // Compose's focus search doesn't go between the strip and home's tiles.
+                    if (LauncherStyle.recentApps && !drawerOpen) {
+                        RecentStrip(
+                            runtime,
+                            Modifier
+                                .leavesWith(state)
+                                .homeSwipe(runtime, state, enabled = !locked)
+                                .lockedTaps(locked)
+                                .focusRequester(state.stripEntry)
+                                .focusGroup(),
+                            home = state.homeEntry,
+                        )
                     }
-                val release = remember(state) { { state.promptRequest = PromptRequest.Release } }
-                // Composing and measuring the drawer's list on each opening held a Galaxy Tab A8's first frame for 120-220 ms.
-                var drawerKept by remember(drawer) { mutableStateOf(false) }
-                LaunchedEffect(drawer, panelShown) { if (panelShown) drawerKept = true }
-                if ((panelShown || drawerKept) && drawer != null) {
-                    val keys = if (panelShown) Modifier.holdsKeys(enters = false, traps = false) else Modifier
-                    val hidden = remember(state) { { state.drawer.value <= 0.01f } }
-                    CompositionLocalProvider(LocalMenuOpened provides release) {
-                        val clear = if (LauncherStyle.promptBar) Modifier else Modifier.padding(bottom = with(LocalDensity.current) { hiddenBar.coerceAtLeast(0).toDp() })
-                        UpPanel(runtime, state, drawer, hidden, Modifier.placedWhile { panelShown }.then(clear).then(slide).then(keys))
-                    }
-                }
-            }
-            if (!runtime.terminals.typing || runtime.terminals.keyboardLeaving) {
-                Column(Modifier.graphicsLayer { if (!panelShown) translationX = state.barShift() * size.width }) {
-                    CompositionLocalProvider(LocalBackdrop provides backdrop) {
-                        // Compose's focus search doesn't go between the strip and home's tiles.
-                        if (LauncherStyle.recentApps && !drawerOpen) {
-                            RecentStrip(
-                                runtime,
+                    val bar = Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked)
+                    if (LauncherStyle.promptBar) {
+                        PromptBar(runtime, state, modifier = bar)
+                    } else {
+                        val reserved = with(LocalDensity.current) { EdgeGap.roundToPx() }
+                        PromptBar(
+                            runtime,
+                            state,
+                            modifier =
                                 Modifier
-                                    .leavesWith(state)
-                                    .homeSwipe(runtime, state, enabled = !locked)
-                                    .lockedTaps(locked)
-                                    .focusRequester(state.stripEntry)
-                                    .focusGroup(),
-                                home = state.homeEntry,
-                            )
-                        }
-                        val bar = Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked)
-                        if (LauncherStyle.promptBar) {
-                            PromptBar(runtime, state, modifier = bar)
-                        } else {
-                            val reserved = with(LocalDensity.current) { EdgeGap.roundToPx() }
-                            PromptBar(
-                                runtime,
-                                state,
-                                modifier =
-                                    Modifier
-                                        .overBar(reserved, { hiddenBar = it - reserved }) { drawerMoving || state.promptRequest != null }
-                                        .graphicsLayer { alpha = state.drawer.value.coerceIn(0f, 1f) }
-                                        .then(bar),
-                            )
-                        }
+                                    .overBar(reserved, { hiddenBar = it - reserved }) { drawerMoving || state.promptRequest != null }
+                                    .graphicsLayer { alpha = state.drawer.value.coerceIn(0f, 1f) }
+                                    .then(bar),
+                        )
                     }
                 }
             }
@@ -344,6 +344,8 @@ private fun FileErrors(files: List<Pair<String, List<String>>>) {
 
 private const val MAX_ERRORS = 3
 
+private const val DRAWER_AHEAD_MS = 3_000L
+
 @Composable
 private fun ThemesOverlay(
     runtime: Runtime,
@@ -366,6 +368,12 @@ private fun ThemesOverlay(
             onReview = { path -> state.withAgent(runtime, "Review widget") { reviewSharedWidgetCommand(it, path) } },
             onDismiss = { state.shared = null },
         )
+    }
+    state.uninstalling?.let { (app, removal) ->
+        UninstallLinuxDialog(app, removal, onDismiss = { state.uninstalling = null }) {
+            state.uninstalling = null
+            runtime.uninstall(app, removal)
+        }
     }
     state.sharing?.let { spec ->
         ShareWidgetScreen(
