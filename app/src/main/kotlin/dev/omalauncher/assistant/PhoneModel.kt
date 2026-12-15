@@ -1,5 +1,6 @@
 package dev.omalauncher.assistant
 
+import android.app.ActivityManager
 import android.content.Context
 import android.util.Log
 import androidx.annotation.WorkerThread
@@ -16,7 +17,6 @@ internal object PhoneModel {
 
     private const val HF = "https://huggingface.co/unsloth"
     private const val MAIN = "Qwen3.5-4B-Q4_K_M.gguf"
-    private const val DRAFT = "Qwen3.5-0.8B-Q4_K_M.gguf"
 
     val files =
         ModelFiles(
@@ -24,17 +24,27 @@ internal object PhoneModel {
             "phone-model",
             listOf(
                 Part(MAIN, "$HF/Qwen3.5-4B-GGUF/resolve/main/$MAIN", 2_740_937_888, "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"),
-                Part(DRAFT, "$HF/Qwen3.5-0.8B-GGUF/resolve/main/$DRAFT", 532_517_120, "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517"),
             ),
             pref = "phone-model",
         )
 
-    fun ready(context: Context) = files.used(context) && binary(context).canExecute()
+    fun ready(context: Context) = fits(context) && files.used(context) && binary(context).canExecute()
+
+    fun fits(context: Context) = ActivityManager.MemoryInfo().also { context.getSystemService(ActivityManager::class.java)?.getMemoryInfo(it) }.totalMem >= MIN_MEMORY
+
+    private val i8mm by lazy { runCatching { File("/proc/cpuinfo").readText().contains(" i8mm") }.getOrDefault(false) }
 
     private fun binary(
         context: Context,
         gpu: Boolean = false,
-    ) = File(context.applicationInfo.nativeLibraryDir, if (gpu) "libllama-server-gpu.so" else "libllama-server.so")
+    ) = File(
+        context.applicationInfo.nativeLibraryDir,
+        when {
+            gpu -> "libllama-server-gpu.so"
+            i8mm -> "libllama-server.so"
+            else -> "libllama-server-compat.so"
+        },
+    )
 
     class Server(
         val port: Int,
@@ -59,14 +69,13 @@ internal object PhoneModel {
     ): Server? {
         if (!binary(context, gpu).canExecute()) return null
         val dir = files.dir(context)
+        File(dir, "Qwen3.5-0.8B-Q4_K_M.gguf").delete()
         val slots = File(context.noBackupFilesDir, "phone-model-slots").apply { mkdirs() }
         val port = ServerSocket(0).use { it.localPort }
         val cmd =
             listOf(
                 binary(context, gpu).path,
                 "-m", File(dir, MAIN).path,
-                "-md", File(dir, DRAFT).path,
-                "--draft-max", "8",
                 "--host", "127.0.0.1",
                 "--port", port.toString(),
                 "--jinja",
@@ -75,7 +84,7 @@ internal object PhoneModel {
                 "-np", "1",
                 "--slot-save-path", slots.path + "/",
                 "--no-webui",
-            ) + if (gpu) listOf("-ngl", "99", "-ngld", "99") else emptyList()
+            ) + if (gpu) listOf("-ngl", "99") else emptyList()
         val p =
             runCatching { ProcessBuilder(cmd).redirectErrorStream(true).start() }.getOrElse {
                 Log.w(TAG, "llama-server didn't start", it)
@@ -126,4 +135,5 @@ internal object PhoneModel {
     private const val THREADS = 8
     private const val LOAD_MS = 60_000L
     private const val WARM = "warm.bin"
+    private const val MIN_MEMORY = 7_000_000_000L
 }

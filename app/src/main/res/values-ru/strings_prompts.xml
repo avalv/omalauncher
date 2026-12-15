@@ -34,5 +34,6 @@
     <string name="ai_model_sonnet">Sonnet</string>
     <string name="ai_model_haiku">Haiku</string>
     <string name="ai_phone_model">Модель на телефоне</string>
-    <string name="ai_phone_model_about">Офлайн-голос ассистента: разговаривает, ведёт заметки в ~/notes и отдаёт большие задачи агенту. Пока ассистент открыт, занимает около 4 ГБ памяти · %1$s</string>
+    <string name="ai_phone_model_about">Офлайн-голос ассистента: разговаривает, ведёт заметки в ~/notes и отдаёт большие задачи агенту. Пока ассистент открыт, занимает около 3 ГБ памяти · %1$s</string>
+    <string name="ai_phone_model_memory">Модели нужен телефон с памятью от 8 ГБ.</string>
 </resources>

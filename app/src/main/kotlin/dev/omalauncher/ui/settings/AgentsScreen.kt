@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.settings
 
+import androidx.compose.ui.platform.LocalContext
 import dev.omalauncher.assistant.PhoneModel
 import dev.omalauncher.theme.Style
 import androidx.compose.foundation.layout.Arrangement
@@ -90,7 +91,15 @@ fun AgentsScreen(
                 }
             }
             item(key = "phone-model-head") { SectionHead(stringResource(R.string.ai_phone_model), phoneOpen) { phoneOpen = !phoneOpen } }
-            if (phoneOpen) item(key = "phone-model") { ModelRow(PhoneModel.NAME, PhoneModel.files, null, R.string.ai_phone_model_about) }
+            if (phoneOpen) {
+                item(key = "phone-model") {
+                    if (PhoneModel.fits(LocalContext.current)) {
+                        ModelRow(PhoneModel.NAME, PhoneModel.files, null, R.string.ai_phone_model_about)
+                    } else {
+                        Intro(stringResource(R.string.ai_phone_model_memory))
+                    }
+                }
+            }
             item(key = "prompts-head") { SectionHead(stringResource(R.string.prompts_title), promptsOpen) { promptsOpen = !promptsOpen } }
             if (promptsOpen) item(key = "prompts") { Prompts(runtime, promptAgent) }
             item(key = "widgets-head") { SectionHead(stringResource(R.string.ai_widgets), widgetsOpen) { widgetsOpen = !widgetsOpen } }

@@ -42,20 +42,22 @@ echo "building the OpenCL loader to link against"
   -DOPENCL_ICD_LOADER_HEADERS_DIR="$WORK/OpenCL-Headers" >"$WORK/build.log" 2>&1 &&
   "$CMAKE/cmake" --build "$WORK/loader" >>"$WORK/build.log" 2>&1 || { tail -30 "$WORK/build.log" >&2; exit 1; }
 
-FLAGS="-march=armv8.2-a+dotprod+i8mm -ffile-prefix-map=$WORK=/build -ffile-prefix-map=$NDK=/ndk"
-COMMON=("${TOOLCHAIN[@]}" -DCMAKE_C_FLAGS="$FLAGS" -DCMAKE_CXX_FLAGS="$FLAGS"
-  -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF -DBUILD_SHARED_LIBS=OFF -DLLAMA_CURL=OFF -DLLAMA_OPENSSL=OFF)
+MAP="-ffile-prefix-map=$WORK=/build -ffile-prefix-map=$NDK=/ndk"
+COMMON=("${TOOLCHAIN[@]}" -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF -DBUILD_SHARED_LIBS=OFF -DLLAMA_CURL=OFF -DLLAMA_OPENSSL=OFF)
 build() {
-  echo "building llama-server ($1)"
-  "$CMAKE/cmake" -S "$SRC" -B "$WORK/$1" "${COMMON[@]}" "${@:2}" >>"$WORK/build.log" 2>&1 &&
+  echo "building llama-server ($1, $2)"
+  local flags="-march=$2 $MAP"
+  "$CMAKE/cmake" -S "$SRC" -B "$WORK/$1" "${COMMON[@]}" -DCMAKE_C_FLAGS="$flags" -DCMAKE_CXX_FLAGS="$flags" "${@:3}" >>"$WORK/build.log" 2>&1 &&
     "$CMAKE/cmake" --build "$WORK/$1" -j "$(nproc)" --target llama-server >>"$WORK/build.log" 2>&1 || { tail -30 "$WORK/build.log" >&2; exit 1; }
 }
-build cpu
-build gpu -DGGML_OPENCL=ON -DGGML_OPENCL_USE_ADRENO_KERNELS=ON -DGGML_OPENCL_EMBED_KERNELS=ON \
+build cpu armv8.2-a+dotprod+i8mm
+build compat armv8-a
+build gpu armv8.2-a+dotprod -DGGML_OPENCL=ON -DGGML_OPENCL_USE_ADRENO_KERNELS=ON -DGGML_OPENCL_EMBED_KERNELS=ON \
   -DOpenCL_INCLUDE_DIR="$WORK/OpenCL-Headers" -DOpenCL_LIBRARY="$WORK/loader/libOpenCL.so"
 
 mkdir -p "$OUT"
 "$STRIP" -o "$OUT/libllama-server.so" "$WORK/cpu/bin/llama-server"
+"$STRIP" -o "$OUT/libllama-server-compat.so" "$WORK/compat/bin/llama-server"
 "$STRIP" -o "$OUT/libllama-server-gpu.so" "$WORK/gpu/bin/llama-server"
 shasum -a 256 "$ROOT/scripts/fetch-llama.sh" | cut -d' ' -f1 >"$OUT/.llama-source"
 ls -l "$OUT"/libllama-server*.so
