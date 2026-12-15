@@ -159,6 +159,7 @@ class Assistant(
         if (id == current) return
         closeAll()
         current = id
+        remember(id)
         lines.clear()
         lines += conversations.lines(id)
         about = null
@@ -167,6 +168,7 @@ class Assistant(
     fun newConversation() {
         closeAll()
         current = null
+        remember(null)
         lines.clear()
         about = null
     }
@@ -304,6 +306,7 @@ class Assistant(
         val c = conversations.create(bin)
         conversations.update(c.id) { it.copy(title = said.take(TITLE).ifEmpty { context.getString(R.string.assistant_new) }, first = said.take(80)) }
         current = c.id
+        remember(c.id)
         return c.id
     }
 
@@ -669,6 +672,15 @@ class Assistant(
     private var lastSpoke = 0L
 
     private var reloaded = false
+
+    private fun remember(id: String?) = prefs.edit().putString("current", id).apply()
+
+    init {
+        prefs.getString("current", null)?.takeIf { conversations.get(it) != null }?.let { id ->
+            current = id
+            lines += conversations.lines(id)
+        }
+    }
 
     init {
         MainScope().launch { snapshotFlow { speaker.speaking }.collect { if (!it) lastSpoke = System.currentTimeMillis() } }
