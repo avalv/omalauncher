@@ -99,6 +99,7 @@ class Assistant(
     private var replyLine = -1
     private var spoken = 0
     private var listening: Listening? = null
+    private var hearing: Hearing? = null
     private var sentByHand: String? = null
     private var about: Pair<String, String>? = null
     private val disk = Executors.newSingleThreadExecutor()
@@ -225,8 +226,7 @@ class Assistant(
         val t = heard
         dictating = false
         heard = ""
-        listening?.stop()
-        listening = null
+        dropListening()
         if (t.isNotBlank()) dictated?.invoke(t.trim())
         dictated = null
     }
@@ -262,8 +262,7 @@ class Assistant(
         voice = false
         heard = ""
         level = 0f
-        listening?.stop()
-        listening = null
+        dropListening()
         speaker.stop()
         return t
     }
@@ -307,9 +306,11 @@ class Assistant(
 
     private fun talk(message: String) {
         val t = talker ?: makeTalker() ?: return toAgent("main", "queue", message.substringAfter("<said>").substringBefore("</said>"))
-        reply = StringBuilder()
-        replyLine = -1
-        spoken = 0
+        if (!thinking) {
+            reply = StringBuilder()
+            replyLine = -1
+            spoken = 0
+        }
         thinking = true
         t.ask(message)
     }
@@ -363,6 +364,8 @@ class Assistant(
             current?.let { conversations.saveLines(it, lines.toList()) }
             speakSome(shown, done = true)
             replyLine = -1
+            reply = StringBuilder()
+            spoken = 0
             if (error != null && full.isBlank()) problem = context.getString(R.string.assistant_talker_failed)
             for (m in DIRECTIVE.findAll(full)) act(m.groupValues[1], m.groupValues[2], m.groupValues[3], m.groupValues[4])
         }
@@ -462,11 +465,21 @@ class Assistant(
             dictating = false
             return
         }
-        listening = engine.listen(context, bus, ask, Hearing())
+        dropListening()
+        val h = Hearing()
+        hearing = h
+        listening = engine.listen(context, bus, ask, h)
+    }
+
+    private fun dropListening() {
+        hearing = null
+        listening?.cancel()
+        listening = null
     }
 
     private inner class Hearing : Heard {
         override fun partial(text: String) {
+            if (hearing !== this) return
             if (dictating) {
                 heard = text
                 return
@@ -478,6 +491,7 @@ class Assistant(
         }
 
         override fun phrase(phrase: Phrase) {
+            if (hearing !== this) return
             if (dictating) {
                 heard = ""
                 phrase.text.trim().takeIf { it.isNotEmpty() }?.let { dictated?.invoke(it) }
@@ -494,6 +508,8 @@ class Assistant(
         }
 
         override fun ended(error: String?) {
+            if (hearing !== this) return
+            hearing = null
             listening = null
             if (dictating) {
                 if (error != null) {
