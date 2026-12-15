@@ -240,12 +240,7 @@ class Assistant(
     }
 
     fun cancelHeard() {
-        if (heard.isNotEmpty()) {
-            sentByHand = heard
-            heard = ""
-        } else {
-            stopVoice()
-        }
+        stopVoice()
     }
 
     fun sendHeard() {
