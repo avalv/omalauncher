@@ -161,7 +161,7 @@ internal object PhoneModel {
                 "--host", "127.0.0.1",
                 "--port", port.toString(),
                 "--jinja",
-                "-c", "8192",
+                "-c", CONTEXT.toString(),
                 "-t", THREADS.toString(),
                 "-np", "1",
                 "--slot-save-path", slots.path + "/",
@@ -240,6 +240,7 @@ internal object PhoneModel {
     private const val TAG = "phone-model"
     private const val THREADS = 8
     private const val LOAD_MS = 60_000L
+    const val CONTEXT = 32_768
     private const val WARM = "warm.bin"
     private const val KEEP_MS = 120_000L
     private const val STOP_WAIT_S = 5L

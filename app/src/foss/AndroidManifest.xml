@@ -13,6 +13,8 @@
     <uses-permission android:name="android.permission.SEND_SMS" />
     <!-- The fork updates itself from its GitHub releases (LauncherUpdates): it downloads the APK and hands it to the package installer. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- The assistant's on-phone model sets timers and alarms through the clock app (assistant/PhoneTools.kt). -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <uses-feature
         android:name="android.hardware.telephony"
         android:required="false" />

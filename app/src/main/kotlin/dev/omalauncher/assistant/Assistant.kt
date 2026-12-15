@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.omalauncher.R
+import dev.omalauncher.apps.AndroidAppCatalog
 import dev.omalauncher.audio.AudioBus
 import dev.omalauncher.hearing.Ask
 import dev.omalauncher.hearing.Ears
@@ -42,8 +43,11 @@ class Assistant(
     private val agents: AgentStore,
     private val speaker: Speaker,
     private val bus: AudioBus,
+    apps: AndroidAppCatalog,
     private val voiceOf: () -> Triple<String?, String?, Float>,
 ) {
+    private val tools = PhoneTools(context, apps)
+
     enum class TalkerKind { Phone, Claude, Codex, Off }
 
     private val prefs = context.getSharedPreferences("assistant", Context.MODE_PRIVATE)
@@ -365,7 +369,7 @@ class Assistant(
         }
 
     private fun makeTalker(): Chat? {
-        if (talkerInUse == TalkerKind.Phone) return PhoneTalker(context, proot, ::board, TalkerEvents(current)).also { talker = it }
+        if (talkerInUse == TalkerKind.Phone) return PhoneTalker(context, proot, ::board, tools, TalkerEvents(current)).also { talker = it }
         val kind = binOf(talkerInUse) ?: return null
         return Talker(proot, kind, if (kind == "claude") "haiku" else null, TalkerEvents(current)).also { talker = it }
     }
@@ -610,8 +614,11 @@ class Assistant(
         send(t)
     }
 
+    fun debugCompact() = (talker as? PhoneTalker)?.compactNow()
+
     fun debugState(): String =
         buildString {
+            (talker as? PhoneTalker)?.let { appendLine("phone history: ${it.historySize} messages") }
             appendLine("state: $talkerInUse${if (talker != null) " (open)" else ""}, thinking $thinking, voice $voice, dictating $dictating, problem $problem")
             appendLine(PhoneModel.status())
             appendLine("agents: ${agents.installed.joinToString { it.bin }}; voice agents: ${voiceAgents.joinToString { it.bin }}; agent ${agent?.bin}")
