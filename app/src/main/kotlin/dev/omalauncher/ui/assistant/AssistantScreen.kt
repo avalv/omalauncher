@@ -226,20 +226,33 @@ fun AssistantScreen(
             }
         }
         if (attachMenu) {
-            Sheet(onDismiss = { attachMenu = false }) {
-                MenuRow(Lines.Camera, stringResource(R.string.assistant_camera)) {
-                    attachMenu = false
-                    val f = assistant.newPictureFile()
-                    shot = f
-                    runCatching { camera.launch(FileProvider.getUriForFile(context, "${context.packageName}.files", f)) }.onFailure { shot = null }
-                }
-                MenuRow(Lines.Photo, stringResource(R.string.assistant_gallery)) {
-                    attachMenu = false
-                    runCatching { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-                }
-                MenuRow(Lines.File, stringResource(R.string.assistant_file)) {
-                    attachMenu = false
-                    runCatching { files.launch("*/*") }
+            Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) { attachMenu = false }) {
+                Column(
+                    Modifier
+                        .safeDrawingPadding()
+                        .imePadding()
+                        .align(Alignment.BottomStart)
+                        .padding(start = 14.dp, bottom = 74.dp)
+                        .widthIn(min = 190.dp, max = 260.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Ember.panel2)
+                        .border(1.dp, Ember.line, RoundedCornerShape(16.dp))
+                        .padding(vertical = 6.dp),
+                ) {
+                    AttachRow(Lines.Camera, stringResource(R.string.assistant_camera)) {
+                        attachMenu = false
+                        val f = assistant.newPictureFile()
+                        shot = f
+                        runCatching { camera.launch(FileProvider.getUriForFile(context, "${context.packageName}.files", f)) }.onFailure { shot = null }
+                    }
+                    AttachRow(Lines.Photo, stringResource(R.string.assistant_gallery)) {
+                        attachMenu = false
+                        runCatching { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                    }
+                    AttachRow(Lines.File, stringResource(R.string.assistant_file)) {
+                        attachMenu = false
+                        runCatching { files.launch("*/*") }
+                    }
                 }
             }
         }
@@ -646,7 +659,11 @@ private fun Composer(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Ember.panel).padding(horizontal = 6.dp, vertical = 6.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
-            IconButton(Lines.Plus, Ember.fg, onClick = onAttach)
+            if (dictating) {
+                IconButton(Lines.Close, Ember.fg, onClick = assistant::cancelDictation)
+            } else {
+                IconButton(Lines.Plus, Ember.fg, onClick = onAttach)
+            }
             Box(Modifier.weight(1f).heightIn(max = 160.dp).padding(horizontal = 4.dp, vertical = 10.dp)) {
                 if (dictating) {
                     val typed = input.text.toString().trimEnd()
@@ -1072,6 +1089,19 @@ private fun MenuRow(
         Glyph(icon, color, 20.dp)
         Spacer(Modifier.width(14.dp))
         BasicText(text, style = Body.copy(color = color))
+    }
+}
+
+@Composable
+private fun AttachRow(
+    icon: ImageVector,
+    text: String,
+    onClick: () -> Unit,
+) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+        Glyph(icon, Ember.fg, 20.dp)
+        Spacer(Modifier.width(12.dp))
+        BasicText(text, style = Body.copy(fontSize = 15.sp))
     }
 }
 

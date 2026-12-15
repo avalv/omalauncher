@@ -236,6 +236,15 @@ class Assistant(
         dictated = null
     }
 
+    fun cancelDictation() {
+        if (!dictating) return
+        dictating = false
+        said = ""
+        heard = ""
+        dictated = null
+        dropListening()
+    }
+
     fun startVoice() {
         if (dictating) stopDictation()
         if (voice) return
