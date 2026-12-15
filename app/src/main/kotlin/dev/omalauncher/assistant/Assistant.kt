@@ -197,7 +197,7 @@ class Assistant(
         if (said.isNotEmpty()) add(Line("me", said))
         pictures.forEach { add(Line("picture", it)) }
         conversations.touch(id)
-        if (pictures.isNotEmpty() || talkerKind == TalkerKind.Off) {
+        if (pictures.isNotEmpty() || talkerInUse == TalkerKind.Off) {
             toAgent("main", "queue", withPictures(said, pictures))
             return
         }
@@ -331,14 +331,19 @@ class Assistant(
         return "<recent>" + recent.joinToString("\n") { "${it.who}: ${it.text}" } + "</recent>\n"
     }
 
+    val talkerKinds: List<TalkerKind> get() = TalkerKind.entries.filter { it == TalkerKind.Off || binOf(it) in agents.installed.map(Agent::bin) }
+
+    val talkerInUse: TalkerKind get() = talkerKind.takeIf { it in talkerKinds } ?: talkerKinds.first()
+
+    private fun binOf(k: TalkerKind) =
+        when (k) {
+            TalkerKind.Claude -> "claude"
+            TalkerKind.Codex -> "codex"
+            TalkerKind.Off -> null
+        }
+
     private fun makeTalker(): Talker? {
-        val kind =
-            when (talkerKind) {
-                TalkerKind.Claude -> "claude"
-                TalkerKind.Codex -> "codex"
-                TalkerKind.Off -> return null
-            }
-        if (agents.installed.none { it.bin == kind }) return null
+        val kind = binOf(talkerInUse) ?: return null
         return Talker(proot, kind, if (kind == "claude") "haiku" else null, TalkerEvents()).also { talker = it }
     }
 
@@ -427,7 +432,7 @@ class Assistant(
             text: String,
         ) {
             add(Line("agent:${run.lane}", text))
-            if (talker != null && talkerKind != TalkerKind.Off) {
+            if (talker != null && talkerInUse != TalkerKind.Off) {
                 talk("${board()}<result session=\"${run.lane}\">$text</result>")
             } else if (voice) {
                 AgentChat.sentences(text, true).forEach(speaker::speak)

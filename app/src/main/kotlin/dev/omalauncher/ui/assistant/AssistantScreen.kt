@@ -859,11 +859,11 @@ private fun Drawer(
                         section = if (section == "perm") null else "perm"
                     }
                     if (section == "perm") PermissionChoices(assistant) {}
-                    SettingRow(Lines.Spark, stringResource(R.string.assistant_talker), stringResource(talkerName(assistant.talkerKind)), section == "talker") {
+                    SettingRow(Lines.Spark, stringResource(R.string.assistant_talker), stringResource(talkerName(assistant.talkerInUse)), section == "talker") {
                         section = if (section == "talker") null else "talker"
                     }
                     if (section == "talker") {
-                        for (k in Assistant.TalkerKind.entries) Choice(stringResource(talkerName(k)), assistant.talkerKind == k) { assistant.chooseTalker(k) }
+                        for (k in assistant.talkerKinds) Choice(stringResource(talkerName(k)), assistant.talkerInUse == k) { assistant.chooseTalker(k) }
                     }
                     Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Glyph(Lines.Wave, Ember.muted, 18.dp)
