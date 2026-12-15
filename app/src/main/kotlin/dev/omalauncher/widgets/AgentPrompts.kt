@@ -29,6 +29,7 @@ enum class AgentPrompt(
     NewPanel("new-panel.md", R.string.prompts_new_panel, "\"create with an agent › panel\" in the home menu", listOf("page_note"), { newOwlPrompt(OwlKind.Panel, "{page_note}") }),
     NewKeybar("new-keybar.md", R.string.prompts_new_keybar, "a new terminal key bar (no button uses it yet)", listOf("page_note"), { newOwlPrompt(OwlKind.Keybar, "{page_note}") }),
     NewStrip("new-strip.md", R.string.prompts_new_strip, "a new app strip (no button uses it yet)", listOf("page_note"), { newOwlPrompt(OwlKind.Strip, "{page_note}") }),
+    NewWallpaper("new-wallpaper.md", R.string.store_kind_wallpaper, "settings › style › wallpaper, a new animated one", listOf("page_note"), { newOwlPrompt(OwlKind.Wallpaper, "{page_note}") }),
     Edit(
         "edit.md",
         R.string.prompts_edit_owl,
@@ -77,6 +78,7 @@ enum class AgentPrompt(
                 OwlKind.Panel -> NewPanel
                 OwlKind.Keybar -> NewKeybar
                 OwlKind.Strip -> NewStrip
+                OwlKind.Wallpaper -> NewWallpaper
             }
     }
 }

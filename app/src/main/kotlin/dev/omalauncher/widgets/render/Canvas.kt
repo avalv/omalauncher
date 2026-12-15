@@ -28,7 +28,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalGraphicsContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.DrawStyle
@@ -51,6 +53,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.createBitmap
+import dev.omalauncher.App
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.widgets.lang.Builtins
@@ -74,10 +77,12 @@ import dev.omalauncher.widgets.lang.num
 import dev.omalauncher.widgets.lang.text
 import dev.omalauncher.widgets.runtime.WidgetImage
 import dev.omalauncher.widgets.runtime.WidgetInstance
+import dev.omalauncher.widgets.runtime.drawAnimated
 import dev.omalauncher.widgets.runtime.drawPicture
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.asAndroidBitmap
 import java.util.IdentityHashMap
+import java.util.WeakHashMap
 
 private const val MAX_OPS = 4000
 
@@ -101,6 +106,9 @@ private class Kept {
     val scene by lazy { Scene3d(NativeKernel.create()) }
 
     val textures = Textures(unit = false)
+
+    var playing = false
+    val animated = HashSet<WidgetImage.Animated>()
 
     /** saveLayer copies its paint. */
     val layerPaint by lazy { Paint() }
@@ -249,7 +257,19 @@ internal fun CanvasNode(
             runs.clear()
         }
     }
-    Canvas(modifier.graphicsLayer()) {
+    val seen = rememberSeen()
+    val playing = playsWhile(seen.value)
+    DisposableEffect(playing) {
+        kept.playing = playing
+        runs.clear()
+        runs.version.intValue++
+        onDispose {
+            for (image in kept.animated) image.setPlaying(false)
+            kept.animated.clear()
+            kept.playing = false
+        }
+    }
+    Canvas(modifier.tracksSeen(seen).graphicsLayer()) {
         runs.version.intValue
         val d = density
         val env = p.env.child(Num((size.width / d).toDouble()), Num((size.height / d).toDouble()))
@@ -605,6 +625,13 @@ private class Painter(
                             val tint = color?.let { c -> android.graphics.PorterDuffColorFilter(c, android.graphics.PorterDuff.Mode.SRC_IN) }
                             drawPicture(it.nativeCanvas, image, v[1].toFloat(), v[2].toFloat(), v[3].toFloat(), v[4].toFloat(), tint)
                         }
+                    is WidgetImage.Animated -> {
+                        if (kept.playing && kept.animated.add(image)) image.setPlaying(true)
+                        drawIntoCanvas {
+                            val tint = color?.let { c -> android.graphics.PorterDuffColorFilter(c, android.graphics.PorterDuff.Mode.SRC_IN) }
+                            drawAnimated(it.nativeCanvas, image, v[1].toFloat(), v[2].toFloat(), v[3].toFloat(), v[4].toFloat(), tint)
+                        }
+                    }
                 }
                 return
             }
@@ -835,11 +862,13 @@ private class Textures(
 ) {
     private val shaders = IdentityHashMap<android.graphics.Bitmap, android.graphics.BitmapShader>()
     private val svgs = IdentityHashMap<android.graphics.Picture, android.graphics.Bitmap>()
+    private val frames = WeakHashMap<WidgetImage.Animated, android.graphics.Bitmap>()
 
     fun bitmap(image: WidgetImage): android.graphics.Bitmap? =
         when (image) {
             is WidgetImage.Raster -> image.bitmap.asAndroidBitmap()
             is WidgetImage.Vector -> svgBitmap(image)
+            is WidgetImage.Animated -> animatedBitmap(image)
         }
 
     fun shader(bitmap: android.graphics.Bitmap): android.graphics.BitmapShader {
@@ -860,6 +889,15 @@ private class Textures(
         drawPicture(android.graphics.Canvas(bitmap), image, 0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat())
         if (svgs.size >= MAX_KEPT) svgs.clear()
         svgs[picture] = bitmap
+        return bitmap
+    }
+
+    private fun animatedBitmap(image: WidgetImage.Animated): android.graphics.Bitmap? {
+        frames[image]?.let { return it }
+        if (image.width <= 0 || image.height <= 0) return null
+        val bitmap = createBitmap(image.width, image.height)
+        drawAnimated(android.graphics.Canvas(bitmap), image, 0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat())
+        frames[image] = bitmap
         return bitmap
     }
 }
@@ -893,8 +931,14 @@ internal fun ShaderNode(
 ) {
     val inst = p.inst
     val code = p.observe("code")?.toString().orEmpty()
+    val view = LocalView.current
+    val guard = (LocalContext.current.applicationContext as App).runtime.shaderGuard
     val shader =
         remember(code) {
+            if (guard.blocks(code)) {
+                inst.report("Shader: this phone's graphics driver crashed while drawing it, so it stays off until the phone's next system update")
+                return@remember null
+            }
             // A shader that would hang the GPU freezes the screen every time the page shows.
             ShaderCost.problem(code)?.let {
                 inst.report("Shader: $it")
@@ -913,7 +957,7 @@ internal fun ShaderNode(
     val readsTime = remember(code) { Compiler.shaderReadsTime(code) }
     // Every frame over every pixel costs a lot of GPU (manga on a Galaxy Tab A8: 125 ms a frame).
     Spacer(
-        (if (readsTime) modifier else modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }).drawBehind {
+        (if (readsTime) modifier.graphicsLayer() else modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }).drawBehind {
             val started = System.nanoTime()
             inst.drawing {
                 shader.setFloatUniform("size", size.width, size.height)
@@ -947,6 +991,7 @@ internal fun ShaderNode(
                     }
                 }
             }
+            guard.watchFirstDraw(code, view)
             drawRect(brush)
             inst.recordDraw(System.nanoTime() - started)
         },

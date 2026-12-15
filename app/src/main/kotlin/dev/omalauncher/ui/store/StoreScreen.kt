@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.store
 
+import dev.omalauncher.ui.LocalPanelScrollEnd
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.LinearEasing
@@ -41,6 +42,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -150,6 +152,7 @@ fun StoreScreen(
             alone?.e?.name ?: stringResource(storeTitle(kind)),
             onDismiss,
             onBack = if (alone != null) back else LocalPanelBack.current,
+            scrollsUnderBars = true,
             actions = {
                 if (alone == null) {
                     StoreSwitch(kind) {
@@ -163,7 +166,7 @@ fun StoreScreen(
         ) {
             BoxWithConstraints {
                 val paneWidth = (maxWidth * 0.42f).coerceIn(340.dp, 520.dp)
-                val picked = if (wide) detail ?: shownEntries(market, faces, filter).firstOrNull() else detail
+                val picked = if (wide) detail ?: shownEntries(market, faces, filter) { it.market.installedVersion(it.e) != null }.firstOrNull() else detail
                 val select = { l: Listed ->
                     open = l.market.kind to l.e.id
                     message = null
@@ -347,7 +350,11 @@ private fun StoreList(
     val keyboard = LocalSoftwareKeyboardController.current
     Column(modifier) {
         val all = listed(market, faces)
-        val installed = all.filter { it.market.installedVersion(it.e) != null }
+        val installedKeys by remember(market, faces) {
+            derivedStateOf { listed(market, faces).filter { it.market.installedVersion(it.e) != null }.mapTo(HashSet()) { it.key } }
+        }
+        val updates by remember(market, faces) { derivedStateOf { listed(market, faces).count { it.market.hasUpdate(it.e) } } }
+        val installed = all.filter { it.key in installedKeys }
         val tabs =
             buildList {
                 add(ALL to if (apps) market.entries.size - installed.size else market.entries.size)
@@ -363,10 +370,9 @@ private fun StoreList(
             }
         val q = filter.query.trim().lowercase()
         val featuring = apps && filter.tab == ALL && q.isEmpty()
-        val notInstalled = { l: Listed -> l.market.installedVersion(l.e) == null }
+        val notInstalled = { l: Listed -> l.key !in installedKeys }
         val featured = if (featuring) all.filter { it.e.supported && notInstalled(it) }.take(FEATURED) else emptyList()
-        val shown = shownEntries(market, faces, filter).filter { !featuring || notInstalled(it) } - featured.toSet()
-        val updates = installed.count { it.market.hasUpdate(it.e) }
+        val shown = shownEntries(market, faces, filter) { it.key in installedKeys }.filter { !featuring || notInstalled(it) } - featured.toSet()
         val loading = market.loading || faces?.loading == true
         val error = market.error ?: faces?.error
 
@@ -383,6 +389,7 @@ private fun StoreList(
             columns = GridCells.Adaptive(if (apps) AppRowMinWidth else 150.dp),
             modifier = Modifier.fillMaxSize(),
             state = filter.grid,
+            contentPadding = LocalPanelScrollEnd.current,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -474,15 +481,17 @@ private fun shownEntries(
     market: Market,
     faces: Market?,
     filter: StoreFilter,
+    isInstalled: (Listed) -> Boolean,
 ): List<Listed> {
     val q = filter.query.trim().lowercase()
     // The store repo sets the catalog's order in order.txt.
     return listed(market, faces)
-        .filter { (m, e) ->
+        .filter { l ->
+            val (m, e) = l
             when (filter.tab) {
                 ALL -> m === market || q.isNotEmpty()
                 NEW -> e.new
-                INSTALLED -> m.installedVersion(e) != null
+                INSTALLED -> isInstalled(l)
                 FULL_SCREEN -> m === faces
                 OTHER -> m === market && e.category == null
                 else -> m === market && e.category == filter.tab
@@ -517,6 +526,7 @@ private fun kindPlural(kind: OwlKind) =
         OwlKind.Panel -> R.string.store_kind_panels
         OwlKind.Keybar -> R.string.store_kind_keybars
         OwlKind.Strip -> R.string.store_kind_strips
+        OwlKind.Wallpaper -> R.string.store_kind_wallpapers
     }
 
 @StringRes
@@ -528,6 +538,7 @@ internal fun kindName(kind: OwlKind) =
         OwlKind.Panel -> R.string.store_kind_panel
         OwlKind.Keybar -> R.string.store_kind_keybar
         OwlKind.Strip -> R.string.store_kind_strip
+        OwlKind.Wallpaper -> R.string.store_kind_wallpaper
     }
 
 @StringRes
@@ -539,6 +550,7 @@ private fun pickText(kind: OwlKind) =
         OwlKind.Panel -> R.string.store_pick_panel
         OwlKind.Keybar -> R.string.store_pick_keybar
         OwlKind.Strip -> R.string.store_pick_strip
+        OwlKind.Wallpaper -> R.string.store_pick_wallpaper
     }
 
 @Composable
@@ -988,7 +1000,7 @@ private fun Detail(
     val update = market.hasUpdate(e)
     val preview = rememberPreview(market, e, theme)
     val busy = market.busy[e.id]
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(LocalPanelScrollEnd.current), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val appPage = market.kind == OwlKind.App
         val screens = e.screensFor(theme)
         val shots = @Composable {
@@ -1061,7 +1073,7 @@ private fun Detail(
                     when (market.kind) {
                         OwlKind.Widget -> stringResource(R.string.store_add_to_page, page)
                         OwlKind.Face -> stringResource(R.string.store_add_as_face)
-                        OwlKind.App, OwlKind.Panel, OwlKind.Keybar, OwlKind.Strip -> stringResource(R.string.store_install)
+                        OwlKind.App, OwlKind.Panel, OwlKind.Keybar, OwlKind.Strip, OwlKind.Wallpaper -> stringResource(R.string.store_install)
                     },
                     Palette.accent,
                     Modifier.passesKeys(),
@@ -1127,7 +1139,7 @@ internal fun AddedMark(kind: OwlKind) =
             OwlKind.Face -> stringResource(R.string.store_added_face)
             OwlKind.App -> stringResource(R.string.store_added_app)
             OwlKind.Panel -> stringResource(R.string.store_added_panel)
-            OwlKind.Keybar, OwlKind.Strip -> stringResource(R.string.store_added_keybar)
+            OwlKind.Keybar, OwlKind.Strip, OwlKind.Wallpaper -> stringResource(R.string.store_added_keybar)
         },
         style = Mono.copy(color = Palette.green),
     )

@@ -1,9 +1,7 @@
 package dev.omalauncher.ui.settings
 
-import androidx.activity.compose.rememberLauncherForActivityResult
+import dev.omalauncher.ui.LocalPanelScrollEnd
 import androidx.annotation.StringRes
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,6 +17,11 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -48,7 +51,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
@@ -128,6 +130,9 @@ import dev.omalauncher.ui.decodeSampled
 import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.hexColor
 import dev.omalauncher.ui.home.IconBadge
+import dev.omalauncher.ui.terminal.AsciiArt
+import dev.omalauncher.ui.terminal.SplashLoop
+import dev.omalauncher.ui.terminal.SplashThumbnail
 import dev.omalauncher.ui.home.TileLabel
 import dev.omalauncher.ui.home.familiarApps
 import dev.omalauncher.ui.home.icons
@@ -153,8 +158,8 @@ fun StyleScreen(
     var installOpen by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<OmarchyTheme?>(null) }
     val linux by runtime.bootstrap.state.collectAsState()
-    OverlayPanel(stringResource(R.string.style_title), onDismiss) {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
+    OverlayPanel(stringResource(R.string.style_title), onDismiss, scrollsUnderBars = true) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(LocalPanelScrollEnd.current)) {
             ThemeSection(
                 store,
                 onBrowse = onBrowse,
@@ -164,7 +169,7 @@ fun StyleScreen(
                 },
                 onRemove = { removing = it },
             )
-            store.current?.let { BackgroundSection(store, it) }
+            store.current?.let { WallpaperSection(runtime, it, onAgent) }
             val style = runtime.style
             Heading(R.string.style_behavior)
             Flag(R.string.style_rotation, R.string.style_on, R.string.style_off, style, Style.ROTATION)
@@ -179,6 +184,7 @@ fun StyleScreen(
             Flag(R.string.style_empty_page_left, R.string.style_shown, R.string.style_hidden, style, Style.EMPTY_PAGE_LEFT)
             Flag(R.string.style_empty_page_right, R.string.style_shown, R.string.style_hidden, style, Style.EMPTY_PAGE_RIGHT)
             Flag(R.string.style_parallax, R.string.style_on, R.string.style_off, style, Style.PARALLAX)
+            ChoiceOption(R.string.style_page_turn, listOf(R.string.style_page_turn_flat to "flat", R.string.style_page_turn_curl to "curl"), Style.PAGE_TURN, style)
             Flag(R.string.style_app_animation, R.string.style_on, R.string.style_off, style, Style.APP_ANIMATION)
             CountOption(R.string.style_columns, Style.COLUMNS, style)
             CountOption(R.string.style_subgrid, Style.SUBGRID, style)
@@ -197,8 +203,8 @@ fun StyleScreen(
             Flag(R.string.style_frosted_glass, R.string.style_on, R.string.style_off, style, Style.TILE_FROST)
             WidgetPreview()
             Heading(R.string.style_folders)
-            ChoiceOption(R.string.style_folders_closed, listOf(Style.FolderLook.ICONS to R.string.style_folders_icons, Style.FolderLook.PLATE to R.string.style_folders_plate), Style.FOLDER_ICON, style)
-            ChoiceOption(R.string.style_folders_open, listOf(Style.FolderLook.CENTER to R.string.style_folders_center, Style.FolderLook.IN_PLACE to R.string.style_folders_in_place), Style.FOLDER_OPEN, style)
+            ChoiceRow(R.string.style_folders_closed, listOf(Style.FolderLook.ICONS to R.string.style_folders_icons, Style.FolderLook.PLATE to R.string.style_folders_plate), Style.FOLDER_ICON, style)
+            ChoiceRow(R.string.style_folders_open, listOf(Style.FolderLook.CENTER to R.string.style_folders_center, Style.FolderLook.IN_PLACE to R.string.style_folders_in_place), Style.FOLDER_OPEN, style)
             NumberSlider(R.string.style_folders_dim, style, Style.FOLDER_DIM)
             NumberSlider(R.string.style_opacity, style, Style.FOLDER_OPACITY)
             Flag(R.string.style_frosted_glass, R.string.style_on, R.string.style_off, style, Style.FOLDER_FROST)
@@ -210,20 +216,21 @@ fun StyleScreen(
                 columns.indexOf(style.style[Style.FOLDER_COLUMNS]),
                 style.style[Style.FOLDER_COLUMNS].toString(),
             ) { i -> style.update { it.with(Style.FOLDER_COLUMNS, columns[i]) } }
-            ChoiceOption(
+            ChoiceRow(
                 R.string.style_folders_labels,
                 listOf(Style.FolderLook.AUTO to R.string.style_pages_auto, Style.FolderLook.SHOWN to R.string.style_shown, Style.FolderLook.HIDDEN to R.string.style_hidden),
                 Style.FOLDER_LABELS,
                 style,
             )
-            ChoiceOption(
+            ChoiceRow(
                 R.string.style_folders_apps,
                 listOf(Style.FolderLook.AS_HOME to R.string.style_folders_as_home, Style.FolderLook.BOXED to R.string.style_boxed, Style.FolderLook.BARE to R.string.style_icon_only),
                 Style.FOLDER_APP_TILES,
                 style,
             )
             Heading(R.string.style_screens)
-            Stepper(R.string.style_gaps_out, style, Style.SCREEN_GAPS_OUT)
+            Flag(R.string.style_screens_frame, R.string.style_screens_wrap, R.string.style_screens_inset, style, Style.SCREEN_WRAP)
+            if (!style.style[Style.SCREEN_WRAP]) Stepper(R.string.style_gaps_out, style, Style.SCREEN_GAPS_OUT)
             Stepper(R.string.style_border_width, style, Style.SCREEN_BORDER_WIDTH)
             // keybar.owl reads these as gapsOut and borderWidth.
             Heading(R.string.style_keybar)
@@ -241,7 +248,7 @@ fun StyleScreen(
                 FontOption(fonts, style.style[Style.FONT], label = { if (it == Style.SYSTEM_FONT) systemFont else it }) { family ->
                     style.update { it.with(Style.FONT, family) }
                 }
-                TerminalSection(runtime.terminalFont, runtime.launcherFont, style)
+                TerminalSection(runtime.terminalFont, runtime.launcherFont, style, runtime.agents.default?.name)
                 BasicText(
                     stringResource(R.string.style_more_settings, "~/${StyleStore.GUEST_DIR}/defaults.toml"),
                     Modifier.padding(top = 20.dp),
@@ -425,81 +432,11 @@ private fun ThemeSection(
 }
 
 @Composable
-private fun BackgroundSection(
-    store: ThemeStore,
-    theme: OmarchyTheme,
-) {
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    var removed by remember { mutableIntStateOf(0) }
-    val backgrounds = remember(theme, store.background, removed) { theme.backgrounds() }
-    var removing by remember { mutableStateOf<File?>(null) }
-    val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch { store.addBackground(uri) }
-    }
-    Heading(R.string.style_background)
-    LazyRow(Modifier.bleed(PanelPadding), contentPadding = PaddingValues(horizontal = PanelPadding), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(backgrounds, key = { it.path }) { file ->
-            Thumbnail(
-                file,
-                selected = file == store.background,
-                modifier = Modifier.width(120.dp).aspectRatio(16f / 10f),
-                onClick = { scope.launch { store.setBackground(file) } },
-                onLongClick = if (theme.isExtraBackground(file)) ({ removing = file }) else null,
-            )
-        }
-        item(key = "add") {
-            Box(
-                Modifier
-                    .width(120.dp)
-                    .aspectRatio(16f / 10f)
-                    .frame(2.dp, Palette.border, Palette.surface, radius = 12.dp)
-                    .clickable { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                contentAlignment = Alignment.Center,
-            ) {
-                BasicText("[ ${stringResource(R.string.style_add_image)} ]", style = Mono.copy(color = Palette.accent))
-            }
-        }
-    }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            // Some phones (Android Go) have no live wallpaper picker.
-            .clickable(enabled = !store.liveWallpaperActive) { runCatching { context.startActivity(store.liveWallpaperIntent()) } }
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (store.liveWallpaperActive) {
-            // SystemUI defers live-wallpaper color changes until the screen turns off.
-            BasicText(
-                stringResource(R.string.style_wallpaper_active),
-                style = Mono.copy(color = Palette.green),
-            )
-        } else {
-            BasicText("[ ${stringResource(R.string.style_wallpaper_use)} ]", style = Mono.copy(color = Palette.accent))
-        }
-    }
-    removing?.let { file ->
-        ConfirmDialog(
-            stringResource(R.string.style_remove_background_title),
-            stringResource(R.string.style_remove_deleted),
-            stringResource(R.string.style_remove),
-            onDismiss = { removing = null },
-        ) {
-            removing = null
-            scope.launch {
-                store.removeBackground(file)
-                removed++
-            }
-        }
-    }
-}
-
-@Composable
 private fun TerminalSection(
     font: TerminalFont,
     launcherFont: LauncherFont,
     style: StyleStore,
+    agent: String?,
 ) {
     LaunchedEffect(Unit) { font.refreshFamilies() }
     Heading(R.string.style_terminal)
@@ -516,6 +453,7 @@ private fun TerminalSection(
             }, label = { it })
         }
         OptionHint(stringResource(R.string.style_terminal_built_in_hint), Modifier.padding(bottom = 4.dp))
+        if (style.style[Style.TERMINAL_BUILT_IN]) SplashOption(style, agent ?: stringResource(R.string.prompt_agent))
     }
     FontOption(font.families, font.family) { family -> style.update { it.with(Style.TERMINAL_FONT, family) } }
     OptionHint(stringResource(R.string.style_terminal_hint), Modifier.padding(bottom = 4.dp))
@@ -528,6 +466,58 @@ private fun TerminalSection(
     Flag(R.string.style_keyboard_button, R.string.style_shown, R.string.style_hidden, style, Style.KEYBOARD_BUTTON)
     OptionHint(stringResource(R.string.style_keyboard_button_hint), Modifier.padding(bottom = 4.dp))
     LeftToRight { TerminalPreview(font, launcherFont) }
+}
+
+@Composable
+private fun SplashOption(
+    style: StyleStore,
+    agent: String,
+) {
+    val picked = style.style[Style.TERMINAL_SPLASH]
+    var previewing by remember { mutableStateOf<AsciiArt.Kind?>(null) }
+    BasicText(stringResource(R.string.style_terminal_splash), Modifier.padding(top = 8.dp, bottom = 6.dp), style = Mono.copy(color = Palette.muted))
+    LazyRow(Modifier.bleed(PanelPadding), contentPadding = PaddingValues(horizontal = PanelPadding), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(AsciiArt.ALL, key = { it.name }) { kind ->
+            val on = kind.name in picked
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                SplashThumbnail(
+                    kind,
+                    Modifier
+                        .width(120.dp)
+                        .aspectRatio(4f / 3f)
+                        .graphicsLayer { alpha = if (on) 1f else 0.35f }
+                        .frame(2.dp, if (on) Palette.accent else Palette.border, Palette.background, radius = 12.dp)
+                        .clickable {
+                            style.update { s ->
+                                val now = s[Style.TERMINAL_SPLASH]
+                                s.with(Style.TERMINAL_SPLASH, Style.TERMINAL_SPLASH.options.filter { (it in now) != (it == kind.name) })
+                            }
+                        },
+                )
+                BracketAction(stringResource(R.string.style_preview), Palette.accent) { previewing = kind }
+            }
+        }
+    }
+    previewing?.let { SplashFullScreen(it, agent) { previewing = null } }
+}
+
+@Composable
+private fun SplashFullScreen(
+    kind: AsciiArt.Kind,
+    agent: String,
+    close: () -> Unit,
+) {
+    Dialog(close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Palette.background)
+                .systemBarsPadding()
+                .clickable(remember { MutableInteractionSource() }, null, onClick = close),
+        ) {
+            SplashLoop(agent, kind)
+        }
+    }
 }
 
 /** foot draws at its pixel size and pad, wraps at its columns, and has no ligatures; the built-in terminal has the same cells. */
@@ -716,7 +706,7 @@ private fun previewText(columns: Int) =
     }
 
 @Composable
-private fun Heading(
+internal fun Heading(
     @StringRes text: Int,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
@@ -913,6 +903,19 @@ private fun Flag(
 }
 
 @Composable
+private fun ChoiceOption(
+    @StringRes label: Int,
+    presets: List<Pair<Int, String>>,
+    setting: Setting.Choice,
+    style: StyleStore,
+) {
+    val value = style.style[setting]
+    StyleOption(label, presets.map { stringResource(it.first) }, presets.indexOfFirst { it.second == value }, value) { i ->
+        style.update { it.with(setting, presets[i].second) }
+    }
+}
+
+@Composable
 private fun NumberOption(
     @StringRes label: Int,
     presets: List<Pair<Int, Double>>,
@@ -927,7 +930,7 @@ private fun NumberOption(
 }
 
 @Composable
-internal fun ChoiceOption(
+internal fun ChoiceRow(
     @StringRes label: Int,
     options: List<Pair<String, Int>>,
     setting: Setting.Choice,
@@ -957,24 +960,33 @@ private fun StyleOption(
 ) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         OptionLabel(stringResource(label))
-        Box(Modifier.horizontalScroll(rememberScrollState())) {
-            Row(Modifier.frame(1.dp, Palette.border, radius = 12.dp)) {
-                options.forEachIndexed { i, option ->
-                    val active = i == selected
-                    BasicText(
-                        option,
-                        Modifier
-                            .background(if (active) Palette.accent else Color.Transparent)
-                            .clickable { onSelect(i) }
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
-                        style = Mono.copy(color = if (active) Palette.background else Palette.foreground),
-                        softWrap = false,
-                    )
-                }
+        Segments(options, selected, onSelect)
+    }
+    if (selected < 0 && custom != null) OptionHint(stringResource(R.string.style_custom, custom), Modifier.padding(bottom = 4.dp))
+}
+
+@Composable
+internal fun Segments(
+    options: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+) {
+    Box(Modifier.horizontalScroll(rememberScrollState())) {
+        Row(Modifier.frame(1.dp, Palette.border, radius = 12.dp)) {
+            options.forEachIndexed { i, option ->
+                val active = i == selected
+                BasicText(
+                    option,
+                    Modifier
+                        .background(if (active) Palette.accent else Color.Transparent)
+                        .clickable { onSelect(i) }
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    style = Mono.copy(color = if (active) Palette.background else Palette.foreground),
+                    softWrap = false,
+                )
             }
         }
     }
-    if (selected < 0 && custom != null) OptionHint(stringResource(R.string.style_custom, custom), Modifier.padding(bottom = 4.dp))
 }
 
 @Composable
@@ -1023,7 +1035,7 @@ private fun ThemeCard(
 }
 
 @Composable
-private fun Thumbnail(
+internal fun Thumbnail(
     file: File,
     selected: Boolean,
     modifier: Modifier,
@@ -1031,9 +1043,6 @@ private fun Thumbnail(
     onLongClick: (() -> Unit)? = null,
 ) {
     val haptics = LocalHapticFeedback.current
-    val image by produceState<ImageBitmap?>(null, file) {
-        value = withContext(Dispatchers.IO) { decodeSampled(file, 480, 0)?.asImageBitmap() }
-    }
     Box(
         modifier
             .frame(2.dp, if (selected) Palette.accent else Color.Transparent, Palette.surface, radius = 12.dp)
@@ -1054,8 +1063,19 @@ private fun Thumbnail(
                 },
             ),
     ) {
-        image?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+        FileImage(file, Modifier.fillMaxSize())
     }
+}
+
+@Composable
+internal fun FileImage(
+    file: File,
+    modifier: Modifier,
+) {
+    val image by produceState<ImageBitmap?>(null, file) {
+        value = withContext(Dispatchers.IO) { decodeSampled(file, 480, 0)?.asImageBitmap() }
+    }
+    image?.let { Image(it, null, modifier, contentScale = ContentScale.Crop) }
 }
 
 private fun String?.toColor(): Color = hexColor(this) ?: Color.Gray
