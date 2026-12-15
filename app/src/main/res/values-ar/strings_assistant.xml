@@ -50,4 +50,5 @@
     <string name="assistant_agent_waiting">بانتظار إجابتك</string>
     <string name="assistant_agent_retrying">يعيد المحاولة</string>
     <string name="assistant_speed">سرعة الصوت</string>
+    <string name="assistant_settings">الإعدادات</string>
 </resources>

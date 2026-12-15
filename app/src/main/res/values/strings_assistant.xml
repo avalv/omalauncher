@@ -54,4 +54,5 @@
     <string name="assistant_agent_waiting">waiting for your answer</string>
     <string name="assistant_agent_retrying">retrying</string>
     <string name="assistant_speed">Voice speed</string>
+    <string name="assistant_settings">Settings</string>
 </resources>

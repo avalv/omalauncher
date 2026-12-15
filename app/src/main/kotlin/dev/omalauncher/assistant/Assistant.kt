@@ -58,10 +58,11 @@ class Assistant(
     var replacesVoice by mutableStateOf(prefs.getBoolean("replacesVoice", true))
         private set
 
-    var rate by mutableFloatStateOf(prefs.getFloat("rate", 0f).takeIf { it in RATES } ?: voiceOf().third)
+    var rate by mutableFloatStateOf(prefs.getFloat("rate", 0f).takeIf { it in MIN_RATE..MAX_RATE } ?: voiceOf().third.coerceIn(MIN_RATE, MAX_RATE))
         private set
 
     fun chooseRate(r: Float) {
+        if (r == rate) return
         rate = r
         prefs.edit().putFloat("rate", r).apply()
         useVoice()
@@ -553,7 +554,8 @@ class Assistant(
     companion object {
         private const val TITLE = 40
         private const val THUMB = 400
-        val RATES = listOf(1f, 1.25f, 1.5f, 1.75f, 2f)
+        const val MIN_RATE = 0.8f
+        const val MAX_RATE = 2f
         private const val RECALL = 12
         private const val PAUSE_MS = 700
         private val SAFE_ID = Regex("[A-Za-z0-9-]{8,80}")

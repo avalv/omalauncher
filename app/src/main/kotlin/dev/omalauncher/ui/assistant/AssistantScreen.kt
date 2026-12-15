@@ -68,6 +68,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -778,44 +782,87 @@ private fun Drawer(
                 for (c in rest) SessionRow(assistant, c, onOpen, onMenu)
             }
         }
-        Column(Modifier.fillMaxWidth().border(0.5.dp, Ember.line).heightIn(max = 420.dp).verticalScroll(rememberScrollState()).padding(vertical = 6.dp)) {
-            val agent = assistant.agent
-            SettingRow(Lines.Gear, stringResource(R.string.assistant_agent), agent?.name ?: stringResource(R.string.assistant_no_agents), section == "agent") {
-                section = if (section == "agent") null else "agent"
-            }
-            if (section == "agent") {
-                for (a in assistant.voiceAgents) Choice(a.name, a.bin == agent?.bin) { assistant.chooseAgent(a.bin) }
-            }
-            SettingRow(permIcon(assistant.permission), stringResource(R.string.assistant_permissions), stringResource(permName(assistant.permission)), section == "perm") {
-                section = if (section == "perm") null else "perm"
-            }
-            if (section == "perm") PermissionChoices(assistant) {}
-            SettingRow(Lines.Spark, stringResource(R.string.assistant_talker), stringResource(talkerName(assistant.talkerKind)), section == "talker") {
-                section = if (section == "talker") null else "talker"
-            }
-            if (section == "talker") {
-                for (k in Assistant.TalkerKind.entries) Choice(stringResource(talkerName(k)), assistant.talkerKind == k) { assistant.chooseTalker(k) }
-            }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Glyph(Lines.Wave, Ember.muted, 18.dp)
+        var settings by remember { mutableStateOf(false) }
+        Column(Modifier.fillMaxWidth().border(0.5.dp, Ember.line)) {
+            Row(Modifier.fillMaxWidth().clickable { settings = !settings }.padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Glyph(Lines.Gear, Ember.muted, 18.dp)
                 Spacer(Modifier.width(12.dp))
-                BasicText(stringResource(R.string.assistant_speed), Modifier.weight(1f), style = Body.copy(fontSize = 15.sp))
+                BasicText(stringResource(R.string.assistant_settings), Modifier.weight(1f), style = Body.copy(fontSize = 15.sp))
+                Glyph(if (settings) Lines.Down else Lines.Up, Ember.muted, 16.dp)
             }
-            Row(Modifier.fillMaxWidth().padding(start = 48.dp, end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (r in Assistant.RATES) {
-                    val on = r == assistant.rate
-                    Pill("${r.toString().removeSuffix(".0")}×", if (on) Ember.accent else Ember.panel2, if (on) Ember.onAccent else Ember.fg) { assistant.chooseRate(r) }
+            AnimatedVisibility(settings) {
+                Column(Modifier.fillMaxWidth().heightIn(max = 440.dp).verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
+                    val agent = assistant.agent
+                    SettingRow(Lines.Agent, stringResource(R.string.assistant_agent), agent?.name ?: stringResource(R.string.assistant_no_agents), section == "agent") {
+                        section = if (section == "agent") null else "agent"
+                    }
+                    if (section == "agent") {
+                        for (a in assistant.voiceAgents) Choice(a.name, a.bin == agent?.bin) { assistant.chooseAgent(a.bin) }
+                    }
+                    SettingRow(permIcon(assistant.permission), stringResource(R.string.assistant_permissions), stringResource(permName(assistant.permission)), section == "perm") {
+                        section = if (section == "perm") null else "perm"
+                    }
+                    if (section == "perm") PermissionChoices(assistant) {}
+                    SettingRow(Lines.Spark, stringResource(R.string.assistant_talker), stringResource(talkerName(assistant.talkerKind)), section == "talker") {
+                        section = if (section == "talker") null else "talker"
+                    }
+                    if (section == "talker") {
+                        for (k in Assistant.TalkerKind.entries) Choice(stringResource(talkerName(k)), assistant.talkerKind == k) { assistant.chooseTalker(k) }
+                    }
+                    Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Glyph(Lines.Wave, Ember.muted, 18.dp)
+                        Spacer(Modifier.width(12.dp))
+                        BasicText(stringResource(R.string.assistant_speed), Modifier.weight(1f), style = Body.copy(fontSize = 15.sp))
+                        BasicText("%.1f×".format(assistant.rate), style = Small)
+                    }
+                    Slider(assistant.rate, Assistant.MIN_RATE, Assistant.MAX_RATE, 0.1f, Modifier.padding(start = 48.dp, end = 18.dp, top = 4.dp, bottom = 6.dp), assistant::chooseRate)
+                    Row(
+                        Modifier.fillMaxWidth().clickable { assistant.chooseReplacesVoice(!assistant.replacesVoice) }.padding(horizontal = 18.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Glyph(Lines.Mic, Ember.muted, 18.dp)
+                        Spacer(Modifier.width(12.dp))
+                        BasicText(stringResource(R.string.assistant_replaces_voice), Modifier.weight(1f), style = Body.copy(fontSize = 15.sp))
+                        Toggle(assistant.replacesVoice)
+                    }
                 }
             }
-            Row(
-                Modifier.fillMaxWidth().clickable { assistant.chooseReplacesVoice(!assistant.replacesVoice) }.padding(horizontal = 18.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Glyph(Lines.Mic, Ember.muted, 18.dp)
-                Spacer(Modifier.width(12.dp))
-                BasicText(stringResource(R.string.assistant_replaces_voice), Modifier.weight(1f), style = Body.copy(fontSize = 15.sp))
-                Toggle(assistant.replacesVoice)
-            }
+        }
+    }
+}
+
+@Composable
+private fun Slider(
+    value: Float,
+    min: Float,
+    max: Float,
+    step: Float,
+    modifier: Modifier,
+    onChange: (Float) -> Unit,
+) {
+    var width by remember { mutableStateOf(1) }
+    fun at(x: Float): Float {
+        val f = (x / width).coerceIn(0f, 1f)
+        val v = min + f * (max - min)
+        return (Math.round(v / step) * step).coerceIn(min, max)
+    }
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(32.dp)
+            .onSizeChanged { width = it.width.coerceAtLeast(1) }
+            .pointerInput(min, max) {
+                detectTapGestures { onChange(at(it.x)) }
+            }.pointerInput(min, max) {
+                detectHorizontalDragGestures { change, _ -> onChange(at(change.position.x)) }
+            },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        val f = ((value - min) / (max - min)).coerceIn(0f, 1f)
+        Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Ember.panel2))
+        Box(Modifier.fillMaxWidth(f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Ember.accent))
+        Canvas(Modifier.fillMaxWidth().height(32.dp)) {
+            drawCircle(Ember.fg, radius = 9.dp.toPx(), center = Offset(f * size.width, size.height / 2))
         }
     }
 }

@@ -50,4 +50,5 @@
     <string name="assistant_agent_waiting">aspetta la tua risposta</string>
     <string name="assistant_agent_retrying">riprova</string>
     <string name="assistant_speed">Velocità della voce</string>
+    <string name="assistant_settings">Impostazioni</string>
 </resources>

@@ -50,4 +50,5 @@
     <string name="assistant_agent_waiting">yanıtınızı bekliyor</string>
     <string name="assistant_agent_retrying">yeniden deniyor</string>
     <string name="assistant_speed">Konuşma hızı</string>
+    <string name="assistant_settings">Ayarlar</string>
 </resources>
