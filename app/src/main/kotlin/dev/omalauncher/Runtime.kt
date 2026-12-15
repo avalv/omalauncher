@@ -55,6 +55,14 @@ import dev.omalauncher.ui.home.Gestures
 import dev.omalauncher.ui.KeyboardBridge
 import dev.omalauncher.ui.settings.SettingsPage
 import dev.omalauncher.assistant.Assistant
+import dev.omalauncher.assistant.PhoneModel
+import dev.omalauncher.hearing.Diarize
+import dev.omalauncher.hearing.Voices
+import dev.omalauncher.hearing.LanguageId
+import dev.omalauncher.voice.SupertonicModel
+import dev.omalauncher.voice.ParakeetModel
+import dev.omalauncher.hearing.LocalModel
+import dev.omalauncher.net.ResumeDownloads
 import dev.omalauncher.voice.Speaker
 import dev.omalauncher.voice.VoiceSession
 import dev.omalauncher.ui.home.TerminalTiles
@@ -161,6 +169,11 @@ class Runtime(
     private val voiceSession = lazy { VoiceSession(context, proot, agents, speaker) }
     val voice by voiceSession
     val assistant by lazy { Assistant(context, proot, agents, speaker, mic) { Triple(voice.language, voice.voice, voice.rate) } }
+
+    private val resumeDownloads =
+        ResumeDownloads(context) {
+            LocalModel.ALL.map { it.files } + listOf(ParakeetModel.files, SupertonicModel.files, LanguageId.files, Voices.files, Diarize.files, PhoneModel.files)
+        }.also { it.start() }
 
     init {
         agents.release = { agent -> voiceSession.isInitialized() && voice.release(agent.bin) }
