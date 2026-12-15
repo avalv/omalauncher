@@ -33,4 +33,7 @@
     <string name="ai_model_opus">Opus</string>
     <string name="ai_model_sonnet">Sonnet</string>
     <string name="ai_model_haiku">Haiku</string>
+    <string name="ai_phone_model">Model na telefonie</string>
+    <string name="ai_phone_model_about">Offline głos asystenta: rozmawia, prowadzi notatki w ~/notes, a większe zadania przekazuje agentowi. Gdy asystent jest otwarty, zajmuje około 3 GB pamięci · %1$s</string>
+    <string name="ai_phone_model_memory">Model wymaga telefonu z co najmniej 8 GB pamięci.</string>
 </resources>

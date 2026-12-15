@@ -33,4 +33,7 @@
     <string name="ai_model_opus">Opus</string>
     <string name="ai_model_sonnet">Sonnet</string>
     <string name="ai_model_haiku">Haiku</string>
+    <string name="ai_phone_model">휴대전화의 모델</string>
+    <string name="ai_phone_model_about">어시스턴트의 오프라인 음성입니다. 대화하고, ~/notes에 메모를 남기고, 큰 작업은 에이전트에게 넘깁니다. 어시스턴트가 열려 있는 동안 약 3GB의 메모리를 사용합니다 · %1$s</string>
+    <string name="ai_phone_model_memory">이 모델은 메모리가 8GB 이상인 휴대전화가 필요합니다.</string>
 </resources>

@@ -33,4 +33,7 @@
     <string name="ai_model_opus">Opus</string>
     <string name="ai_model_sonnet">Sonnet</string>
     <string name="ai_model_haiku">Haiku</string>
+    <string name="ai_phone_model">Model v telefonu</string>
+    <string name="ai_phone_model_about">Offline hlas asistenta: povídá si, vede poznámky v ~/notes a větší úkoly předává agentovi. Zatímco je asistent otevřený, zabírá asi 3 GB paměti · %1$s</string>
+    <string name="ai_phone_model_memory">Model potřebuje telefon s alespoň 8 GB paměti.</string>
 </resources>
