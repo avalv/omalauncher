@@ -1,0 +1,501 @@
+package dev.omalauncher.assistant
+
+import android.content.Context
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.webkit.MimeTypeMap
+import androidx.annotation.MainThread
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import dev.omalauncher.R
+import dev.omalauncher.audio.AudioBus
+import dev.omalauncher.hearing.Ask
+import dev.omalauncher.hearing.Ears
+import dev.omalauncher.hearing.Heard
+import dev.omalauncher.hearing.Listening
+import dev.omalauncher.hearing.Phrase
+import dev.omalauncher.linux.Agent
+import dev.omalauncher.linux.AgentStore
+import dev.omalauncher.linux.Proot
+import dev.omalauncher.voice.Speaker
+import dev.omalauncher.voice.VOICE_LINKS
+import dev.omalauncher.widgets.runtime.AgentChat
+import java.io.File
+import java.util.Locale
+import java.util.concurrent.Executors
+
+@MainThread
+class Assistant(
+    private val context: Context,
+    private val proot: Proot,
+    private val agents: AgentStore,
+    private val speaker: Speaker,
+    private val bus: AudioBus,
+) {
+    enum class TalkerKind { Claude, Codex, Off }
+
+    private val prefs = context.getSharedPreferences("assistant", Context.MODE_PRIVATE)
+
+    val conversations = Conversations(File(context.filesDir, "assistant")).also { it.load() }
+
+    var current by mutableStateOf<String?>(null)
+        private set
+    val lines = mutableStateListOf<Line>()
+    val runs = mutableStateListOf<AgentRun>()
+
+    var permission by mutableStateOf(runCatching { Permission.valueOf(prefs.getString("permission", null) ?: "") }.getOrDefault(Permission.Auto))
+        private set
+    var talkerKind by mutableStateOf(runCatching { TalkerKind.valueOf(prefs.getString("talker", null) ?: "") }.getOrDefault(TalkerKind.Claude))
+        private set
+    var agentBin by mutableStateOf(prefs.getString("agent", null))
+        private set
+    var replacesVoice by mutableStateOf(prefs.getBoolean("replacesVoice", true))
+        private set
+
+    var thinking by mutableStateOf(false)
+        private set
+    var voice by mutableStateOf(false)
+        private set
+    var heard by mutableStateOf("")
+        private set
+    var level by mutableFloatStateOf(0f)
+        private set
+    var problem by mutableStateOf<String?>(null)
+        private set
+    val speaking get() = speaker.speaking
+
+    val voiceAgents: List<Agent> get() = agents.installed.filter { it.bin in VOICE_LINKS }
+
+    val agent: Agent? get() = voiceAgents.firstOrNull { it.bin == conversation?.agent } ?: voiceAgents.firstOrNull { it.bin == agentBin } ?: voiceAgents.firstOrNull { it.bin == agents.default?.bin } ?: voiceAgents.firstOrNull()
+
+    val conversation get() = current?.let(conversations::get)
+
+    private var talker: Talker? = null
+    private var reply = StringBuilder()
+    private var replyLine = -1
+    private var spoken = 0
+    private var listening: Listening? = null
+    private var sentByHand: String? = null
+    private var about: Pair<String, String>? = null
+    private val disk = Executors.newSingleThreadExecutor()
+
+    fun choosePermission(p: Permission) {
+        permission = p
+        prefs.edit().putString("permission", p.name).apply()
+    }
+
+    fun chooseTalker(k: TalkerKind) {
+        talkerKind = k
+        prefs.edit().putString("talker", k.name).apply()
+        closeTalker()
+    }
+
+    fun chooseAgent(bin: String) {
+        agentBin = bin
+        prefs.edit().putString("agent", bin).apply()
+    }
+
+    fun chooseReplacesVoice(on: Boolean) {
+        replacesVoice = on
+        prefs.edit().putBoolean("replacesVoice", on).apply()
+    }
+
+    fun opened(edit: Pair<String, String>?) {
+        if (edit != null) {
+            newConversation()
+            about = edit
+            note(edit.first)
+        } else if (current == null) {
+            conversations.all.firstOrNull()?.let { open(it.id) }
+        }
+    }
+
+    fun open(id: String) {
+        if (id == current) return
+        closeAll()
+        current = id
+        lines.clear()
+        lines += conversations.lines(id)
+        about = null
+    }
+
+    fun newConversation() {
+        closeAll()
+        current = null
+        lines.clear()
+        about = null
+    }
+
+    fun rename(
+        id: String,
+        title: String,
+    ) = conversations.update(id) { it.copy(title = title) }
+
+    fun pin(id: String) = conversations.update(id) { it.copy(pinned = !it.pinned) }
+
+    fun restart(id: String) {
+        open(id)
+        closeAll()
+        note(context.getString(R.string.assistant_restarted))
+    }
+
+    fun delete(id: String) {
+        val c = conversations.get(id) ?: return
+        if (id == current) newConversation()
+        conversations.remove(id)
+        val ids = c.sessions.values.filter { SAFE_ID.matches(it) }
+        if (ids.isEmpty()) return
+        val script =
+            ids.joinToString("; ") { s ->
+                when (c.agent) {
+                    "claude" -> "rm -f \$HOME/.claude/projects/*/$s.jsonl"
+                    "codex" -> "find \$HOME/.codex/sessions -name '*$s*' -delete"
+                    else -> "true"
+                }
+            }
+        disk.execute { runCatching { proot.process(script).start().waitFor() } }
+    }
+
+    fun send(
+        text: String,
+        pictures: List<String> = emptyList(),
+    ) {
+        val said = text.trim()
+        if (said.isEmpty() && pictures.isEmpty()) return
+        problem = null
+        val id = current ?: start(said)
+        if (said.isNotEmpty()) add(Line("me", said))
+        pictures.forEach { add(Line("picture", it)) }
+        conversations.touch(id)
+        if (pictures.isNotEmpty() || talkerKind == TalkerKind.Off) {
+            toAgent("main", "queue", withPictures(said, pictures))
+            return
+        }
+        talk("${board()}<said>$said</said>")
+    }
+
+    fun answer(
+        run: AgentRun,
+        id: String,
+        allow: Boolean,
+    ) = run.answer(id, allow)
+
+    fun stopRun(run: AgentRun) {
+        run.stop()
+        if (!run.busy && run.lane != "main") {
+            run.close()
+            runs.remove(run)
+        }
+    }
+
+    fun startVoice() {
+        if (voice) return
+        voice = true
+        heard = ""
+        listen()
+    }
+
+    fun cancelHeard() {
+        if (heard.isNotEmpty()) {
+            sentByHand = heard
+            heard = ""
+        } else {
+            stopVoice()
+        }
+    }
+
+    fun sendHeard() {
+        val t = heard
+        if (t.isBlank()) return
+        sentByHand = t
+        heard = ""
+        send(t)
+    }
+
+    fun stopVoice(): String {
+        val t = heard
+        voice = false
+        heard = ""
+        level = 0f
+        listening?.stop()
+        listening = null
+        speaker.stop()
+        return t
+    }
+
+    fun hush() = speaker.stop()
+
+    fun close() {
+        stopVoice()
+        closeAll()
+    }
+
+    private fun start(said: String): String {
+        val bin = agent?.bin ?: "claude"
+        val c = conversations.create(bin)
+        conversations.update(c.id) { it.copy(title = said.take(TITLE).ifEmpty { context.getString(R.string.assistant_new) }, first = said.take(80)) }
+        current = c.id
+        return c.id
+    }
+
+    private fun add(l: Line) {
+        lines += l
+        current?.let { conversations.saveLines(it, lines.toList()) }
+    }
+
+    private fun note(text: String) = add(Line("note", text))
+
+    private fun withPictures(
+        text: String,
+        pictures: List<String>,
+    ) = if (pictures.isEmpty()) text else text + "\n\n" + pictures.joinToString("\n") { "[attached file: $it]" }
+
+    private fun board(): String {
+        if (runs.isEmpty()) return "<board>no agent sessions yet</board>"
+        return "<board>" +
+            runs.joinToString("; ") { r ->
+                "${r.lane}: " + (if (r.busy) "busy with \"${r.task}\", now ${r.now}" else "idle") + (if (r.queue.isNotEmpty()) ", ${r.queue.size} queued" else "") +
+                    (if (r.asks.isNotEmpty()) ", waiting for the user's permission" else "")
+            } + "</board>"
+    }
+
+    private fun talk(message: String) {
+        val t = talker ?: makeTalker() ?: return toAgent("main", "queue", message.substringAfter("<said>").substringBefore("</said>"))
+        reply = StringBuilder()
+        replyLine = -1
+        spoken = 0
+        thinking = true
+        t.ask(message)
+    }
+
+    private fun makeTalker(): Talker? {
+        val kind =
+            when (talkerKind) {
+                TalkerKind.Claude -> "claude"
+                TalkerKind.Codex -> "codex"
+                TalkerKind.Off -> return null
+            }
+        if (agents.installed.none { it.bin == kind }) return null
+        val t = Talker(proot, kind, if (kind == "claude") "haiku" else null, TalkerEvents())
+        talker = t
+        val recent = lines.takeLast(RECALL).filter { it.who == "me" || it.who == "talker" || it.who.startsWith("agent") }
+        if (recent.isNotEmpty()) {
+            reply = StringBuilder()
+            t.ask("<recent>" + recent.joinToString("\n") { "${it.who}: ${it.text}" } + "</recent> (earlier in this conversation; reply with a single dot)")
+            ignoreNext = true
+        }
+        return t
+    }
+
+    private var ignoreNext = false
+
+    private inner class TalkerEvents : Talker.Events {
+        override fun text(delta: String) {
+            if (ignoreNext) return
+            reply.append(delta)
+            val shown = visible(reply.toString(), done = false)
+            if (shown.isNotBlank()) {
+                if (replyLine < 0 || replyLine >= lines.size) {
+                    lines += Line("talker", shown)
+                    replyLine = lines.lastIndex
+                } else {
+                    lines[replyLine] = lines[replyLine].copy(text = shown)
+                }
+            }
+            speakSome(shown, done = false)
+        }
+
+        override fun done(error: String?) {
+            if (ignoreNext) {
+                ignoreNext = false
+                return
+            }
+            thinking = false
+            val full = reply.toString()
+            val shown = visible(full, done = true)
+            if (replyLine in lines.indices) lines[replyLine] = lines[replyLine].copy(text = shown) else if (shown.isNotBlank()) lines += Line("talker", shown)
+            current?.let { conversations.saveLines(it, lines.toList()) }
+            speakSome(shown, done = true)
+            replyLine = -1
+            if (error != null && full.isBlank()) problem = context.getString(R.string.assistant_talker_failed)
+            for (m in DIRECTIVE.findAll(full)) act(m.groupValues[1], m.groupValues[2], m.groupValues[3], m.groupValues[4])
+        }
+    }
+
+    private fun act(
+        verb: String,
+        mode: String,
+        lane: String,
+        rest: String,
+    ) {
+        when (verb) {
+            "agent" -> toAgent(lane.ifEmpty { "main" }, mode, rest.trim())
+            "stop" -> runs.firstOrNull { it.lane == lane.ifEmpty { rest.trim() } }?.let(::stopRun)
+        }
+    }
+
+    private fun toAgent(
+        lane: String,
+        mode: String,
+        task: String,
+    ) {
+        if (task.isBlank()) return
+        val bin = agent?.bin ?: return run { problem = context.getString(R.string.assistant_no_agent) }
+        val text = about?.second?.let { "$it\n\n$task" }.also { about = null } ?: task
+        val run =
+            when (mode) {
+                "new" -> newRun(bin, "${runs.size + 1}")
+                else -> runs.firstOrNull { it.lane == lane } ?: runs.firstOrNull { it.lane == "main" } ?: newRun(bin, "main")
+            }
+        if (mode == "now") run.instead(text) else run.give(text)
+    }
+
+    private fun newRun(
+        bin: String,
+        lane: String,
+    ): AgentRun {
+        val resume = conversation?.sessions?.get(lane)
+        return AgentRun(context, proot, bin, lane, resume, { permission }, RunEvents()).also { runs += it }
+    }
+
+    private inner class RunEvents : AgentRun.Events {
+        override fun session(
+            run: AgentRun,
+            id: String,
+        ) {
+            val c = current ?: return
+            conversations.update(c) { it.copy(sessions = it.sessions + (run.lane to id)) }
+        }
+
+        override fun replied(
+            run: AgentRun,
+            text: String,
+        ) {
+            add(Line("agent:${run.lane}", text))
+            if (talker != null && talkerKind != TalkerKind.Off) {
+                talk("${board()}<result session=\"${run.lane}\">$text</result>")
+            } else if (voice) {
+                AgentChat.sentences(text, true).forEach(speaker::speak)
+            }
+        }
+
+        override fun failed(
+            run: AgentRun,
+            message: String,
+        ) {
+            note(context.getString(R.string.assistant_agent_failed, message))
+        }
+
+        override fun changed(run: AgentRun) {}
+    }
+
+    private fun visible(
+        text: String,
+        done: Boolean,
+    ): String {
+        val ls = text.split('\n')
+        val keep = ls.filterIndexed { i, l -> !l.trimStart().startsWith("@") && (done || i < ls.lastIndex || !l.trimStart().startsWith("@")) }
+        return keep.joinToString("\n").trim()
+    }
+
+    private fun speakSome(
+        shown: String,
+        done: Boolean,
+    ) {
+        if (!voice) return
+        val all = AgentChat.sentences(shown, done)
+        while (spoken < all.size) speaker.speak(all[spoken++])
+    }
+
+    private fun listen() {
+        val ask = Ask(listOf(Locale.getDefault()), pauseMs = PAUSE_MS)
+        val engine = Ears.pick(context, ask)
+        if (engine == null) {
+            problem = context.getString(R.string.assistant_no_hearing)
+            voice = false
+            return
+        }
+        listening = engine.listen(context, bus, ask, Hearing())
+    }
+
+    private inner class Hearing : Heard {
+        override fun partial(text: String) {
+            if (!voice) return
+            if (text.count(Char::isLetter) >= 2 && speaker.speaking) speaker.stop()
+            heard = text
+            level = (0.5f + text.length % 7 / 14f)
+        }
+
+        override fun phrase(phrase: Phrase) {
+            if (!voice) return
+            level = 0f
+            val t = phrase.text.trim()
+            val hand = sentByHand
+            sentByHand = null
+            heard = ""
+            if (hand != null && (t == hand || t.startsWith(hand) || hand.startsWith(t))) return
+            if (t.isNotEmpty()) send(t)
+        }
+
+        override fun ended(error: String?) {
+            listening = null
+            if (!voice) return
+            if (error != null) {
+                problem = error
+                voice = false
+            } else {
+                listen()
+            }
+        }
+    }
+
+    private fun closeTalker() {
+        talker?.close()
+        talker = null
+        thinking = false
+    }
+
+    private fun closeAll() {
+        closeTalker()
+        runs.forEach { it.close() }
+        runs.clear()
+    }
+
+    private val attachDir get() = File(proot.home, ".cache/omalauncher/assistant").apply { mkdirs() }
+
+    fun newPictureFile() = File(attachDir, "photo-${System.currentTimeMillis()}.jpg")
+
+    fun pictureFile(f: File): String? = proot.guestPath(f)
+
+    fun picture(uri: Uri): String? {
+        val ext = context.contentResolver.getType(uri)?.let { MimeTypeMap.getSingleton().getExtensionFromMimeType(it) } ?: "bin"
+        val f = File(attachDir, "file-${System.currentTimeMillis()}-${(0..999).random()}.$ext")
+        return runCatching {
+            context.contentResolver.openInputStream(uri)?.use { input -> f.outputStream().use { input.copyTo(it) } } ?: return null
+            proot.guestPath(f)
+        }.getOrNull()
+    }
+
+    fun thumbnail(guest: String): ImageBitmap? =
+        runCatching {
+            val f = proot.hostFile(guest)
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(f.path, bounds)
+            val scale = Integer.highestOneBit((maxOf(bounds.outWidth, bounds.outHeight) / THUMB).coerceAtLeast(1))
+            BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = scale })?.asImageBitmap()
+        }.getOrNull()
+
+    companion object {
+        private const val TITLE = 40
+        private const val THUMB = 400
+        private const val RECALL = 12
+        private const val PAUSE_MS = 700
+        private val SAFE_ID = Regex("[A-Za-z0-9-]{8,80}")
+        private val DIRECTIVE = Regex("""(?m)^\s*@(agent|stop)\s*(queue|new|now)?\s*([A-Za-z0-9]*)\s*:?\s*(.*)$""")
+    }
+}

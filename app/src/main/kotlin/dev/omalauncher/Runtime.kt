@@ -54,6 +54,7 @@ import dev.omalauncher.theme.ThemeStore
 import dev.omalauncher.ui.home.Gestures
 import dev.omalauncher.ui.KeyboardBridge
 import dev.omalauncher.ui.settings.SettingsPage
+import dev.omalauncher.assistant.Assistant
 import dev.omalauncher.voice.Speaker
 import dev.omalauncher.voice.VoiceSession
 import dev.omalauncher.ui.home.TerminalTiles
@@ -159,6 +160,7 @@ class Runtime(
 
     private val voiceSession = lazy { VoiceSession(context, proot, agents, speaker) }
     val voice by voiceSession
+    val assistant by lazy { Assistant(context, proot, agents, speaker, mic) }
 
     init {
         agents.release = { agent -> voiceSession.isInitialized() && voice.release(agent.bin) }
@@ -702,11 +704,13 @@ class Runtime(
     }
 
     fun openVoice() {
-        InstantActivity.startInstantly(context, Intent(context, VoiceActivity::class.java))
+        val activity = if (assistant.replacesVoice) AssistantActivity::class.java else VoiceActivity::class.java
+        InstantActivity.startInstantly(context, Intent(context, activity))
     }
 
     fun editByVoice(spec: WidgetSpec) {
-        InstantActivity.startInstantly(context, VoiceActivity.edit(context, spec.file.name))
+        val intent = if (assistant.replacesVoice) AssistantActivity.edit(context, spec.file.name) else VoiceActivity.edit(context, spec.file.name)
+        InstantActivity.startInstantly(context, intent)
     }
 
     fun openFiles(path: String? = null) {
