@@ -28,6 +28,7 @@ private fun line(
 
 object Lines {
     val Menu by lazy { line("menu", "M4,7h16", "M4,12h16", "M4,17h10") }
+    val Wave by lazy { line("wave", "M4,10v4", "M8,7v10", "M12,4v16", "M16,7v10", "M20,10v4") }
     val Plus by lazy { line("plus", "M12,5v14", "M5,12h14") }
     val Mic by lazy { line("mic", "M12,3a3,3 0 0 1 3,3v6a3,3 0 0 1 -6,0V6a3,3 0 0 1 3,-3z", "M5.5,11a6.5,6.5 0 0 0 13,0", "M12,17.5V21") }
     val Send by lazy { line("send", "M12,19V5", "M6,11l6,-6 6,6") }

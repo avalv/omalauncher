@@ -38,7 +38,10 @@ class AssistantActivity : InstantActivity() {
     }
 
     override fun onStop() {
-        if (!isChangingConfigurations) runtime.assistant.stopVoice()
+        if (!isChangingConfigurations) {
+            runtime.assistant.stopDictation()
+            runtime.assistant.stopVoice()
+        }
         super.onStop()
     }
 

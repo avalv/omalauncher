@@ -61,6 +61,9 @@ class Assistant(
         private set
     var voice by mutableStateOf(false)
         private set
+    var dictating by mutableStateOf(false)
+        private set
+    private var dictated: ((String) -> Unit)? = null
     var heard by mutableStateOf("")
         private set
     var level by mutableFloatStateOf(0f)
@@ -193,7 +196,27 @@ class Assistant(
         }
     }
 
+    fun startDictation(done: (String) -> Unit) {
+        if (voice || dictating) return
+        dictating = true
+        dictated = done
+        heard = ""
+        listen()
+    }
+
+    fun stopDictation() {
+        if (!dictating) return
+        val t = heard
+        dictating = false
+        heard = ""
+        listening?.stop()
+        listening = null
+        if (t.isNotBlank()) dictated?.invoke(t.trim())
+        dictated = null
+    }
+
     fun startVoice() {
+        if (dictating) stopDictation()
         if (voice) return
         voice = true
         heard = ""
@@ -231,6 +254,7 @@ class Assistant(
     fun hush() = speaker.stop()
 
     fun close() {
+        stopDictation()
         stopVoice()
         closeAll()
     }
@@ -418,6 +442,7 @@ class Assistant(
         if (engine == null) {
             problem = context.getString(R.string.assistant_no_hearing)
             voice = false
+            dictating = false
             return
         }
         listening = engine.listen(context, bus, ask, Hearing())
@@ -425,6 +450,10 @@ class Assistant(
 
     private inner class Hearing : Heard {
         override fun partial(text: String) {
+            if (dictating) {
+                heard = text
+                return
+            }
             if (!voice) return
             if (text.count(Char::isLetter) >= 2 && speaker.speaking) speaker.stop()
             heard = text
@@ -432,6 +461,11 @@ class Assistant(
         }
 
         override fun phrase(phrase: Phrase) {
+            if (dictating) {
+                heard = ""
+                phrase.text.trim().takeIf { it.isNotEmpty() }?.let { dictated?.invoke(it) }
+                return
+            }
             if (!voice) return
             level = 0f
             val t = phrase.text.trim()
@@ -444,6 +478,16 @@ class Assistant(
 
         override fun ended(error: String?) {
             listening = null
+            if (dictating) {
+                if (error != null) {
+                    problem = error
+                    dictating = false
+                    dictated = null
+                } else {
+                    listen()
+                }
+                return
+            }
             if (!voice) return
             if (error != null) {
                 problem = error

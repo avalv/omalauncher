@@ -140,13 +140,24 @@ fun AssistantScreen(
             shot = null
             if (taken && f != null) assistant.pictureFile(f)?.let(pictures::add) else f?.delete()
         }
-    val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) assistant.startVoice() }
+    fun dictate() {
+        assistant.startDictation { t ->
+            val now = input.text.toString()
+            input.setTextAndPlaceCursorAtEnd(if (now.isBlank()) t else now.trimEnd() + " " + t)
+        }
+    }
 
-    fun startVoice() {
-        if (context.hasPermission(Manifest.permission.RECORD_AUDIO)) assistant.startVoice() else mic.launch(Manifest.permission.RECORD_AUDIO)
+    var wantsVoice by remember { mutableStateOf(false) }
+    val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) if (wantsVoice) assistant.startVoice() else dictate() }
+
+    fun withMic(voice: Boolean) {
+        wantsVoice = voice
+        if (!context.hasPermission(Manifest.permission.RECORD_AUDIO)) return mic.launch(Manifest.permission.RECORD_AUDIO)
+        if (voice) assistant.startVoice() else dictate()
     }
 
     fun send() {
+        assistant.stopDictation()
         val t = input.text.toString()
         if (t.isBlank() && pictures.isEmpty()) return
         assistant.send(t, pictures.toList())
@@ -163,6 +174,7 @@ fun AssistantScreen(
             attachMenu -> attachMenu = false
             drawer -> drawer = false
             assistant.voice -> assistant.stopVoice()
+            assistant.dictating -> assistant.stopDictation()
             else -> onExit()
         }
     }
@@ -188,8 +200,11 @@ fun AssistantScreen(
                 Composer(
                     input,
                     pictures,
+                    dictating = assistant.dictating,
+                    heard = assistant.heard,
                     onAttach = { attachMenu = true },
-                    onMic = ::startVoice,
+                    onMic = { if (assistant.dictating) assistant.stopDictation() else withMic(voice = false) },
+                    onVoice = { withMic(voice = true) },
                     onSend = ::send,
                 )
             }
@@ -585,8 +600,11 @@ private fun Pulse(warm: Boolean) {
 private fun Composer(
     input: TextFieldState,
     pictures: MutableList<String>,
+    dictating: Boolean,
+    heard: String,
     onAttach: () -> Unit,
     onMic: () -> Unit,
+    onVoice: () -> Unit,
     onSend: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)) {
@@ -613,7 +631,9 @@ private fun Composer(
         ) {
             IconButton(Lines.Plus, Ember.fg, onClick = onAttach)
             Box(Modifier.weight(1f).padding(horizontal = 4.dp, vertical = 10.dp)) {
-                if (input.text.isEmpty()) BasicText(stringResource(R.string.assistant_message_hint), style = Body.copy(color = Ember.faint))
+                if (input.text.isEmpty() && heard.isEmpty()) {
+                    BasicText(stringResource(if (dictating) R.string.assistant_listening else R.string.assistant_message_hint), style = Body.copy(color = Ember.faint))
+                }
                 BasicTextField(
                     input,
                     Modifier.fillMaxWidth(),
@@ -621,14 +641,25 @@ private fun Composer(
                     cursorBrush = SolidColor(Ember.accent),
                     lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 6),
                 )
+                if (heard.isNotEmpty() && dictating) {
+                    BasicText(
+                        (if (input.text.isBlank()) "" else input.text.toString().trimEnd() + " ") + heard,
+                        Modifier.fillMaxWidth().background(Ember.panel),
+                        style = Body.copy(color = Ember.muted),
+                    )
+                }
             }
             val empty = input.text.isBlank() && pictures.isEmpty()
-            if (empty) {
-                IconButton(Lines.Mic, Ember.fg, onClick = onMic)
+            if (dictating) {
+                RoundButton(Lines.Stop, Ember.onAccent, Ember.accent, onClick = onMic)
             } else {
-                IconButton(Lines.Mic, Ember.muted, onClick = onMic)
-                Spacer(Modifier.width(2.dp))
-                RoundButton(Lines.Send, Ember.fg, Ember.bg, onClick = onSend)
+                IconButton(Lines.Mic, if (empty) Ember.fg else Ember.muted, onClick = onMic)
+            }
+            Spacer(Modifier.width(2.dp))
+            if (empty && !dictating) {
+                RoundButton(Lines.Wave, Ember.bg, Ember.fg, onClick = onVoice)
+            } else {
+                RoundButton(Lines.Send, Ember.bg, Ember.fg, onClick = onSend)
             }
         }
     }
