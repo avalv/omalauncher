@@ -677,7 +677,7 @@ private fun Composer(
             }
             val empty = input.text.isBlank() && pictures.isEmpty() && !dictating
             if (dictating) {
-                RoundButton(Lines.Mic, Ember.onAccent, Ember.accent, onClick = onMic)
+                LiveMic(assistant.level, onClick = onMic)
             } else {
                 IconButton(Lines.Mic, if (empty) Ember.fg else Ember.muted, onClick = onMic)
             }
@@ -688,32 +688,22 @@ private fun Composer(
                 RoundButton(Lines.Send, Ember.bg, Ember.fg, onClick = onSend)
             }
         }
-        AnimatedVisibility(dictating) {
-            Levels(assistant.levels, Modifier.padding(start = 18.dp, top = 8.dp).height(18.dp).width(140.dp))
-        }
     }
 }
 
 @Composable
-private fun Levels(
-    levels: List<Float>,
-    modifier: Modifier,
+private fun LiveMic(
+    level: Float,
+    onClick: () -> Unit,
 ) {
-    Canvas(modifier) {
-        val n = levels.size
-        if (n == 0) return@Canvas
-        val step = size.width / n
-        val w = step * 0.45f
-        for ((i, l) in levels.withIndex()) {
-            val h = (size.height * (0.12f + 0.88f * l)).coerceAtLeast(w)
-            val x = i * step + step / 2
-            drawLine(
-                if (l > 0.05f) Ember.fg else Ember.faint,
-                Offset(x, (size.height - h) / 2),
-                Offset(x, (size.height + h) / 2),
-                strokeWidth = w,
-                cap = androidx.compose.ui.graphics.StrokeCap.Round,
-            )
+    val l by animateFloatAsState(level, tween(90))
+    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(44.dp)) {
+            val r = size.minDimension / 2
+            drawCircle(Ember.accent.copy(alpha = 0.25f + 0.25f * l), radius = r * (0.82f + 0.18f * l))
+        }
+        Box(Modifier.size(36.dp).clip(CircleShape).background(Ember.accent).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+            Glyph(Lines.Mic, Ember.onAccent, 20.dp)
         }
     }
 }
@@ -761,11 +751,11 @@ private fun Glow(
     val strength by animateFloatAsState(
         when {
             assistant.speaking -> 1f
-            talking -> 0.95f
+            talking -> 0.7f + 0.3f * assistant.level
             assistant.thinking -> 0.6f
-            else -> 0.45f
+            else -> 0.45f + 0.4f * assistant.level
         },
-        tween(400),
+        tween(150),
     )
     Canvas(modifier.fillMaxWidth().fillMaxHeight(0.42f)) {
         val w = size.width

@@ -83,7 +83,6 @@ class Assistant(
     var said by mutableStateOf("")
         private set
     private var dictated: ((String) -> Unit)? = null
-    val levels = mutableStateListOf<Float>().apply { repeat(LEVELS) { add(0f) } }
     private var meter: AutoCloseable? = null
     var heard by mutableStateOf("")
         private set
@@ -476,7 +475,7 @@ class Assistant(
         listening = null
         meter?.close()
         meter = null
-        for (i in levels.indices) levels[i] = 0f
+        level = 0f
     }
 
     private inner class Meter : AudioBus.Listener {
@@ -491,12 +490,7 @@ class Assistant(
             sum = 0.0
             count = 0
             val l = ((20 * kotlin.math.log10(rms.coerceAtLeast(1e-6)) + 60) / 45).toFloat().coerceIn(0f, 1f)
-            main.post {
-                if (meter == null) return@post
-                levels.removeAt(0)
-                levels.add(l)
-                level = l
-            }
+            main.post { if (meter != null) level = l }
         }
     }
 
@@ -594,7 +588,6 @@ class Assistant(
     companion object {
         private const val TITLE = 40
         private const val THUMB = 400
-        const val LEVELS = 28
         private const val METER_HZ = 16
         const val MIN_RATE = 0.8f
         const val MAX_RATE = 2f
