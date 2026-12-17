@@ -34,6 +34,6 @@
     <string name="ai_model_sonnet">Sonnet</string>
     <string name="ai_model_haiku">Haiku</string>
     <string name="ai_phone_model">نموذج على الهاتف</string>
-    <string name="ai_phone_model_about">صوت المساعد دون اتصال: يتحدث، ويدوّن الملاحظات في ~/notes، ويسلّم المهام الكبيرة إلى الوكيل. يستخدم نحو 3 غيغابايت من الذاكرة ما دام المساعد مفتوحاً · %1$s</string>
+    <string name="ai_phone_model_about">يجيب في المساعد عندما لا يكون الهاتف متصلاً بالإنترنت: يتحدث ويدوّن الملاحظات في ~/notes. يستخدم نحو 3 غيغابايت من الذاكرة أثناء عمله · %1$s</string>
     <string name="ai_phone_model_memory">يحتاج النموذج إلى هاتف بذاكرة 8 غيغابايت على الأقل.</string>
 </resources>

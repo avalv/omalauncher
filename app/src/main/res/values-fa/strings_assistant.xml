@@ -21,10 +21,6 @@
     <string name="assistant_perm_ask_hint">هر کار را خودتان تأیید می‌کنید</string>
     <string name="assistant_perm_auto_hint">کارهای امن انجام می‌شود، پرخطرها پرسیده می‌شود</string>
     <string name="assistant_perm_bypass_hint">همه‌چیز مجاز، بدون پرسش</string>
-    <string name="assistant_talker">پاسخ‌های سریع</string>
-    <string name="assistant_talker_claude">Claude Haiku</string>
-    <string name="assistant_talker_codex">Codex (سریع)</string>
-    <string name="assistant_talker_off">خاموش، مستقیم به عامل</string>
     <string name="assistant_replaces_voice">به‌جای Voice باز شود</string>
     <string name="assistant_pin">سنجاق کردن</string>
     <string name="assistant_unpin">برداشتن سنجاق</string>
@@ -37,11 +33,7 @@
     <string name="assistant_save">ذخیره</string>
     <string name="assistant_yes">بله</string>
     <string name="assistant_no">نه</string>
-    <string name="assistant_stop_agent">توقف</string>
-    <string name="assistant_agents_working">عامل‌های در حال کار: %1$d</string>
-    <string name="assistant_agents_waiting"> · منتظر شما: %1$d</string>
     <string name="assistant_queued">%1$d در صف</string>
-    <string name="assistant_talker_failed">مدل سریع پاسخ نداد؛ می‌توانید مستقیم به عامل بفرستید.</string>
     <string name="assistant_no_agent">عاملی نصب نیست. یکی را از تنظیمات › Linux نصب کنید.</string>
     <string name="assistant_agent_failed">عامل متوقف شد: %1$s</string>
     <string name="assistant_no_hearing">تشخیص گفتار دانلود نشده است. از تنظیمات لانچر › تشخیص گفتار دانلودش کنید.</string>
@@ -52,13 +44,8 @@
     <string name="assistant_speed">سرعت گفتار</string>
     <string name="assistant_settings">تنظیمات</string>
     <string name="assistant_talker_phone">روی گوشی (Qwen، آفلاین)</string>
+    <string name="assistant_phone_failed">مدل روی گوشی پاسخ نداد.</string>
     <string name="assistant_loading_model">در حال بارگذاری مدل روی گوشی…</string>
     <string name="assistant_done_note">در %1$s ذخیره شد.</string>
-    <string name="assistant_done_agent">به عامل سپردم.</string>
-    <string name="assistant_done_agent_parallel">در یک نشست موازی عامل شروع کردم.</string>
-    <string name="assistant_done_agent_now">عامل کارش را برای این رها کرد.</string>
-    <string name="assistant_done_agent_stop">عامل را متوقف کردم.</string>
-    <string name="assistant_done_nothing_to_stop">عامل الان کاری نمی‌کند.</string>
     <string name="assistant_done_failed">نشد.</string>
-    <string name="assistant_done_cant_phone">زنگ، تایمر، تماس و تنظیمات کار دستیار خود گوشی است.</string>
 </resources>

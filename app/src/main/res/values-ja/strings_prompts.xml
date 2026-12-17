@@ -34,6 +34,6 @@
     <string name="ai_model_sonnet">Sonnet</string>
     <string name="ai_model_haiku">Haiku</string>
     <string name="ai_phone_model">スマホ上のモデル</string>
-    <string name="ai_phone_model_about">アシスタントのオフラインの声：会話し、~/notes にメモを取り、大きな作業はエージェントに渡します。アシスタントを開いている間、約 3 GB のメモリを使います · %1$s</string>
+    <string name="ai_phone_model_about">スマホがインターネットにつながっていないときにアシスタントで答えます：会話し、~/notes にメモを取ります。動作中は約 3 GB のメモリを使います · %1$s</string>
     <string name="ai_phone_model_memory">このモデルには 8 GB 以上のメモリを持つスマホが必要です。</string>
 </resources>

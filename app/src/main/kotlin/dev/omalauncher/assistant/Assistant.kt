@@ -25,6 +25,7 @@ import dev.omalauncher.linux.AgentStore
 import dev.omalauncher.linux.Proot
 import dev.omalauncher.voice.Speaker
 import dev.omalauncher.voice.VOICE_LINKS
+import dev.omalauncher.voice.VoiceSession
 import dev.omalauncher.widgets.render.Markdown
 import dev.omalauncher.widgets.render.MarkdownLook
 import dev.omalauncher.widgets.runtime.AgentChat
@@ -45,8 +46,6 @@ class Assistant(
     private val voiceOf: () -> Triple<String?, String?, Float>,
 ) {
 
-    enum class TalkerKind { Phone, Claude, Codex, Off }
-
     private val prefs = context.getSharedPreferences("assistant", Context.MODE_PRIVATE)
 
     val conversations = Conversations(File(context.filesDir, "assistant")).also { it.load() }
@@ -54,11 +53,10 @@ class Assistant(
     var current by mutableStateOf<String?>(null)
         private set
     val lines = mutableStateListOf<Line>()
-    val runs = mutableStateListOf<AgentRun>()
+    var run by mutableStateOf<AgentRun?>(null)
+        private set
 
     var permission by mutableStateOf(runCatching { Permission.valueOf(prefs.getString("permission", null) ?: "") }.getOrDefault(Permission.Auto))
-        private set
-    var talkerKind by mutableStateOf(runCatching { TalkerKind.valueOf(prefs.getString("talker", null) ?: "") }.getOrDefault(TalkerKind.Claude))
         private set
     var agentBin by mutableStateOf(prefs.getString("agent", null))
         private set
@@ -80,8 +78,8 @@ class Assistant(
         speaker.use(language, voice, rate)
     }
 
-    var thinking by mutableStateOf(false)
-        private set
+    private var phoneThinking by mutableStateOf(false)
+    val thinking get() = phoneThinking || run?.busy == true
     var voice by mutableStateOf(false)
         private set
     var dictating by mutableStateOf(false)
@@ -104,7 +102,7 @@ class Assistant(
 
     val conversation get() = current?.let(conversations::get)
 
-    private var talker: Chat? = null
+    private var phone: PhoneTalker? = null
     private var reply = StringBuilder()
     private var replyLine = -1
     private var spoken = 0
@@ -118,18 +116,13 @@ class Assistant(
     fun choosePermission(p: Permission) {
         permission = p
         prefs.edit().putString("permission", p.name).apply()
-    }
-
-    fun chooseTalker(k: TalkerKind) {
-        talkerKind = k
-        prefs.edit().putString("talker", k.name).apply()
-        closeTalker()
-        if (k != TalkerKind.Phone) PhoneModel.stopNow()
+        run?.permissionChanged()
     }
 
     fun chooseAgent(bin: String) {
         agentBin = bin
         prefs.edit().putString("agent", bin).apply()
+        warm()
     }
 
     fun chooseReplacesVoice(on: Boolean) {
@@ -138,12 +131,23 @@ class Assistant(
     }
 
     fun warm() {
-        if (talker == null && talkerInUse == TalkerKind.Phone) (makeTalker() as? PhoneTalker)?.warm()
+        main.removeCallbacks(idle)
+        if (onPhone) {
+            (phone ?: makePhone()).warm()
+        } else {
+            agent?.let { runOf(it.bin).warm() }
+        }
     }
 
     fun hidden() {
-        if (talker is PhoneTalker) closeTalker()
+        closePhone()
+        main.postDelayed(idle, IDLE_MS)
     }
+
+    private val idle =
+        Runnable {
+            if (run?.busy == false) closeRun()
+        }
 
     fun opened(edit: Pair<String, String>?) {
         if (edit != null) {
@@ -163,6 +167,7 @@ class Assistant(
         lines.clear()
         lines += conversations.lines(id)
         about = null
+        warm()
     }
 
     fun newConversation() {
@@ -171,6 +176,7 @@ class Assistant(
         remember(null)
         lines.clear()
         about = null
+        warm()
     }
 
     fun rename(
@@ -184,6 +190,7 @@ class Assistant(
         open(id)
         closeAll()
         note(context.getString(R.string.assistant_restarted))
+        warm()
     }
 
     fun delete(id: String) {
@@ -214,23 +221,35 @@ class Assistant(
         if (said.isNotEmpty()) add(Line("me", said))
         pictures.forEach { add(Line("picture", it)) }
         conversations.touch(id)
-        if (pictures.isNotEmpty() || talkerInUse == TalkerKind.Off) {
-            toAgent("main", "queue", withPictures(said, pictures))
-            return
+        replyLine = -1
+        spoken = 0
+        val r = run
+        r?.split()
+        val ask = r?.asks?.firstOrNull()
+        when {
+            ask != null && said.isNotEmpty() && pictures.isEmpty() -> byWord(r, ask, said)
+            r?.busy == true && pictures.isEmpty() && halts(said) -> stopAgent()
+            onPhone && pictures.isEmpty() && r?.busy != true -> toPhone(said)
+            else -> toAgent(withPictures(said, pictures))
         }
-        talk("${board()}<said>$said</said>")
     }
 
-    fun answer(
-        run: AgentRun,
-        id: String,
-        allow: Boolean,
-    ) = run.answer(id, allow)
+    private fun halts(said: String) = said.lowercase().filter { it.isLetter() || it == ' ' }.trim() in HALT
 
-    fun stopRun(run: AgentRun) {
-        if (run.lane == "main") return run.stop()
-        run.close()
-        runs.remove(run)
+    private fun byWord(
+        r: AgentRun,
+        ask: AgentRun.Pending,
+        said: String,
+    ) = when {
+        ask.question != null -> r.answer(ask.id, true, said)
+        VoiceSession.YES.containsMatchIn(said) -> r.answer(ask.id, true)
+        VoiceSession.NO.matches(said) -> r.answer(ask.id, false)
+        else -> r.answer(ask.id, false, said)
+    }
+
+    fun stopAgent() {
+        speaker.stop()
+        run?.stop()
     }
 
     fun startDictation(done: (String) -> Unit) {
@@ -322,50 +341,23 @@ class Assistant(
         pictures: List<String>,
     ) = if (pictures.isEmpty()) text else text + "\n\n" + pictures.joinToString("\n") { "[attached file: $it]" }
 
-    private fun board(): String {
-        if (runs.isEmpty()) return "<board>no agent sessions yet</board>"
-        return "<board>" +
-            runs.joinToString("; ") { r ->
-                "${r.lane}: " + (if (r.busy) "busy with \"${r.task}\", now ${r.now}" else "idle") + (if (r.queue.isNotEmpty()) ", ${r.queue.size} queued" else "") +
-                    (if (r.asks.isNotEmpty()) ", waiting for the user's permission" else "")
-            } + "</board>"
-    }
-
-    private fun talk(message: String) {
-        if (talker != null && talkerOf != talkerInUse && talker?.busy != true) closeTalker()
-        val t = talker ?: makeTalker() ?: return toAgent("main", "queue", message.substringAfter("<said>").substringBefore("</said>"))
-        val fresh = t.fresh
-        if (!thinking) {
-            reply = StringBuilder()
-            replyLine = -1
-            spoken = 0
-        }
-        thinking = true
-        t.ask(if (fresh) recap() + message else message)
+    private fun toPhone(said: String) {
+        val p = phone ?: makePhone()
+        phoneThinking = true
+        reply = StringBuilder()
+        val message = "<said>$said</said>"
+        p.ask(if (p.fresh) recap() + message else message)
     }
 
     private fun recap(): String {
-        val recent = lines.dropLast(1).takeLast(RECALL).filter { it.who == "me" || it.who == "talker" || it.who.startsWith("agent") }
+        val recent = lines.dropLast(1).takeLast(RECALL).filter { it.who != "note" && it.who != "picture" }
         if (recent.isEmpty()) return ""
-        return "<recent>" + recent.joinToString("\n") { "${it.who}: ${it.text}" } + "</recent>\n"
+        return "<recent>" + recent.joinToString("\n") { "${if (it.who == "me") "user" else "assistant"}: ${it.text}" } + "</recent>\n"
     }
 
-    val talkerKinds: List<TalkerKind>
-        get() =
-            TalkerKind.entries.filter {
-                when (it) {
-                    TalkerKind.Off -> true
-                    TalkerKind.Phone -> PhoneModel.ready(context)
-                    else -> binOf(it) in agents.installed.map(Agent::bin)
-                }
-            }
+    val onPhone: Boolean get() = PhoneModel.ready(context) && (pretendOffline || !online() || (agent == null && reloaded))
 
-    val talkerInUse: TalkerKind
-        get() {
-            val kinds = talkerKinds
-            val chosen = talkerKind.takeIf { it in kinds } ?: kinds.first()
-            return if (chosen != TalkerKind.Phone && chosen != TalkerKind.Off && TalkerKind.Phone in kinds && !online()) TalkerKind.Phone else chosen
-        }
+    var pretendOffline = false
 
     private fun online(): Boolean {
         val cm = context.getSystemService(android.net.ConnectivityManager::class.java) ?: return true
@@ -373,119 +365,108 @@ class Assistant(
         return caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
 
-    private fun binOf(k: TalkerKind) =
-        when (k) {
-            TalkerKind.Claude -> "claude"
-            TalkerKind.Codex -> "codex"
-            TalkerKind.Off, TalkerKind.Phone -> null
-        }
+    private fun makePhone() = PhoneTalker(context, proot, Offline(current)).also { phone = it }
 
-    private var talkerOf: TalkerKind? = null
-
-    private fun makeTalker(): Chat? {
-        talkerOf = talkerInUse
-        if (talkerInUse == TalkerKind.Phone) return PhoneTalker(context, proot, ::board, TalkerEvents(current)).also { talker = it }
-        val kind = binOf(talkerInUse) ?: return null
-        return Talker(proot, kind, if (kind == "claude") "haiku" else null, TalkerEvents(current)).also { talker = it }
-    }
-
-    private inner class TalkerEvents(
+    private inner class Offline(
         private val conversation: String?,
-    ) : Talker.Events {
-        override fun retract() {
-            reply = StringBuilder()
-            if (replyLine in lines.indices) {
-                lines.removeAt(replyLine)
-                replyLine = -1
-            }
-            spoken = 0
-        }
+    ) : PhoneEvents {
+        private val stale get() = conversation != null && current != conversation
 
-        override fun directive(line: String) {
-            if (current != conversation && conversation != null) return
-            DIRECTIVE.find(line)?.let { m -> act(m.groupValues[1], m.groupValues[2], m.groupValues[3], m.groupValues[4]) }
+        override fun retract() {
+            if (stale) return
+            reply = StringBuilder()
+            if (replyLine in lines.indices) lines.removeAt(replyLine)
+            replyLine = -1
+            spoken = 0
         }
 
         override fun text(delta: String) {
+            if (stale) return
             reply.append(delta)
-            val shown = visible(reply.toString(), done = false)
-            if (shown.isNotBlank()) {
-                if (replyLine < 0 || replyLine >= lines.size) {
-                    lines += Line("talker", shown)
-                    replyLine = lines.lastIndex
-                } else {
-                    lines[replyLine] = lines[replyLine].copy(text = shown)
-                }
-            }
-            speakSome(shown, done = false)
+            show("phone", reply.toString().trim(), false)
         }
 
         override fun done(error: String?) {
-            thinking = talker?.busy == true
-            val full = reply.toString()
-            val shown = visible(full, done = true)
-            if (replyLine in lines.indices) lines[replyLine] = lines[replyLine].copy(text = shown) else if (shown.isNotBlank()) lines += Line("talker", shown)
-            current?.let { conversations.saveLines(it, lines.toList()) }
-            speakSome(shown, done = true)
-            replyLine = -1
-            reply = StringBuilder()
+            if (stale) return
+            phoneThinking = phone?.busy == true
+            val full = reply.toString().trim()
+            if (full.isNotEmpty()) show("phone", full, true)
+            settled()
+            if (error != null && full.isEmpty()) problem = context.getString(R.string.assistant_phone_failed)
+        }
+    }
+
+    private fun show(
+        who: String,
+        text: String,
+        pause: Boolean,
+    ) {
+        if (text.isBlank()) return
+        if (replyLine in lines.indices) {
+            lines[replyLine] = lines[replyLine].copy(text = text)
+        } else {
+            lines += Line(who, text)
+            replyLine = lines.lastIndex
             spoken = 0
-            if (error != null && full.isBlank()) problem = context.getString(R.string.assistant_talker_failed)
-            for (m in DIRECTIVE.findAll(full)) act(m.groupValues[1], m.groupValues[2], m.groupValues[3], m.groupValues[4])
         }
+        speakSome(text, pause)
     }
 
-    private fun act(
-        verb: String,
-        mode: String,
-        lane: String,
-        rest: String,
-    ) {
-        when (verb) {
-            "agent" -> toAgent(lane.ifEmpty { "main" }, mode, rest.trim())
-            "stop" -> runs.firstOrNull { it.lane == lane.ifEmpty { rest.trim() } }?.let(::stopRun)
-        }
+    private fun settled() {
+        current?.let { conversations.saveLines(it, lines.toList()) }
+        replyLine = -1
+        reply = StringBuilder()
+        spoken = 0
     }
 
-    private fun toAgent(
-        lane: String,
-        mode: String,
-        task: String,
-    ) {
-        if (task.isBlank()) return
+    private fun toAgent(said: String) {
         if (agent != null) reloaded = false
-        val bin =
-            agent?.bin ?: return run {
+        val a =
+            agent ?: return run {
                 if (reloaded) {
                     problem = context.getString(R.string.assistant_no_agent)
                 } else {
                     reloaded = true
                     disk.execute {
                         agents.load()
-                        main.post { toAgent(lane, mode, task) }
+                        main.post { if (onPhone) toPhone(said) else toAgent(said) }
                     }
                 }
             }
-        val text = about?.second?.let { "$it\n\n$task" }.also { about = null } ?: task
-        val run =
-            when (mode) {
-                "new" -> if (runs.none { it.busy }) runs.firstOrNull { it.lane == "main" } ?: newRun(bin, "main") else newRun(bin, nextLane())
-                else -> runs.firstOrNull { it.lane == lane } ?: runs.firstOrNull { it.lane == "main" } ?: newRun(bin, "main")
-            }
-        if (mode == "now") run.instead(text) else run.give(text)
+        closePhone()
+        if (!online()) problem = context.getString(R.string.voice_offline, a.name)
+        val edit = about?.second?.let { "$it\n\n" }.orEmpty()
+        about = null
+        val r = runOf(a.bin)
+        r.give(way(r) + edit + missed() + said)
     }
 
-    private fun nextLane(): String {
-        val used = runs.map { it.lane } + conversation?.sessions?.keys.orEmpty()
-        return ((used.mapNotNull { it.toIntOrNull() }.maxOrNull() ?: 1) + 1).toString()
+    private var toldVoice: Boolean? = null
+
+    private fun way(r: AgentRun): String {
+        val told = toldVoice.takeIf { r === toldRun }
+        if (told == voice || (told == null && voice)) return "".also { tell(r) }
+        tell(r)
+        return if (voice) SPOKEN else TYPED
     }
 
-    private fun newRun(
-        bin: String,
-        lane: String,
-    ): AgentRun {
-        val resume = conversation?.sessions?.get(lane)
-        return AgentRun(context, proot, bin, lane, resume, { permission }, RunEvents()).also { runs += it }
+    private var toldRun: AgentRun? = null
+
+    private fun tell(r: AgentRun) {
+        toldRun = r
+        toldVoice = voice
+    }
+
+    private fun missed(): String {
+        val since = lines.takeLastWhile { !it.who.startsWith("agent") }.filter { it.who != "note" && it.who != "picture" }.dropLastWhile { it.who == "me" }.takeLast(RECALL)
+        if (since.none { it.who == "phone" || it.who == "talker" }) return ""
+        return "(Earlier in this conversation another model answered instead of you:\n" + since.joinToString("\n") { "${if (it.who == "me") "user" else "assistant"}: ${it.text}" } + ")\n\n"
+    }
+
+    private fun runOf(bin: String): AgentRun {
+        run?.takeIf { it.bin == bin }?.let { return it }
+        closeRun()
+        return AgentRun(context, proot, bin, conversation?.sessions?.get(MAIN), { permission }, RunEvents()).also { run = it }
     }
 
     private inner class RunEvents : AgentRun.Events {
@@ -494,19 +475,30 @@ class Assistant(
             id: String,
         ) {
             val c = current ?: return
-            conversations.update(c) { it.copy(sessions = it.sessions + (run.lane to id)) }
+            conversations.update(c) { it.copy(sessions = it.sessions + (MAIN to id)) }
         }
+
+        override fun writing(
+            run: AgentRun,
+            text: String,
+            pause: Boolean,
+        ) = show(AGENT, text.trim(), pause)
 
         override fun replied(
             run: AgentRun,
             text: String,
         ) {
-            add(Line("agent:${run.lane}", text))
-            if (talker != null && talkerInUse != TalkerKind.Off) {
-                talk("${board()}<result session=\"${run.lane}\">$text</result>")
-            } else if (voice) {
-                AgentChat.sentences(plain(text), true).forEach(speaker::speak)
-            }
+            show(AGENT, text, true)
+            settled()
+        }
+
+        override fun asks(
+            run: AgentRun,
+            pending: AgentRun.Pending,
+        ) {
+            if (!voice) return
+            val act = pending.act
+            speaker.speak(if (act == null) pending.what else context.getString(R.string.voice_say_wants, agent?.name.orEmpty(), run.describe(act)))
         }
 
         override fun failed(
@@ -517,15 +509,6 @@ class Assistant(
         }
 
         override fun changed(run: AgentRun) {}
-    }
-
-    private fun visible(
-        text: String,
-        done: Boolean,
-    ): String {
-        val ls = text.split('\n')
-        val keep = ls.filterIndexed { i, l -> !l.trimStart().startsWith("@") && (done || i < ls.lastIndex || !l.trimStart().startsWith("@")) }
-        return keep.joinToString("\n").trim()
     }
 
     private fun plain(text: String) = Markdown.render(text, PLAIN).text
@@ -636,6 +619,7 @@ class Assistant(
 
     fun heardPhrase(t: String) {
         if (t.isEmpty() || noise(t)) return
+        if (halts(t) && !thinking) return speaker.stop()
         send(t)
     }
 
@@ -647,15 +631,15 @@ class Assistant(
 
     fun debugDelete(prefix: String) = conversations.all.filter { it.title.startsWith(prefix) }.map { it.id }.forEach(::delete)
 
-    fun debugCompact() = (talker as? PhoneTalker)?.compactNow()
+    fun debugCompact() = phone?.compactNow()
 
     fun debugState(): String =
         buildString {
-            (talker as? PhoneTalker)?.let { appendLine("phone history: ${it.historySize} messages") }
-            appendLine("state: $talkerInUse${if (talker != null) " (open)" else ""}, thinking $thinking, voice $voice, dictating $dictating, problem $problem")
+            phone?.let { appendLine("phone history: ${it.historySize} messages") }
+            appendLine("state: ${if (onPhone) "phone" else "agent"}, permission $permission, thinking $thinking, voice $voice, dictating $dictating, problem $problem")
             appendLine(PhoneModel.status())
             appendLine("agents: ${agents.installed.joinToString { it.bin }}; voice agents: ${voiceAgents.joinToString { it.bin }}; agent ${agent?.bin}")
-            for (r in runs) appendLine("run ${r.lane}: busy ${r.busy}, task ${r.task}, now ${r.now}, queue ${r.queue.size}, asks ${r.asks.joinToString { it.what }}")
+            run?.let { r -> appendLine("run ${r.bin}: alive ${r.alive}, busy ${r.busy}, task ${r.task}, now ${r.now}, queue ${r.queue.size}, steps ${r.steps.size}, asks ${r.asks.joinToString { it.what }}") }
             for (l in lines.takeLast(DEBUG_LINES)) appendLine("${l.who}: ${l.text.replace('\n', ' ').take(300)}")
         }
 
@@ -665,7 +649,7 @@ class Assistant(
         if (words.size == 1 && words[0] in STOPS) return false
         val echo = speaker.speaking || System.currentTimeMillis() - lastSpoke < ECHO_MS
         if (echo && words.size < BARGE_WORDS) return true
-        val waiting = runs.any { it.asks.isNotEmpty() }
+        val waiting = run?.asks?.isNotEmpty() == true
         return !waiting && words.size == 1 && words[0] in FILLERS
     }
 
@@ -686,16 +670,23 @@ class Assistant(
         MainScope().launch { snapshotFlow { speaker.speaking }.collect { if (!it) lastSpoke = System.currentTimeMillis() } }
     }
 
-    private fun closeTalker() {
-        talker?.close()
-        talker = null
-        thinking = false
+    private fun closePhone() {
+        phone?.close()
+        phone = null
+        phoneThinking = false
+    }
+
+    private fun closeRun() {
+        run?.close()
+        run = null
     }
 
     private fun closeAll() {
-        closeTalker()
-        runs.forEach { it.close() }
-        runs.clear()
+        speaker.stop()
+        closePhone()
+        closeRun()
+        replyLine = -1
+        spoken = 0
     }
 
     private val attachDir get() = File(proot.home, ".cache/omalauncher/assistant").apply { mkdirs() }
@@ -739,6 +730,13 @@ class Assistant(
         private const val RECALL = 12
         private const val PAUSE_MS = 700
         private val SAFE_ID = Regex("[A-Za-z0-9-]{8,80}")
-        private val DIRECTIVE = Regex("""(?m)^\s*@(agent|stop)\s*(queue|new|now)?\s*([A-Za-z0-9]*)\s*:?\s*(.*)$""")
+        private const val MAIN = "main"
+        private const val AGENT = "agent:main"
+        private const val IDLE_MS = 10 * 60_000L
+        private val HALT = setOf("стоп", "хватит", "отмена", "остановись", "останови", "прекрати", "прервать", "прерви", "stop", "cancel")
+        private const val TYPED =
+            "(The user is typing now and reads your replies on the phone's screen, nothing is read aloud: short is still good, " +
+                "but say as much as the question needs, and Markdown is shown formatted.)\n\n"
+        private const val SPOKEN = "(The user is talking now and hears your replies read aloud: short spoken sentences, no Markdown.)\n\n"
     }
 }

@@ -8,7 +8,7 @@ import android.os.Binder
 import android.os.Bundle
 import android.util.Log
 import dev.omalauncher.App
-import dev.omalauncher.assistant.Assistant
+import dev.omalauncher.assistant.Permission
 import dev.omalauncher.assistant.PhoneModel
 import dev.omalauncher.hearing.Tuning
 import dev.omalauncher.translation.Translation
@@ -61,12 +61,14 @@ class AdbBridge : ContentProvider() {
                     "new" -> a.newConversation()
                     "say" -> a.send(rest)
                     "heard" -> a.heardPhrase(rest)
-                    "talker" -> a.chooseTalker(Assistant.TalkerKind.valueOf(rest))
+                    "permission" -> a.choosePermission(Permission.valueOf(rest))
+                    "offline" -> a.pretendOffline = rest == "on"
+                    "stop" -> a.stopAgent()
                     "stop-model" -> PhoneModel.stopNow()
                     "compact" -> a.debugCompact()
                     "conversations" -> return@runBlocking a.debugConversations()
                     "delete-titled" -> a.debugDelete(rest)
-                    else -> throw IllegalArgumentException("assistant: state, open, hide, new, say <text>, heard <text>, talker <Phone|Claude|Codex|Off> or stop-model")
+                    else -> throw IllegalArgumentException("assistant: state, open, hide, new, say <text>, heard <text>, permission <Ask|Auto|Bypass>, offline <on|off>, stop or stop-model")
                 }
                 a.debugState()
             }

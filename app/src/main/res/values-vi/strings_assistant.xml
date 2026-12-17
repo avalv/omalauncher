@@ -21,10 +21,6 @@
     <string name="assistant_perm_ask_hint">Bạn xác nhận mọi thao tác</string>
     <string name="assistant_perm_auto_hint">An toàn thì làm, rủi ro thì hỏi</string>
     <string name="assistant_perm_bypass_hint">Cho phép tất cả, không hỏi</string>
-    <string name="assistant_talker">Trả lời nhanh</string>
-    <string name="assistant_talker_claude">Claude Haiku</string>
-    <string name="assistant_talker_codex">Codex (nhanh)</string>
-    <string name="assistant_talker_off">Tắt, gửi thẳng cho tác tử</string>
     <string name="assistant_replaces_voice">Mở thay cho Voice</string>
     <string name="assistant_pin">Ghim</string>
     <string name="assistant_unpin">Bỏ ghim</string>
@@ -37,11 +33,7 @@
     <string name="assistant_save">Lưu</string>
     <string name="assistant_yes">Có</string>
     <string name="assistant_no">Không</string>
-    <string name="assistant_stop_agent">Dừng</string>
-    <string name="assistant_agents_working">Tác tử đang làm: %1$d</string>
-    <string name="assistant_agents_waiting"> · chờ bạn: %1$d</string>
     <string name="assistant_queued">%1$d đang chờ</string>
-    <string name="assistant_talker_failed">Mô hình nhanh không trả lời; có thể gửi thẳng cho tác tử.</string>
     <string name="assistant_no_agent">Chưa cài tác tử. Hãy cài trong Cài đặt › Linux.</string>
     <string name="assistant_agent_failed">Tác tử đã dừng: %1$s</string>
     <string name="assistant_no_hearing">Chưa tải nhận dạng giọng nói. Hãy tải trong Cài đặt launcher › nhận dạng giọng nói.</string>
@@ -52,13 +44,8 @@
     <string name="assistant_speed">Tốc độ giọng nói</string>
     <string name="assistant_settings">Cài đặt</string>
     <string name="assistant_talker_phone">Trên điện thoại (Qwen, ngoại tuyến)</string>
+    <string name="assistant_phone_failed">Mô hình trên điện thoại không trả lời.</string>
     <string name="assistant_loading_model">đang tải mô hình trên điện thoại…</string>
     <string name="assistant_done_note">Đã lưu vào %1$s.</string>
-    <string name="assistant_done_agent">Đã chuyển cho tác tử.</string>
-    <string name="assistant_done_agent_parallel">Đã bắt đầu trong một phiên tác tử song song.</string>
-    <string name="assistant_done_agent_now">Tác tử đã bỏ việc đang làm để làm việc này.</string>
-    <string name="assistant_done_agent_stop">Đã dừng tác tử.</string>
-    <string name="assistant_done_nothing_to_stop">Tác tử hiện không làm gì.</string>
     <string name="assistant_done_failed">Không được.</string>
-    <string name="assistant_done_cant_phone">Báo thức, hẹn giờ, cuộc gọi và cài đặt là việc của trợ lý có sẵn trên điện thoại.</string>
 </resources>

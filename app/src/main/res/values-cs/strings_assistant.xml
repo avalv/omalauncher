@@ -21,10 +21,6 @@
     <string name="assistant_perm_ask_hint">Každou akci potvrzujete vy</string>
     <string name="assistant_perm_auto_hint">Bezpečné akce proběhnou, u rizikových se zeptá</string>
     <string name="assistant_perm_bypass_hint">Vše je povoleno, bez otázek</string>
-    <string name="assistant_talker">Rychlé odpovědi</string>
-    <string name="assistant_talker_claude">Claude Haiku</string>
-    <string name="assistant_talker_codex">Codex (rychlý)</string>
-    <string name="assistant_talker_off">Vypnuto, rovnou k agentovi</string>
     <string name="assistant_replaces_voice">Otevírat místo Voice</string>
     <string name="assistant_pin">Připnout</string>
     <string name="assistant_unpin">Odepnout</string>
@@ -37,11 +33,7 @@
     <string name="assistant_save">Uložit</string>
     <string name="assistant_yes">Ano</string>
     <string name="assistant_no">Ne</string>
-    <string name="assistant_stop_agent">Zastavit</string>
-    <string name="assistant_agents_working">Pracující agenti: %1$d</string>
-    <string name="assistant_agents_waiting"> · čeká na vás: %1$d</string>
     <string name="assistant_queued">ve frontě: %1$d</string>
-    <string name="assistant_talker_failed">Rychlý model neodpověděl; můžete poslat rovnou agentovi.</string>
     <string name="assistant_no_agent">Není nainstalován žádný agent. Nainstalujte ho v Nastavení › Linux.</string>
     <string name="assistant_agent_failed">Agent se zastavil: %1$s</string>
     <string name="assistant_no_hearing">Rozpoznávání řeči není stažené. Stáhněte ho v Nastavení launcheru › rozpoznávání řeči.</string>
@@ -52,13 +44,8 @@
     <string name="assistant_speed">Rychlost hlasu</string>
     <string name="assistant_settings">Nastavení</string>
     <string name="assistant_talker_phone">V telefonu (Qwen, offline)</string>
+    <string name="assistant_phone_failed">Model v telefonu neodpověděl.</string>
     <string name="assistant_loading_model">načítání modelu v telefonu…</string>
     <string name="assistant_done_note">Uloženo do %1$s.</string>
-    <string name="assistant_done_agent">Předáno agentovi.</string>
-    <string name="assistant_done_agent_parallel">Spuštěno v paralelním sezení agenta.</string>
-    <string name="assistant_done_agent_now">Agent kvůli tomu přerušil svůj úkol.</string>
-    <string name="assistant_done_agent_stop">Agent zastaven.</string>
-    <string name="assistant_done_nothing_to_stop">Agent nic nedělá.</string>
     <string name="assistant_done_failed">To nevyšlo.</string>
-    <string name="assistant_done_cant_phone">Budíky, časovače, hovory a nastavení telefonu patří vlastnímu asistentovi telefonu.</string>
 </resources>

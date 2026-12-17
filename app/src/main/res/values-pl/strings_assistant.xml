@@ -21,10 +21,6 @@
     <string name="assistant_perm_ask_hint">Potwierdzasz każdą akcję</string>
     <string name="assistant_perm_auto_hint">Bezpieczne akcje idą od razu, przy ryzykownych pyta</string>
     <string name="assistant_perm_bypass_hint">Wszystko dozwolone, bez pytań</string>
-    <string name="assistant_talker">Szybkie odpowiedzi</string>
-    <string name="assistant_talker_claude">Claude Haiku</string>
-    <string name="assistant_talker_codex">Codex (szybki)</string>
-    <string name="assistant_talker_off">Wyłączone, prosto do agenta</string>
     <string name="assistant_replaces_voice">Otwieraj zamiast Voice</string>
     <string name="assistant_pin">Przypnij</string>
     <string name="assistant_unpin">Odepnij</string>
@@ -37,11 +33,7 @@
     <string name="assistant_save">Zapisz</string>
     <string name="assistant_yes">Tak</string>
     <string name="assistant_no">Nie</string>
-    <string name="assistant_stop_agent">Zatrzymaj</string>
-    <string name="assistant_agents_working">Pracujący agenci: %1$d</string>
-    <string name="assistant_agents_waiting"> · czeka na ciebie: %1$d</string>
     <string name="assistant_queued">w kolejce: %1$d</string>
-    <string name="assistant_talker_failed">Szybki model nie odpowiedział; możesz wysłać prosto do agenta.</string>
     <string name="assistant_no_agent">Nie zainstalowano agenta. Zainstaluj go w Ustawienia › Linux.</string>
     <string name="assistant_agent_failed">Agent się zatrzymał: %1$s</string>
     <string name="assistant_no_hearing">Rozpoznawanie mowy nie jest pobrane. Pobierz je w Ustawieniach launchera › rozpoznawanie mowy.</string>
@@ -52,13 +44,8 @@
     <string name="assistant_speed">Szybkość głosu</string>
     <string name="assistant_settings">Ustawienia</string>
     <string name="assistant_talker_phone">Na telefonie (Qwen, offline)</string>
+    <string name="assistant_phone_failed">Model w telefonie nie odpowiedział.</string>
     <string name="assistant_loading_model">wczytywanie modelu na telefonie…</string>
     <string name="assistant_done_note">Zapisano w %1$s.</string>
-    <string name="assistant_done_agent">Przekazano agentowi.</string>
-    <string name="assistant_done_agent_parallel">Uruchomiono w równoległej sesji agenta.</string>
-    <string name="assistant_done_agent_now">Agent porzucił dla tego swoje zadanie.</string>
-    <string name="assistant_done_agent_stop">Zatrzymano agenta.</string>
-    <string name="assistant_done_nothing_to_stop">Agent nic nie robi.</string>
     <string name="assistant_done_failed">Nie udało się.</string>
-    <string name="assistant_done_cant_phone">Alarmy, minutniki, połączenia i ustawienia telefonu to zadanie dla wbudowanego asystenta telefonu.</string>
 </resources>

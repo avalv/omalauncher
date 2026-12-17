@@ -21,10 +21,6 @@
     <string name="assistant_perm_ask_hint">すべての操作を確認します</string>
     <string name="assistant_perm_auto_hint">安全な操作は実行、危険な操作は確認</string>
     <string name="assistant_perm_bypass_hint">すべて許可、確認なし</string>
-    <string name="assistant_talker">すばやい返答</string>
-    <string name="assistant_talker_claude">Claude Haiku</string>
-    <string name="assistant_talker_codex">Codex（高速）</string>
-    <string name="assistant_talker_off">オフ、エージェントに直接</string>
     <string name="assistant_replaces_voice">Voiceの代わりに開く</string>
     <string name="assistant_pin">ピン留め</string>
     <string name="assistant_unpin">ピン留めを外す</string>
@@ -37,11 +33,7 @@
     <string name="assistant_save">保存</string>
     <string name="assistant_yes">はい</string>
     <string name="assistant_no">いいえ</string>
-    <string name="assistant_stop_agent">停止</string>
-    <string name="assistant_agents_working">作業中のエージェント: %1$d</string>
-    <string name="assistant_agents_waiting"> · 返答待ち: %1$d</string>
     <string name="assistant_queued">待機中 %1$d</string>
-    <string name="assistant_talker_failed">高速モデルが応答しませんでした。エージェントに直接送れます。</string>
     <string name="assistant_no_agent">エージェントがありません。設定 › Linux でインストールしてください。</string>
     <string name="assistant_agent_failed">エージェントが停止しました: %1$s</string>
     <string name="assistant_no_hearing">音声認識がダウンロードされていません。ランチャーの設定 › 音声認識でダウンロードしてください。</string>
@@ -52,13 +44,8 @@
     <string name="assistant_speed">話す速さ</string>
     <string name="assistant_settings">設定</string>
     <string name="assistant_talker_phone">スマホ上 (Qwen、オフライン)</string>
+    <string name="assistant_phone_failed">スマホ上のモデルが応答しませんでした。</string>
     <string name="assistant_loading_model">スマホでモデルを読み込み中…</string>
     <string name="assistant_done_note">%1$s に保存しました。</string>
-    <string name="assistant_done_agent">エージェントに渡しました。</string>
-    <string name="assistant_done_agent_parallel">並行するエージェントのセッションで開始しました。</string>
-    <string name="assistant_done_agent_now">エージェントは今の作業をやめてこれに取りかかりました。</string>
-    <string name="assistant_done_agent_stop">エージェントを止めました。</string>
-    <string name="assistant_done_nothing_to_stop">エージェントは今何もしていません。</string>
     <string name="assistant_done_failed">うまくいきませんでした。</string>
-    <string name="assistant_done_cant_phone">アラーム、タイマー、電話、設定はスマホ本体のアシスタントの担当です。</string>
 </resources>

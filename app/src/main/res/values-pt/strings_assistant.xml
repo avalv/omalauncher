@@ -21,10 +21,6 @@
     <string name="assistant_perm_ask_hint">Você confirma cada ação</string>
     <string name="assistant_perm_auto_hint">O seguro segue, o arriscado pergunta</string>
     <string name="assistant_perm_bypass_hint">Tudo permitido, sem perguntas</string>
-    <string name="assistant_talker">Respostas rápidas</string>
-    <string name="assistant_talker_claude">Claude Haiku</string>
-    <string name="assistant_talker_codex">Codex (rápido)</string>
-    <string name="assistant_talker_off">Desligado, direto ao agente</string>
     <string name="assistant_replaces_voice">Abrir no lugar do Voice</string>
     <string name="assistant_pin">Fixar</string>
     <string name="assistant_unpin">Desafixar</string>
@@ -37,11 +33,7 @@
     <string name="assistant_save">Salvar</string>
     <string name="assistant_yes">Sim</string>
     <string name="assistant_no">Não</string>
-    <string name="assistant_stop_agent">Parar</string>
-    <string name="assistant_agents_working">Agentes trabalhando: %1$d</string>
-    <string name="assistant_agents_waiting"> · esperando você: %1$d</string>
     <string name="assistant_queued">%1$d na fila</string>
-    <string name="assistant_talker_failed">O modelo rápido não respondeu; envie direto ao agente.</string>
     <string name="assistant_no_agent">Nenhum agente instalado. Instale um em Configurações › Linux.</string>
     <string name="assistant_agent_failed">O agente parou: %1$s</string>
     <string name="assistant_no_hearing">O reconhecimento de voz não foi baixado. Baixe em Configurações do launcher › reconhecimento de voz.</string>
@@ -52,13 +44,8 @@
     <string name="assistant_speed">Velocidade da voz</string>
     <string name="assistant_settings">Configurações</string>
     <string name="assistant_talker_phone">No telefone (Qwen, offline)</string>
+    <string name="assistant_phone_failed">O modelo no telefone não respondeu.</string>
     <string name="assistant_loading_model">carregando o modelo no telefone…</string>
     <string name="assistant_done_note">Salvo em %1$s.</string>
-    <string name="assistant_done_agent">Passei para o agente.</string>
-    <string name="assistant_done_agent_parallel">Iniciei numa sessão paralela do agente.</string>
-    <string name="assistant_done_agent_now">O agente largou a tarefa por isto.</string>
-    <string name="assistant_done_agent_stop">Parei o agente.</string>
-    <string name="assistant_done_nothing_to_stop">O agente não está fazendo nada.</string>
     <string name="assistant_done_failed">Não deu certo.</string>
-    <string name="assistant_done_cant_phone">Alarmes, timers, chamadas e ajustes ficam com o assistente do seu telefone.</string>
 </resources>

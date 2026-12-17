@@ -21,10 +21,6 @@
     <string name="assistant_perm_ask_hint">모든 작업을 직접 확인합니다</string>
     <string name="assistant_perm_auto_hint">안전한 작업은 바로 실행하고, 위험한 작업은 묻습니다</string>
     <string name="assistant_perm_bypass_hint">모든 것을 허용하며 묻지 않습니다</string>
-    <string name="assistant_talker">빠른 답변</string>
-    <string name="assistant_talker_claude">Claude Haiku</string>
-    <string name="assistant_talker_codex">Codex(빠름)</string>
-    <string name="assistant_talker_off">끔, 에이전트에게 바로 전달</string>
     <string name="assistant_replaces_voice">Voice 대신 열기</string>
     <string name="assistant_pin">고정</string>
     <string name="assistant_unpin">고정 해제</string>
@@ -37,11 +33,7 @@
     <string name="assistant_save">저장</string>
     <string name="assistant_yes">예</string>
     <string name="assistant_no">아니요</string>
-    <string name="assistant_stop_agent">중지</string>
-    <string name="assistant_agents_working">작업 중인 에이전트: %1$d</string>
-    <string name="assistant_agents_waiting"> · 응답 대기: %1$d</string>
     <string name="assistant_queued">대기열 %1$d개</string>
-    <string name="assistant_talker_failed">빠른 모델이 응답하지 않았습니다. 에이전트에게 바로 보낼 수 있습니다.</string>
     <string name="assistant_no_agent">설치된 에이전트가 없습니다. 설정 › Linux에서 설치하세요.</string>
     <string name="assistant_agent_failed">에이전트가 중지됨: %1$s</string>
     <string name="assistant_no_hearing">음성 인식이 다운로드되지 않았습니다. 런처의 설정 › 음성 인식에서 다운로드하세요.</string>
@@ -52,13 +44,8 @@
     <string name="assistant_speed">음성 속도</string>
     <string name="assistant_settings">설정</string>
     <string name="assistant_talker_phone">휴대전화에서(Qwen, 오프라인)</string>
+    <string name="assistant_phone_failed">휴대폰의 모델이 응답하지 않았습니다.</string>
     <string name="assistant_loading_model">휴대전화에서 모델 로드 중…</string>
     <string name="assistant_done_note">%1$s에 저장했습니다.</string>
-    <string name="assistant_done_agent">에이전트에게 전달했습니다.</string>
-    <string name="assistant_done_agent_parallel">병렬 에이전트 세션에서 시작했습니다.</string>
-    <string name="assistant_done_agent_now">에이전트가 이 일을 위해 하던 작업을 중단했습니다.</string>
-    <string name="assistant_done_agent_stop">에이전트를 중지했습니다.</string>
-    <string name="assistant_done_nothing_to_stop">에이전트가 아무것도 하고 있지 않습니다.</string>
     <string name="assistant_done_failed">잘 되지 않았습니다.</string>
-    <string name="assistant_done_cant_phone">알람, 타이머, 전화, 휴대전화 설정은 휴대전화 자체 어시스턴트를 이용하세요.</string>
 </resources>

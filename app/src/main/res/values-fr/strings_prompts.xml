@@ -34,6 +34,6 @@
     <string name="ai_model_sonnet">Sonnet</string>
     <string name="ai_model_haiku">Haiku</string>
     <string name="ai_phone_model">Modèle sur le téléphone</string>
-    <string name="ai_phone_model_about">La voix hors ligne de l\'assistant : discute, tient des notes dans ~/notes et confie les grosses tâches à l\'agent. Utilise environ 3 Go de mémoire tant que l\'assistant est ouvert · %1$s</string>
+    <string name="ai_phone_model_about">Répond dans l\'assistant quand le téléphone n\'a pas internet : discute et tient des notes dans ~/notes. Utilise environ 3 Go de mémoire pendant qu\'il travaille · %1$s</string>
     <string name="ai_phone_model_memory">Le modèle demande un téléphone avec au moins 8 Go de mémoire.</string>
 </resources>

@@ -35,6 +35,6 @@
     <string name="ai_model_sonnet">Sonnet</string>
     <string name="ai_model_haiku">Haiku</string>
     <string name="ai_phone_model">Model on the phone</string>
-    <string name="ai_phone_model_about">The assistant\'s offline voice: talks, keeps notes in ~/notes and hands bigger tasks to the agent. Uses about 3 GB of memory while the assistant is open · %1$s</string>
+    <string name="ai_phone_model_about">Answers in the assistant when the phone has no internet: talks and keeps notes in ~/notes. Uses about 3 GB of memory while it works · %1$s</string>
     <string name="ai_phone_model_memory">The model needs a phone with at least 8 GB of memory.</string>
 </resources>

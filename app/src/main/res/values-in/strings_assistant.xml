@@ -21,10 +21,6 @@
     <string name="assistant_perm_ask_hint">Kamu mengonfirmasi setiap tindakan</string>
     <string name="assistant_perm_auto_hint">Yang aman jalan, yang berisiko bertanya</string>
     <string name="assistant_perm_bypass_hint">Semua diizinkan, tanpa tanya</string>
-    <string name="assistant_talker">Balasan cepat</string>
-    <string name="assistant_talker_claude">Claude Haiku</string>
-    <string name="assistant_talker_codex">Codex (cepat)</string>
-    <string name="assistant_talker_off">Mati, langsung ke agen</string>
     <string name="assistant_replaces_voice">Buka sebagai ganti Voice</string>
     <string name="assistant_pin">Sematkan</string>
     <string name="assistant_unpin">Lepas sematan</string>
@@ -37,11 +33,7 @@
     <string name="assistant_save">Simpan</string>
     <string name="assistant_yes">Ya</string>
     <string name="assistant_no">Tidak</string>
-    <string name="assistant_stop_agent">Hentikan</string>
-    <string name="assistant_agents_working">Agen bekerja: %1$d</string>
-    <string name="assistant_agents_waiting"> · menunggumu: %1$d</string>
     <string name="assistant_queued">%1$d antre</string>
-    <string name="assistant_talker_failed">Model cepat tidak menjawab; kirim langsung ke agen.</string>
     <string name="assistant_no_agent">Belum ada agen. Pasang di Setelan › Linux.</string>
     <string name="assistant_agent_failed">Agen berhenti: %1$s</string>
     <string name="assistant_no_hearing">Pengenalan suara belum diunduh. Unduh di Setelan peluncur › pengenalan suara.</string>
@@ -52,13 +44,8 @@
     <string name="assistant_speed">Kecepatan suara</string>
     <string name="assistant_settings">Setelan</string>
     <string name="assistant_talker_phone">Di ponsel (Qwen, offline)</string>
+    <string name="assistant_phone_failed">Model di ponsel tidak menjawab.</string>
     <string name="assistant_loading_model">memuat model di ponsel…</string>
     <string name="assistant_done_note">Disimpan ke %1$s.</string>
-    <string name="assistant_done_agent">Sudah kuserahkan ke agen.</string>
-    <string name="assistant_done_agent_parallel">Dimulai di sesi agen paralel.</string>
-    <string name="assistant_done_agent_now">Agen meninggalkan tugasnya untuk ini.</string>
-    <string name="assistant_done_agent_stop">Agen dihentikan.</string>
-    <string name="assistant_done_nothing_to_stop">Agen sedang tidak mengerjakan apa pun.</string>
     <string name="assistant_done_failed">Tidak berhasil.</string>
-    <string name="assistant_done_cant_phone">Alarm, timer, panggilan, dan pengaturan adalah tugas asisten bawaan ponselmu.</string>
 </resources>

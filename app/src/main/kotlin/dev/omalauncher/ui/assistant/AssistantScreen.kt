@@ -445,7 +445,7 @@ private fun Messages(
         LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { Spacer(Modifier.height(4.dp)) }
             itemsIndexed(assistant.lines) { _, l -> Message(assistant, l) }
-            if (assistant.thinking && assistant.lines.lastOrNull()?.who != "talker") item { Thinking() }
+            if (assistant.thinking && assistant.lines.lastOrNull()?.who.let { it == "me" || it == "picture" || it == "note" }) item { Thinking() }
             item { Spacer(Modifier.height(8.dp)) }
         }
     }
@@ -471,14 +471,9 @@ private fun Message(
             }
         l.who == "note" ->
             BasicText(l.text, Modifier.fillMaxWidth().padding(horizontal = 24.dp), style = Small.copy(fontSize = 12.sp, color = Ember.faint))
-        l.who.startsWith("agent") ->
+        l.who == "phone" ->
             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(6.dp).clip(CircleShape).background(Ember.accent))
-                    Spacer(Modifier.width(6.dp))
-                    val lane = l.who.substringAfter(':', "main")
-                    BasicText((assistant.agent?.name ?: "") + if (lane != "main") " · $lane" else "", style = Small.copy(fontSize = 12.sp))
-                }
+                BasicText(stringResource(R.string.assistant_talker_phone), style = Small.copy(fontSize = 12.sp, color = Ember.faint))
                 Spacer(Modifier.height(3.dp))
                 Rendered(l.text, Modifier)
             }
@@ -527,11 +522,10 @@ private fun Thinking() {
 
 @Composable
 private fun AgentStrip(assistant: Assistant) {
-    val runs = assistant.runs.filter { it.busy || it.asks.isNotEmpty() || it.queue.isNotEmpty() }
-    if (runs.isEmpty()) return
+    val r = assistant.run ?: return
+    val ask = r.asks.firstOrNull()
+    if (ask == null && r.queue.isEmpty() && !(r.busy && r.steps.isNotEmpty())) return
     var open by remember { mutableStateOf(false) }
-    var expanded by remember { mutableStateOf<String?>(null) }
-    val waiting = runs.count { it.asks.isNotEmpty() }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -547,86 +541,43 @@ private fun AgentStrip(assistant: Assistant) {
             .background(Ember.panel)
             .border(1.dp, Ember.line, RoundedCornerShape(14.dp)),
     ) {
-        if (runs.size > 1 || !open) {
-            Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                Pulse(waiting > 0)
-                Spacer(Modifier.width(8.dp))
-                val text =
-                    if (runs.size == 1 && !open) {
-                        val r = runs[0]
-                        r.task + " · " + (if (r.asks.isNotEmpty()) r.asks[0].what else r.now)
-                    } else {
-                        stringResource(R.string.assistant_agents_working, runs.size) + if (waiting > 0) stringResource(R.string.assistant_agents_waiting, waiting) else ""
-                    }
-                BasicText(text, Modifier.weight(1f), style = Small.copy(color = Ember.fg), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (runs.size == 1 && !open) BasicText(elapsed(runs[0], now), style = Small.copy(fontSize = 12.sp))
-                Spacer(Modifier.width(6.dp))
-                Glyph(if (open) Lines.Down else Lines.Up, Ember.muted, 16.dp)
-            }
-        }
-        if (open || waiting > 0) {
-            Column(Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {
-                for (r in runs) {
-                    if (!open && r.asks.isEmpty()) continue
-                    RunRow(assistant, r, now, expanded == r.lane, onToggle = { expanded = if (expanded == r.lane) null else r.lane }, collapse = { open = false })
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RunRow(
-    assistant: Assistant,
-    r: AgentRun,
-    now: Long,
-    expanded: Boolean,
-    onToggle: () -> Unit,
-    collapse: () -> Unit,
-) {
-    Column(Modifier.fillMaxWidth().border(0.5.dp, Ember.line).padding(horizontal = 12.dp, vertical = 8.dp)) {
-        Row(Modifier.fillMaxWidth().clickable(onClick = onToggle), verticalAlignment = Alignment.CenterVertically) {
-            Pulse(r.asks.isNotEmpty())
+        Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Pulse(ask != null)
             Spacer(Modifier.width(8.dp))
-            Column(Modifier.weight(1f)) {
-                BasicText(r.task.ifEmpty { r.lane }, style = Small.copy(color = Ember.fg), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                BasicText(
-                    r.now + if (r.queue.isNotEmpty()) " · " + stringResource(R.string.assistant_queued, r.queue.size) else "",
-                    style = Small.copy(fontSize = 12.sp),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            BasicText(
+                r.now + if (r.queue.isNotEmpty()) " · " + stringResource(R.string.assistant_queued, r.queue.size) else "",
+                Modifier.weight(1f),
+                style = Small.copy(color = Ember.fg),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             BasicText(elapsed(r, now), style = Small.copy(fontSize = 12.sp))
-            if (runCount(assistant) == 1) {
-                Spacer(Modifier.width(4.dp))
-                IconButton(Lines.Down, Ember.muted, 18.dp, onClick = collapse)
-            }
+            IconButton(Lines.Stop, Ember.fg, 18.dp, onClick = assistant::stopAgent)
         }
-        for (a in r.asks) {
-            Spacer(Modifier.height(6.dp))
-            BasicText(a.what, style = Small.copy(color = Ember.fg))
-            Spacer(Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (a.choices.isNotEmpty()) {
-                    for (c in a.choices.take(4)) Pill(c, Ember.panel2, Ember.fg) { r.answer(a.id, true, c) }
-                } else {
-                    Pill(stringResource(R.string.assistant_yes), Ember.accent, Ember.onAccent) { r.answer(a.id, true) }
-                    Pill(stringResource(R.string.assistant_no), Ember.panel2, Ember.fg) { r.answer(a.id, false) }
+        if (ask != null) {
+            Column(Modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 10.dp)) {
+                BasicText(ask.what, style = Small.copy(color = Ember.fg))
+                Spacer(Modifier.height(8.dp))
+                if (ask.choices.isNotEmpty()) {
+                    for (c in ask.choices) {
+                        Pill(c, Ember.panel2, Ember.fg) { r.answer(ask.id, true, c) }
+                        Spacer(Modifier.height(6.dp))
+                    }
+                } else if (ask.question == null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Pill(stringResource(R.string.assistant_yes), Ember.accent, Ember.onAccent) { r.answer(ask.id, true) }
+                        Pill(stringResource(R.string.assistant_no), Ember.panel2, Ember.fg) { r.answer(ask.id, false) }
+                    }
                 }
             }
-        }
-        if (expanded) {
-            Spacer(Modifier.height(6.dp))
-            for (s in r.steps.takeLast(8)) BasicText("· $s", style = Small.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            for (q in r.queue) BasicText("… $q", style = Small.copy(fontSize = 12.sp, color = Ember.faint), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(6.dp))
-            Pill(stringResource(R.string.assistant_stop_agent), Ember.panel2, Ember.red) { assistant.stopRun(r) }
+        } else if (open) {
+            Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 10.dp)) {
+                for (s in r.steps.takeLast(8)) BasicText("· $s", style = Small.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                for (q in r.queue) BasicText("… $q", style = Small.copy(fontSize = 12.sp, color = Ember.faint), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }
-
-private fun runCount(assistant: Assistant) = assistant.runs.count { it.busy || it.asks.isNotEmpty() || it.queue.isNotEmpty() }
 
 private fun elapsed(
     r: AgentRun,
@@ -877,12 +828,6 @@ private fun Drawer(
                         section = if (section == "perm") null else "perm"
                     }
                     if (section == "perm") PermissionChoices(assistant) {}
-                    SettingRow(Lines.Spark, stringResource(R.string.assistant_talker), stringResource(talkerName(assistant.talkerInUse)), section == "talker") {
-                        section = if (section == "talker") null else "talker"
-                    }
-                    if (section == "talker") {
-                        for (k in assistant.talkerKinds) Choice(stringResource(talkerName(k)), assistant.talkerInUse == k) { assistant.chooseTalker(k) }
-                    }
                     Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Glyph(Lines.Wave, Ember.muted, 18.dp)
                         Spacer(Modifier.width(12.dp))
@@ -940,14 +885,6 @@ private fun Slider(
         }
     }
 }
-
-private fun talkerName(k: Assistant.TalkerKind) =
-    when (k) {
-        Assistant.TalkerKind.Phone -> R.string.assistant_talker_phone
-        Assistant.TalkerKind.Claude -> R.string.assistant_talker_claude
-        Assistant.TalkerKind.Codex -> R.string.assistant_talker_codex
-        Assistant.TalkerKind.Off -> R.string.assistant_talker_off
-    }
 
 @Composable
 private fun Label(text: String) = BasicText(text, Modifier.padding(start = 18.dp, top = 12.dp, bottom = 4.dp), style = Small.copy(fontSize = 12.sp, color = Ember.faint))

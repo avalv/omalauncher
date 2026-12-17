@@ -21,10 +21,6 @@
     <string name="assistant_perm_ask_hint">Кожну дію підтверджуєте ви</string>
     <string name="assistant_perm_auto_hint">Безпечне саме, небезпечне питає</string>
     <string name="assistant_perm_bypass_hint">Усе дозволено, без питань</string>
-    <string name="assistant_talker">Швидкі відповіді</string>
-    <string name="assistant_talker_claude">Claude Haiku</string>
-    <string name="assistant_talker_codex">Codex (швидкий)</string>
-    <string name="assistant_talker_off">Вимк., одразу агенту</string>
     <string name="assistant_replaces_voice">Відкривати замість Voice</string>
     <string name="assistant_pin">Закріпити</string>
     <string name="assistant_unpin">Відкріпити</string>
@@ -37,11 +33,7 @@
     <string name="assistant_save">Зберегти</string>
     <string name="assistant_yes">Так</string>
     <string name="assistant_no">Ні</string>
-    <string name="assistant_stop_agent">Зупинити</string>
-    <string name="assistant_agents_working">Агенти працюють: %1$d</string>
-    <string name="assistant_agents_waiting"> · чекають відповіді: %1$d</string>
     <string name="assistant_queued">у черзі: %1$d</string>
-    <string name="assistant_talker_failed">Швидка модель не відповіла; можна надіслати одразу агенту.</string>
     <string name="assistant_no_agent">Агента не встановлено. Встановіть його в Налаштуваннях › Linux.</string>
     <string name="assistant_agent_failed">Агент зупинився: %1$s</string>
     <string name="assistant_no_hearing">Розпізнавання мовлення не завантажено. Завантажте його в налаштуваннях лончера › розпізнавання мовлення.</string>
@@ -52,13 +44,8 @@
     <string name="assistant_speed">Швидкість мовлення</string>
     <string name="assistant_settings">Налаштування</string>
     <string name="assistant_talker_phone">На телефоні (Qwen, офлайн)</string>
+    <string name="assistant_phone_failed">Модель на телефоні не відповіла.</string>
     <string name="assistant_loading_model">завантажую модель на телефоні…</string>
     <string name="assistant_done_note">Записав у %1$s.</string>
-    <string name="assistant_done_agent">Передав агенту.</string>
-    <string name="assistant_done_agent_parallel">Запустив у паралельній сесії агента.</string>
-    <string name="assistant_done_agent_now">Агент кинув поточне й узявся за це.</string>
-    <string name="assistant_done_agent_stop">Зупинив агента.</string>
-    <string name="assistant_done_nothing_to_stop">Агент зараз нічого не робить.</string>
     <string name="assistant_done_failed">Не вийшло.</string>
-    <string name="assistant_done_cant_phone">Будильники, таймери, дзвінки й налаштування — це до вбудованого асистента телефона.</string>
 </resources>

@@ -21,12 +21,36 @@ import java.util.concurrent.Executors
 
 enum class Permission { Ask, Auto, Bypass }
 
+private val RISKY =
+    Regex(
+        "(?i)(^|[\\s;&|(`/])(rm|rmdir|shred|dd|mkfs\\S*|truncate|kill|pkill|killall|reboot|shutdown|sudo|su|ssh|scp|rsync)(\\s|$)" +
+            "|git\\s+(push|reset|clean|checkout\\s+--|restore)|-delete\\b|--force\\b|\\|\\s*(sh|bash)\\b" +
+            "|\\b(pacman|yay|apt|apt-get)\\s+(-R|remove|purge)|\\b(npm|cargo|gh)\\s+(publish|release)",
+    )
+
+internal fun allows(
+    permission: Permission,
+    act: Act,
+    detail: String,
+    judged: Boolean,
+): Boolean =
+    when (permission) {
+        Permission.Bypass -> true
+        Permission.Ask -> false
+        Permission.Auto ->
+            !judged &&
+                when (act.verb) {
+                    Act.Verb.Delete, Act.Verb.Tool -> false
+                    Act.Verb.Run -> !RISKY.containsMatchIn(act.what) && !RISKY.containsMatchIn(detail)
+                    else -> true
+                }
+    }
+
 @MainThread
 class AgentRun(
     private val context: Context,
     private val proot: Proot,
     val bin: String,
-    val lane: String,
     resume: String?,
     private val permission: () -> Permission,
     private val events: Events,
@@ -37,9 +61,20 @@ class AgentRun(
             id: String,
         )
 
+        fun writing(
+            run: AgentRun,
+            text: String,
+            pause: Boolean,
+        )
+
         fun replied(
             run: AgentRun,
             text: String,
+        )
+
+        fun asks(
+            run: AgentRun,
+            pending: Pending,
         )
 
         fun failed(
@@ -55,6 +90,8 @@ class AgentRun(
         val what: String,
         val question: String? = null,
         val choices: List<String> = emptyList(),
+        val act: Act? = null,
+        val detail: String = "",
     )
 
     var task by mutableStateOf("")
@@ -73,34 +110,52 @@ class AgentRun(
     private var link: AgentLink? = null
     private var process: Process? = null
     private val reply = StringBuilder()
+    private var gap = false
+    private var judged = false
+    private var live = false
+    private var stopping = false
+    private var sent = ""
     private val main = Handler(Looper.getMainLooper())
     private val writer = Executors.newSingleThreadExecutor { Thread(it, "assistant-write").apply { isDaemon = true } }
 
     val alive get() = process?.isAlive == true
 
+    fun warm() {
+        if (!alive) start()
+    }
+
     fun give(text: String) {
-        if (busy) {
-            queue += text
-            events.changed(this)
-        } else {
-            begin(text)
+        val l = link
+        when {
+            !busy -> begin(text)
+            l?.foldsPrompts == true && !stopping -> l.prompt(text)
+            else -> {
+                queue += text
+                events.changed(this)
+            }
         }
     }
 
-    fun instead(text: String) {
-        queue.clear()
-        if (busy) {
-            queue += text
-            link?.cancel()
-        } else {
-            begin(text)
-        }
+    fun split() {
+        reply.clear()
+        gap = false
     }
 
     fun stop() {
         queue.clear()
-        if (busy) link?.cancel()
+        for (a in asks.toList()) answer(a.id, false)
+        if (busy) {
+            stopping = true
+            link?.cancel()
+        }
     }
+
+    fun permissionChanged() {
+        if (bin == CLAUDE) process?.let { p -> writer.execute { write(p, MODE.format(System.nanoTime(), claudeMode())) } }
+        for (a in asks.toList()) if (a.act != null && allows(permission(), a.act, a.detail, false)) answer(a.id, true)
+    }
+
+    private fun claudeMode() = if (permission() == Permission.Auto) "auto" else "default"
 
     fun answer(
         id: String,
@@ -110,7 +165,7 @@ class AgentRun(
         val p = asks.firstOrNull { it.id == id } ?: return
         asks.remove(p)
         if (p.question != null) {
-            link?.answerQuestion(id, instead)
+            link?.answerQuestion(id, instead.takeIf { allow })
         } else if (link?.answer(id, allow, false, instead) == false && instead != null) {
             queue.add(0, instead)
         }
@@ -132,7 +187,9 @@ class AgentRun(
         task = title(text)
         now = context.getString(R.string.assistant_agent_starting)
         steps.clear()
-        reply.clear()
+        split()
+        stopping = false
+        sent = text
         busy = true
         since = System.currentTimeMillis()
         link?.prompt(text)
@@ -144,21 +201,34 @@ class AgentRun(
         var to: Process? = null
         val l = make { line -> to?.let { p -> writer.execute { write(p, line) } } }
         val p =
-            runCatching { proot.process(l.command(session)).redirectErrorStream(false).start() }.getOrElse {
+            runCatching { proot.process(l.command(session) + if (bin == CLAUDE) " --permission-mode ${claudeMode()}" else "").redirectErrorStream(false).start() }.getOrElse {
                 events.failed(this, it.message.orEmpty())
                 return false
             }
         process = p
         to = p
         link = l
+        live = false
+        judged = false
         handle(l.open(session))
         Thread({
-            runCatching { p.inputStream.bufferedReader().forEachLine { line -> main.post { if (process === p) handle(l.read(line)) } } }
+            runCatching { p.inputStream.bufferedReader().forEachLine { line -> main.post { if (process === p) read(l, line) } } }
             runCatching { p.waitFor() }
             main.post { if (process === p) exited() }
         }, "assistant-read").apply { isDaemon = true }.start()
         Thread({ runCatching { p.errorStream.bufferedReader().forEachLine { Log.i(TAG, "$bin: $it") } } }, "assistant-err").apply { isDaemon = true }.start()
         return true
+    }
+
+    private fun read(
+        l: AgentLink,
+        line: String,
+    ) {
+        if (bin == CLAUDE && line.startsWith(SYSTEM_LINE)) {
+            live = true
+            CLAUDE_MODE.find(line)?.let { judged = it.groupValues[1] == "auto" }
+        }
+        handle(l.read(line))
     }
 
     private fun write(
@@ -201,8 +271,17 @@ class AgentRun(
                     session = e.id
                     events.session(this, e.id)
                 }
-                is LinkEvent.Text -> reply.append(e.text)
+                is LinkEvent.Text -> {
+                    busy = true
+                    if (gap && reply.isNotEmpty()) reply.append("\n\n")
+                    gap = false
+                    reply.append(e.text)
+                    events.writing(this, reply.toString(), false)
+                }
                 is LinkEvent.Step -> {
+                    if (!e.sub) busy = true
+                    if (!gap && reply.isNotEmpty()) events.writing(this, reply.toString(), true)
+                    gap = true
                     val said = describe(e.act)
                     now = said
                     if (!e.sub) steps += said
@@ -210,7 +289,9 @@ class AgentRun(
                 }
                 is LinkEvent.Ask -> decide(e)
                 is LinkEvent.Question -> {
-                    asks += Pending(e.id, e.question, e.question, e.choices)
+                    val p = Pending(e.id, e.question, e.question, e.choices)
+                    asks += p
+                    events.asks(this, p)
                     now = context.getString(R.string.assistant_agent_waiting)
                 }
                 is LinkEvent.Done -> done(e)
@@ -223,17 +304,13 @@ class AgentRun(
     }
 
     private fun decide(e: LinkEvent.Ask) {
-        val allow =
-            when (permission()) {
-                Permission.Bypass -> true
-                Permission.Auto -> e.act.verb in SAFE
-                Permission.Ask -> false
-            }
-        if (allow) {
+        if (allows(permission(), e.act, e.detail, judged)) {
             link?.answer(e.id, true, false, null)
             return
         }
-        asks += Pending(e.id, describe(e.act) + (e.detail.takeIf { it.isNotBlank() && it != e.act.what }?.let { ": $it" } ?: ""))
+        val p = Pending(e.id, describe(e.act) + (e.detail.takeIf { it.isNotBlank() && it != e.act.what }?.let { ": $it" } ?: ""), act = e.act, detail = e.detail)
+        asks += p
+        events.asks(this, p)
         now = context.getString(R.string.assistant_agent_waiting)
     }
 
@@ -241,16 +318,28 @@ class AgentRun(
         busy = false
         asks.clear()
         val text = reply.toString().trim()
-        reply.clear()
+        split()
+        if (e.error != null && bin == CLAUDE && session != null && !live && !stopping) return afresh()
+        val stopped = stopping || e.cancelled
+        stopping = false
         when {
-            e.cancelled -> {}
             text.isNotEmpty() -> events.replied(this, text)
+            stopped -> {}
             e.error != null -> events.failed(this, e.error)
         }
         if (queue.isNotEmpty()) begin(queue.removeAt(0))
     }
 
-    private fun describe(act: Act): String {
+    private fun afresh() {
+        val p = process
+        process = null
+        link = null
+        session = null
+        if (p != null) writer.execute { killTree(p) }
+        if (sent.isNotEmpty()) begin(sent)
+    }
+
+    fun describe(act: Act): String {
         val id =
             when (act.verb) {
                 Act.Verb.Run -> R.string.voice_do_run
@@ -277,6 +366,12 @@ class AgentRun(
 
         private const val TITLE = 48
 
-        private val SAFE = setOf(Act.Verb.Read, Act.Verb.Search, Act.Verb.SearchWeb, Act.Verb.Plan, Act.Verb.Subtask, Act.Verb.Write, Act.Verb.Edit)
+        private const val CLAUDE = "claude"
+
+        private const val SYSTEM_LINE = "{\"type\":\"system\""
+
+        private val CLAUDE_MODE = Regex("\"permissionMode\":\"([a-zA-Z]+)\"")
+
+        private const val MODE = "{\"type\":\"control_request\",\"request_id\":\"mode%d\",\"request\":{\"subtype\":\"set_permission_mode\",\"mode\":\"%s\"}}"
     }
 }

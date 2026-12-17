@@ -21,10 +21,6 @@
     <string name="assistant_perm_ask_hint">تؤكد كل إجراء بنفسك</string>
     <string name="assistant_perm_auto_hint">الآمن يُنفّذ، والخطر يُسأل عنه</string>
     <string name="assistant_perm_bypass_hint">كل شيء مسموح، بلا أسئلة</string>
-    <string name="assistant_talker">ردود سريعة</string>
-    <string name="assistant_talker_claude">Claude Haiku</string>
-    <string name="assistant_talker_codex">Codex (سريع)</string>
-    <string name="assistant_talker_off">متوقف، مباشرة إلى الوكيل</string>
     <string name="assistant_replaces_voice">افتح بدلاً من Voice</string>
     <string name="assistant_pin">تثبيت</string>
     <string name="assistant_unpin">إلغاء التثبيت</string>
@@ -37,11 +33,7 @@
     <string name="assistant_save">حفظ</string>
     <string name="assistant_yes">نعم</string>
     <string name="assistant_no">لا</string>
-    <string name="assistant_stop_agent">إيقاف</string>
-    <string name="assistant_agents_working">وكلاء يعملون: %1$d</string>
-    <string name="assistant_agents_waiting"> · بانتظارك: %1$d</string>
     <string name="assistant_queued">%1$d في الانتظار</string>
-    <string name="assistant_talker_failed">لم يُجب النموذج السريع؛ يمكنك الإرسال مباشرة إلى الوكيل.</string>
     <string name="assistant_no_agent">لا يوجد وكيل مثبت. ثبّت واحداً من الإعدادات › Linux.</string>
     <string name="assistant_agent_failed">توقف الوكيل: %1$s</string>
     <string name="assistant_no_hearing">التعرف على الكلام غير محمّل. حمّله من إعدادات المشغّل › التعرف على الكلام.</string>
@@ -52,13 +44,8 @@
     <string name="assistant_speed">سرعة الصوت</string>
     <string name="assistant_settings">الإعدادات</string>
     <string name="assistant_talker_phone">على الهاتف (Qwen، دون اتصال)</string>
+    <string name="assistant_phone_failed">لم يستجب النموذج الموجود على الهاتف.</string>
     <string name="assistant_loading_model">جارٍ تحميل النموذج على الهاتف…</string>
     <string name="assistant_done_note">حُفظ في %1$s.</string>
-    <string name="assistant_done_agent">أرسلته إلى الوكيل.</string>
-    <string name="assistant_done_agent_parallel">بدأته في جلسة موازية للوكيل.</string>
-    <string name="assistant_done_agent_now">ترك الوكيل مهمته من أجل هذا.</string>
-    <string name="assistant_done_agent_stop">أوقفت الوكيل.</string>
-    <string name="assistant_done_nothing_to_stop">الوكيل لا يفعل شيئاً الآن.</string>
     <string name="assistant_done_failed">لم ينجح ذلك.</string>
-    <string name="assistant_done_cant_phone">المنبّهات والمؤقّتات والمكالمات والإعدادات من شأن مساعد هاتفك.</string>
 </resources>

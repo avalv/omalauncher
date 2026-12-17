@@ -34,6 +34,6 @@
     <string name="ai_model_sonnet">Sonnet</string>
     <string name="ai_model_haiku">Haiku</string>
     <string name="ai_phone_model">Telefondaki model</string>
-    <string name="ai_phone_model_about">Asistanın çevrimdışı sesi: sohbet eder, ~/notes içinde not tutar ve büyük işleri ajana verir. Asistan açıkken yaklaşık 3 GB bellek kullanır · %1$s</string>
+    <string name="ai_phone_model_about">Telefonda internet yokken asistanda yanıt verir: sohbet eder ve ~/notes içinde not tutar. Çalışırken yaklaşık 3 GB bellek kullanır · %1$s</string>
     <string name="ai_phone_model_memory">Model en az 8 GB belleği olan bir telefon gerektirir.</string>
 </resources>

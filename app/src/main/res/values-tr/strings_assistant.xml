@@ -21,10 +21,6 @@
     <string name="assistant_perm_ask_hint">Her işlemi siz onaylarsınız</string>
     <string name="assistant_perm_auto_hint">Güvenli olan yapılır, riskli olan sorulur</string>
     <string name="assistant_perm_bypass_hint">Her şeye izin var, soru yok</string>
-    <string name="assistant_talker">Hızlı yanıtlar</string>
-    <string name="assistant_talker_claude">Claude Haiku</string>
-    <string name="assistant_talker_codex">Codex (hızlı)</string>
-    <string name="assistant_talker_off">Kapalı, doğrudan ajana</string>
     <string name="assistant_replaces_voice">Voice yerine aç</string>
     <string name="assistant_pin">Sabitle</string>
     <string name="assistant_unpin">Sabitlemeyi kaldır</string>
@@ -37,11 +33,7 @@
     <string name="assistant_save">Kaydet</string>
     <string name="assistant_yes">Evet</string>
     <string name="assistant_no">Hayır</string>
-    <string name="assistant_stop_agent">Durdur</string>
-    <string name="assistant_agents_working">Çalışan ajanlar: %1$d</string>
-    <string name="assistant_agents_waiting"> · sizi bekleyen: %1$d</string>
     <string name="assistant_queued">sırada %1$d</string>
-    <string name="assistant_talker_failed">Hızlı model yanıt vermedi; doğrudan ajana gönderebilirsiniz.</string>
     <string name="assistant_no_agent">Yüklü ajan yok. Ayarlar › Linux\'tan bir tane yükleyin.</string>
     <string name="assistant_agent_failed">Ajan durdu: %1$s</string>
     <string name="assistant_no_hearing">Konuşma tanıma indirilmemiş. Başlatıcı Ayarları › konuşma tanıma bölümünden indirin.</string>
@@ -52,13 +44,8 @@
     <string name="assistant_speed">Konuşma hızı</string>
     <string name="assistant_settings">Ayarlar</string>
     <string name="assistant_talker_phone">Telefonda (Qwen, çevrimdışı)</string>
+    <string name="assistant_phone_failed">Telefondaki model yanıt vermedi.</string>
     <string name="assistant_loading_model">model telefonda yükleniyor…</string>
     <string name="assistant_done_note">%1$s dosyasına kaydedildi.</string>
-    <string name="assistant_done_agent">Ajana ilettim.</string>
-    <string name="assistant_done_agent_parallel">Paralel bir ajan oturumunda başlattım.</string>
-    <string name="assistant_done_agent_now">Ajan bunun için işini bıraktı.</string>
-    <string name="assistant_done_agent_stop">Ajanı durdurdum.</string>
-    <string name="assistant_done_nothing_to_stop">Ajan şu an bir şey yapmıyor.</string>
     <string name="assistant_done_failed">Olmadı.</string>
-    <string name="assistant_done_cant_phone">Alarm, zamanlayıcı, arama ve ayarlar telefonunun kendi asistanının işi.</string>
 </resources>

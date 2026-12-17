@@ -21,10 +21,6 @@
     <string name="assistant_perm_ask_hint">คุณยืนยันทุกการกระทำ</string>
     <string name="assistant_perm_auto_hint">การกระทำที่ปลอดภัยทำได้เลย ส่วนที่เสี่ยงจะถามก่อน</string>
     <string name="assistant_perm_bypass_hint">อนุญาตทุกอย่าง ไม่ถาม</string>
-    <string name="assistant_talker">ตอบเร็ว</string>
-    <string name="assistant_talker_claude">Claude Haiku</string>
-    <string name="assistant_talker_codex">Codex (เร็ว)</string>
-    <string name="assistant_talker_off">ปิด ส่งตรงไปที่เอเจนต์</string>
     <string name="assistant_replaces_voice">เปิดแทน Voice</string>
     <string name="assistant_pin">ปักหมุด</string>
     <string name="assistant_unpin">เลิกปักหมุด</string>
@@ -37,11 +33,7 @@
     <string name="assistant_save">บันทึก</string>
     <string name="assistant_yes">ใช่</string>
     <string name="assistant_no">ไม่</string>
-    <string name="assistant_stop_agent">หยุด</string>
-    <string name="assistant_agents_working">เอเจนต์ที่ทำงานอยู่: %1$d</string>
-    <string name="assistant_agents_waiting"> · รอคุณ: %1$d</string>
     <string name="assistant_queued">อยู่ในคิว %1$d</string>
-    <string name="assistant_talker_failed">โมเดลตอบเร็วไม่ตอบ คุณส่งตรงไปที่เอเจนต์ได้</string>
     <string name="assistant_no_agent">ยังไม่ได้ติดตั้งเอเจนต์ ติดตั้งได้ใน การตั้งค่า › Linux</string>
     <string name="assistant_agent_failed">เอเจนต์หยุดทำงาน: %1$s</string>
     <string name="assistant_no_hearing">ยังไม่ได้ดาวน์โหลดการจดจำคำพูด ดาวน์โหลดได้ใน การตั้งค่าของลอนเชอร์ › การจดจำคำพูด</string>
@@ -52,13 +44,8 @@
     <string name="assistant_speed">ความเร็วเสียง</string>
     <string name="assistant_settings">การตั้งค่า</string>
     <string name="assistant_talker_phone">ในโทรศัพท์ (Qwen, ออฟไลน์)</string>
+    <string name="assistant_phone_failed">โมเดลบนโทรศัพท์ไม่ตอบ</string>
     <string name="assistant_loading_model">กำลังโหลดโมเดลในโทรศัพท์…</string>
     <string name="assistant_done_note">บันทึกไว้ที่ %1$s แล้ว</string>
-    <string name="assistant_done_agent">ส่งต่อให้เอเจนต์แล้ว</string>
-    <string name="assistant_done_agent_parallel">เริ่มในเซสชันเอเจนต์คู่ขนานแล้ว</string>
-    <string name="assistant_done_agent_now">เอเจนต์หยุดงานที่ทำอยู่เพื่อทำสิ่งนี้</string>
-    <string name="assistant_done_agent_stop">หยุดเอเจนต์แล้ว</string>
-    <string name="assistant_done_nothing_to_stop">เอเจนต์ไม่ได้ทำอะไรอยู่</string>
     <string name="assistant_done_failed">ทำไม่สำเร็จ</string>
-    <string name="assistant_done_cant_phone">นาฬิกาปลุก ตัวจับเวลา การโทร และการตั้งค่าโทรศัพท์ ให้ใช้ผู้ช่วยของโทรศัพท์เอง</string>
 </resources>
