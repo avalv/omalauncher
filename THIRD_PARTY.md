@@ -65,6 +65,10 @@ talloc (LGPL-3.0) and libandroid-shmem (BSD-3-Clause) from source; they are not 
 repository. The app lists every component it ships, with its license, under
 settings › licenses (`ui/settings/LicensesScreen.kt`, texts in `app/src/main/assets/licenses/`).
 
+`scripts/fetch-burrow.sh` builds a pinned commit of Burrow (GPL-3.0, RickyTr99 and the xdesx
+authors, from our fork avalv/burrow) with the patches in `patches/burrow`; the app runs it as a
+program of its own.
+
 `scripts/fetch-slimt.sh` builds pinned versions of slimt (GPL-2.0-or-later, DavidVentura's
 fork, with ruy, cpuinfo and sentencepiece, Apache-2.0 and BSD; the script applies our change to it, which forgets packed weights when a model unloads) and zstd (BSD-3-Clause) for
 offline translation. With them in, the APK as a whole is under the GPL. The translation

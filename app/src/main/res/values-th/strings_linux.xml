@@ -215,4 +215,11 @@
     <string name="linux_app_uninstall_failed">ถอนการติดตั้ง %1$s ไม่ได้</string>
     <string name="licenses_use_digital_eye">วอลเปเปอร์เคลื่อนไหวโดย daniil43ru</string>
     <string name="licenses_use_jetbrains_mono">ตัวเลขในวอลเปเปอร์ digital eye</string>
+    <string name="linux_engine_title">เอนจิน Linux</string>
+    <string name="linux_engine_proot_about">ผ่านการพิสูจน์แล้ว</string>
+    <string name="linux_engine_burrow_about">ใหม่: ทำงานกับไฟล์เร็วขึ้น ใช้แบตเตอรี่น้อยลง</string>
+    <string name="linux_engine_switching">กำลังเปลี่ยนเอนจิน Linux จะเริ่มใหม่…</string>
+    <string name="linux_engine_failed">เอนจินอีกตัวเริ่มทำงานบนโทรศัพท์นี้ไม่ได้ จึงใช้ตัวเดิมต่อไป</string>
+    <string name="linux_engine_body">Linux จะเริ่มใหม่: แอป เทอร์มินัล และเอเจนต์จะปิด และงานที่ทำอยู่จะหยุด ไฟล์และโปรแกรมยังอยู่ครบ และเปลี่ยนกลับได้ทุกเมื่อ</string>
+    <string name="linux_engine_switch">เปลี่ยนเป็น %1$s</string>
 </resources>

@@ -245,4 +245,11 @@
     <string name="linux_app_uninstall_failed">не вдалося видалити %1$s</string>
     <string name="licenses_use_digital_eye">анімовані шпалери, автор daniil43ru</string>
     <string name="licenses_use_jetbrains_mono">цифри в шпалерах digital eye</string>
+    <string name="linux_engine_title">рушій Linux</string>
+    <string name="linux_engine_proot_about">перевірений</string>
+    <string name="linux_engine_burrow_about">новий: швидше працює з файлами і менше витрачає батарею</string>
+    <string name="linux_engine_switching">змінюю рушій, Linux перезапускається…</string>
+    <string name="linux_engine_failed">Інший рушій на цьому телефоні не запустився, лишається поточний.</string>
+    <string name="linux_engine_body">Linux перезапуститься: його застосунки, термінали й ШІ-агенти закриються, їхня робота перерветься. Файли й програми залишаться, повернутися можна будь-коли.</string>
+    <string name="linux_engine_switch">перейти на %1$s</string>
 </resources>

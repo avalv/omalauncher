@@ -33,7 +33,8 @@ class AdbBridge : ContentProvider() {
         if (method == "hear") return hear(arg)
         if (method == "record") return record(arg)
         if (method == "assistant") return assistant(arg)
-        if (method != "exec") throw IllegalArgumentException("unknown method $method; use exec with the command as the argument, tune, translation, log, hear, record or assistant")
+        if (method == "engine") return engine(arg)
+        if (method != "exec") throw IllegalArgumentException("unknown method $method; use exec with the command as the argument, tune, translation, log, hear, record, assistant or engine")
         val command = requireNotNull(arg) { "exec needs the command as its argument" }
         val timeout = (extras?.getString("timeout")?.toIntOrNull() ?: DEFAULT_TIMEOUT_S).coerceIn(1, MAX_TIMEOUT_S)
         Log.i(TAG, "exec from adb, up to ${timeout}s")
@@ -42,6 +43,24 @@ class AdbBridge : ContentProvider() {
             putInt("code", result.code)
             putString("out", result.out)
             putString("err", result.err)
+        }
+    }
+
+    private fun engine(arg: String?): Bundle {
+        val r = runtime
+        val out =
+            runBlocking(kotlinx.coroutines.Dispatchers.Main) {
+                when (arg) {
+                    null, "state" -> {}
+                    "burrow" -> r.switchEngine(true)
+                    "proot" -> r.switchEngine(false)
+                    else -> throw IllegalArgumentException("engine: state, burrow or proot")
+                }
+                "${if (r.proot.burrow) "burrow" else "proot"}, offered ${r.proot.burrowOffered}, switching ${r.switchingEngine}, running ${r.linuxRunning}, failed ${r.proot.engineFailed}"
+            }
+        return Bundle().apply {
+            putInt("code", 0)
+            putString("out", out)
         }
     }
 

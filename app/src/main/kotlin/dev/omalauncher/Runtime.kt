@@ -423,15 +423,37 @@ class Runtime(
         linuxJob =
             scope.launch {
                 before?.join()
-                linux = false
-                widgets.linuxChanged(false)
-                audio.stop()
-                micBridge.stop()
-                sessionBus.stop()
-                computerLink.linuxChanged(false)
-                deviceSync.linuxChanged(false)
-                withContext(Dispatchers.IO) { proot.stop() }
+                haltLinux()
                 setService(false)
+            }
+    }
+
+    private suspend fun haltLinux() {
+        linux = false
+        widgets.linuxChanged(false)
+        audio.stop()
+        micBridge.stop()
+        sessionBus.stop()
+        computerLink.linuxChanged(false)
+        deviceSync.linuxChanged(false)
+        withContext(Dispatchers.IO) { proot.stop() }
+    }
+
+    var switchingEngine by mutableStateOf(false)
+        private set
+
+    fun switchEngine(toBurrow: Boolean) {
+        if (!linux || switchingEngine || linuxStopped || toBurrow == proot.burrow) return
+        switchingEngine = true
+        val before = linuxJob
+        linuxJob =
+            scope.launch {
+                before?.join()
+                haltLinux()
+                proot.stopped = false
+                withContext(Dispatchers.IO) { proot.switchEngine(toBurrow) }
+                switchingEngine = false
+                withService { bootstrap.run() }
             }
     }
 
@@ -461,6 +483,7 @@ class Runtime(
                 deviceSync.linuxChanged(false)
                 withContext(Dispatchers.IO) { proot.killAll() }
                 bootstrap.remove()
+                proot.forgetEngine()
                 withContext(Dispatchers.IO) {
                     updates.forget()
                     agents.load()

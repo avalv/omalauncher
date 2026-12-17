@@ -136,8 +136,14 @@ private fun Installed(runtime: Runtime) {
         Spacer(Modifier.height(8.dp))
         GpuRow(runtime)
     }
-    Spacer(Modifier.height(8.dp))
-    CpuPinningRow(runtime)
+    if (!runtime.proot.burrow) {
+        Spacer(Modifier.height(8.dp))
+        CpuPinningRow(runtime)
+    }
+    if (runtime.proot.burrowOffered && !runtime.linuxStopped) {
+        Spacer(Modifier.height(8.dp))
+        EngineRow(runtime)
+    }
     Spacer(Modifier.height(16.dp))
     val ask = remember { FocusRequester() }
     val cancel = remember { FocusRequester() }
@@ -238,6 +244,40 @@ private fun GpuRow(runtime: Runtime) {
             }
         }
         JobLog(state)
+    }
+}
+
+@Composable
+private fun EngineRow(runtime: Runtime) {
+    val proot = runtime.proot
+    val other = stringResource(if (proot.burrow) R.string.linux_engine_proot else R.string.linux_engine_burrow)
+    var asked by remember { mutableStateOf(false) }
+    val confirm = asked && runtime.linuxRunning
+    Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                BasicText(stringResource(R.string.linux_engine_title), style = Mono.copy(fontSize = TextSize.Item))
+                val status =
+                    when {
+                        runtime.switchingEngine -> stringResource(R.string.linux_engine_switching)
+                        proot.burrow -> stringResource(R.string.linux_engine_burrow) + " · " + stringResource(R.string.linux_engine_burrow_about)
+                        else -> stringResource(R.string.linux_engine_proot) + " · " + stringResource(R.string.linux_engine_proot_about)
+                    }
+                BasicText(status, style = Mono.copy(color = if (proot.burrow) Palette.green else Palette.muted, fontSize = TextSize.Small))
+                if (proot.engineFailed) BasicText(stringResource(R.string.linux_engine_failed), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small))
+            }
+            if (runtime.linuxRunning && !confirm) BracketAction(other, Palette.accent, Modifier.takesPassedKeys().passesKeys()) { asked = true }
+        }
+        if (confirm) {
+            BasicText(stringResource(R.string.linux_engine_body), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+            Row {
+                BracketAction(stringResource(R.string.linux_engine_switch, other), Palette.red, Modifier.takesPassedKeys().passesKeys()) {
+                    asked = false
+                    runtime.switchEngine(!proot.burrow)
+                }
+                BracketAction(stringResource(R.string.linux_cancel), Palette.muted, Modifier.passesKeys()) { asked = false }
+            }
+        }
     }
 }
 

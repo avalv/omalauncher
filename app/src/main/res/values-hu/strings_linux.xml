@@ -220,4 +220,11 @@
     <string name="linux_app_uninstall_failed">nem sikerült eltávolítani: %1$s</string>
     <string name="licenses_use_digital_eye">animált háttérkép, készítette: daniil43ru</string>
     <string name="licenses_use_jetbrains_mono">számjegyek a digital eye háttérképen</string>
+    <string name="linux_engine_title">Linux-motor</string>
+    <string name="linux_engine_proot_about">bevált</string>
+    <string name="linux_engine_burrow_about">új: gyorsabb a fájlokkal, kevesebb akkut használ</string>
+    <string name="linux_engine_switching">motorváltás, a Linux újraindul…</string>
+    <string name="linux_engine_failed">A másik motor nem indult el ezen a telefonon, ezért ez marad.</string>
+    <string name="linux_engine_body">A Linux újraindul: az alkalmazásai, termináljai és ügynökei bezáródnak, a munkájuk megszakad. A fájlok és programok megmaradnak, bármikor visszaválthatsz.</string>
+    <string name="linux_engine_switch">váltás erre: %1$s</string>
 </resources>

@@ -291,4 +291,15 @@
     <!-- Settings, licenses: what Digital eye is. daniil43ru is its author\'s name. -->
     <string name="licenses_use_digital_eye">animated wallpaper by daniil43ru</string>
     <string name="licenses_use_jetbrains_mono">digits in the digital eye wallpaper</string>
+    <!-- Program names, the same in every language. -->
+    <string name="linux_engine_proot" translatable="false">proot</string>
+    <string name="linux_engine_burrow" translatable="false">Burrow</string>
+    <string name="linux_engine_title">Linux engine</string>
+    <string name="linux_engine_proot_about">proven</string>
+    <string name="linux_engine_burrow_about">new: faster with files, uses less battery</string>
+    <string name="linux_engine_switching">switching the engine, Linux restarts…</string>
+    <string name="linux_engine_failed">The other engine didn\'t start on this phone, so this one stays.</string>
+    <string name="linux_engine_body">Linux restarts: its apps, terminals and coding agents close, and whatever they were doing ends. Your files and programs stay, and you can switch back any time.</string>
+    <!-- %1$s is the engine's name, proot or Burrow. -->
+    <string name="linux_engine_switch">switch to %1$s</string>
 </resources>

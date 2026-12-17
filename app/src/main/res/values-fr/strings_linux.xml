@@ -240,4 +240,11 @@
     <string name="linux_app_uninstall_failed">impossible de désinstaller %1$s</string>
     <string name="licenses_use_digital_eye">fond d\'écran animé de daniil43ru</string>
     <string name="licenses_use_jetbrains_mono">chiffres du fond d\'écran digital eye</string>
+    <string name="linux_engine_title">moteur Linux</string>
+    <string name="linux_engine_proot_about">éprouvé</string>
+    <string name="linux_engine_burrow_about">nouveau : plus rapide avec les fichiers, moins de batterie</string>
+    <string name="linux_engine_switching">changement de moteur, Linux redémarre…</string>
+    <string name="linux_engine_failed">L\'autre moteur n\'a pas démarré sur ce téléphone, celui-ci reste donc en place.</string>
+    <string name="linux_engine_body">Linux redémarre : ses applications, terminaux et agents se ferment et leur travail s\'arrête. Vos fichiers et programmes restent, et vous pouvez revenir en arrière à tout moment.</string>
+    <string name="linux_engine_switch">passer à %1$s</string>
 </resources>

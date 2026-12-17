@@ -55,7 +55,7 @@ jobs:
 
       - name: Fetch proot
         if: steps.version.outputs.skip != 'true'
-        run: scripts/fetch-proot.sh
+        run: scripts/fetch-proot.sh && scripts/fetch-burrow.sh
 
       - uses: actions/cache@v6
         if: steps.version.outputs.skip != 'true'

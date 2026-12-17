@@ -297,4 +297,11 @@
     <string name="linux_app_uninstall_failed">nie udało się odinstalować %1$s</string>
     <string name="licenses_use_digital_eye">animowana tapeta, autor: daniil43ru</string>
     <string name="licenses_use_jetbrains_mono">cyfry w tapecie digital eye</string>
+    <string name="linux_engine_title">silnik Linuksa</string>
+    <string name="linux_engine_proot_about">sprawdzony</string>
+    <string name="linux_engine_burrow_about">nowy: szybszy przy plikach, zużywa mniej baterii</string>
+    <string name="linux_engine_switching">zmiana silnika, Linux uruchamia się ponownie…</string>
+    <string name="linux_engine_failed">Drugi silnik nie uruchomił się na tym telefonie, więc zostaje obecny.</string>
+    <string name="linux_engine_body">Linux uruchomi się ponownie: jego aplikacje, terminale i agenci zamkną się, a ich praca zostanie przerwana. Pliki i programy zostaną, w każdej chwili możesz wrócić.</string>
+    <string name="linux_engine_switch">przełącz na %1$s</string>
 </resources>

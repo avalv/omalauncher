@@ -287,4 +287,11 @@
     <string name="linux_app_uninstall_failed">نصب ⁨%1$s⁩ حذف نشد</string>
     <string name="licenses_use_digital_eye">پس‌زمینه متحرک از daniil43ru</string>
     <string name="licenses_use_jetbrains_mono">رقم‌های پس‌زمینه digital eye</string>
+    <string name="linux_engine_title">موتور لینوکس</string>
+    <string name="linux_engine_proot_about">آزموده</string>
+    <string name="linux_engine_burrow_about">جدید: سریع‌تر با فایل‌ها و کم‌مصرف‌تر</string>
+    <string name="linux_engine_switching">در حال تغییر موتور، لینوکس دوباره راه‌اندازی می‌شود…</string>
+    <string name="linux_engine_failed">موتور دیگر روی این گوشی اجرا نشد، پس همین می‌ماند.</string>
+    <string name="linux_engine_body">لینوکس دوباره راه‌اندازی می‌شود: برنامه‌ها، ترمینال‌ها و عامل‌هایش بسته می‌شوند و کارشان متوقف می‌شود. فایل‌ها و برنامه‌ها می‌مانند و هر زمان می‌توانید برگردید.</string>
+    <string name="linux_engine_switch">تغییر به %1$s</string>
 </resources>

@@ -159,6 +159,19 @@ tasks.matching { it.name.matches(Regex("pre\\w*(Debug|Release)Build")) }.configu
     }
 }
 
+tasks.matching { it.name.matches(Regex("pre\\w*(Debug|Release)Build")) }.configureEach {
+    val libs = file("src/main/jniLibs/arm64-v8a")
+    val sources = listOf(rootProject.file("scripts/fetch-burrow.sh")) + rootProject.fileTree("patches/burrow").files.filter { it.name.endsWith(".patch") }.sortedBy { it.name }
+    inputs.files(sources)
+    doFirst {
+        if (!File(libs, "libburrow.so").exists()) return@doFirst
+        val digest = MessageDigest.getInstance("SHA-256")
+        sources.forEach { digest.update(it.readBytes()) }
+        val now = digest.digest().joinToString("") { "%02x".format(it) }
+        check(File(libs, ".burrow-source").takeIf { it.isFile }?.readText()?.trim() == now) { "libburrow.so was built from older sources; run scripts/fetch-burrow.sh" }
+    }
+}
+
 abstract class CheckPlayPermissions : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)

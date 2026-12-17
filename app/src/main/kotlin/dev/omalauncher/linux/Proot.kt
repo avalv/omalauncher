@@ -2,6 +2,7 @@ package dev.omalauncher.linux
 
 import android.content.Context
 import android.util.Log
+import androidx.annotation.WorkerThread
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,6 +12,7 @@ import dev.omalauncher.storage.PhoneStorage
 import dev.omalauncher.upgrade.Managed
 import dev.omalauncher.upgrade.Policy
 import java.io.File
+import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 class Proot(
@@ -48,6 +50,66 @@ class Proot(
     fun changeCpuPinning(on: Boolean) {
         cpuPinning = on
         prefs.edit { putBoolean(CPU_PINNING, on) }
+    }
+
+    private val burrowBinary = File(nativeDir, "libburrow.so")
+
+    val burrowOffered = burrowBinary.isFile
+
+    var burrow by mutableStateOf(burrowOffered && prefs.getBoolean(BURROW, false))
+        private set
+
+    var engineFailed by mutableStateOf(false)
+        private set
+
+    private val burrowStore = File(rootfs, ".l2s")
+
+    @WorkerThread
+    fun switchEngine(toBurrow: Boolean): Boolean {
+        val before = burrow
+        burrow = toBurrow && burrowOffered
+        val works = burrow == toBurrow && runCatching { if (toBurrow) readyForBurrow(); probe() }.onFailure { Log.w(TAG, "the engine switch failed", it) }.getOrDefault(false)
+        if (works) prefs.edit { putBoolean(BURROW, burrow) } else burrow = before
+        engineFailed = !works
+        Log.i(TAG, "engine: ${if (burrow) "burrow" else "proot"}${if (works) "" else ", the other one didn't work"}")
+        return works
+    }
+
+    fun forgetEngine() {
+        burrow = false
+        engineFailed = false
+        prefs.edit { remove(BURROW) }
+    }
+
+    private fun readyForBurrow() {
+        makeBurrowStore()
+        linkStore.mkdirs()
+        val started = System.currentTimeMillis()
+        val result = LinkChains.of(rootfs, linkStore, burrowStore).gather()
+        Log.i(TAG, "hard links: $result, ${System.currentTimeMillis() - started} ms")
+    }
+
+    private fun makeBurrowStore() {
+        if (!rootfs.isDirectory || burrowStore.isDirectory) return
+        val closed = !rootfs.canWrite()
+        if (closed) rootfs.setWritable(true, true)
+        try {
+            check(burrowStore.mkdir() || burrowStore.isDirectory) { "couldn't make $burrowStore" }
+        } finally {
+            if (closed) rootfs.setWritable(false, true)
+        }
+    }
+
+    private fun probe(): Boolean {
+        val process = process(PROBE).start()
+        process.outputStream.close()
+        val out = StringBuffer()
+        val reader = thread(isDaemon = true) { runCatching { process.inputStream.bufferedReader().forEachLine { out.appendLine(it) } } }
+        val ended = process.waitFor(PROBE_SECONDS, TimeUnit.SECONDS)
+        if (!ended) killTree(process) else reader.join(1_000)
+        val works = ended && process.exitValue() == 0 && PROBE_WORD in out
+        if (!works) Log.w(TAG, "the engine's check failed: ${out.toString().takeLast(400)}")
+        return works
     }
 
     @Volatile var stopped = false
@@ -146,6 +208,14 @@ class Proot(
         // bwrap is never empty.
         File(rootfs, "usr/bin/bwrap").takeIf { it.isFile && it.length() == 0L }?.delete()
         File(filesDir, "bwrap-shim").delete()
+        if (burrow && rootfs.isDirectory) {
+            val works = runCatching { makeBurrowStore(); stopped || probe() }.onFailure { Log.w(TAG, "burrow didn't start", it) }.getOrDefault(false)
+            if (!works) {
+                burrow = false
+                engineFailed = true
+                prefs.edit { putBoolean(BURROW, false) }
+            }
+        }
     }
 
     private fun releasePacman() {
@@ -182,19 +252,25 @@ class Proot(
         script: String,
         keepChildren: Boolean,
     ): List<String> {
-        return listOf(File(nativeDir, "libproot.so").path) +
-            (if (keepChildren) emptyList() else listOf("--kill-on-exit")) +
-            listOf("--link2symlink", "-0", "-r", rootfs.path) +
-            procShim.binds.flatMap { (guest, host) -> listOf("-b", "${host.path}:$guest") } +
+        fun at(file: File) = if (burrow) file.canonicalPath else file.path
+        val engine =
+            if (burrow) {
+                listOf(burrowBinary.path, "-r", at(rootfs)) + (if (keepChildren) listOf("--keep-children") else emptyList())
+            } else {
+                listOf(File(nativeDir, "libproot.so").path) + (if (keepChildren) emptyList() else listOf("--kill-on-exit")) + listOf("--link2symlink", "-0", "-r", rootfs.path)
+            }
+        return engine +
+            procShim.binds.flatMap { (guest, host) -> listOf("-b", "${at(host)}:$guest") } +
             listOf(
                 "-b", "/dev",
                 "-b", "/proc",
-                "-b", "${sysDir.path}:/sys",
+                "-b", "${at(sysDir)}:/sys",
                 "-b", "/sys/devices/system/cpu",
             ) + (if (cjkFont.isFile) listOf("-b", "${cjkFont.path}:$GUEST_CJK_FONT") else emptyList()) +
-            binds.flatMap { (guest, host) -> listOf("-b", "${host.path}:$guest") } +
+            binds.flatMap { (guest, host) -> listOf(if (burrow && host != PhoneStorage.root) "-B" else "-b", "${at(host)}:$guest") } +
+            listOf("-w", GUEST_HOME) +
+            (if (burrow) listOf("--") else emptyList()) +
             listOf(
-                "-w", GUEST_HOME,
                 "/usr/bin/env", "-i",
                 "HOME=$GUEST_HOME",
                 "USER=root",
@@ -222,7 +298,7 @@ class Proot(
                 "SDL_VIDEODRIVER=wayland",
             ) + graphicsEnv +
             // Only once the library is there: the dynamic linker complains on every start about one it can't find.
-            (if (cpuPinning && fastLane.isFile) listOf("LD_PRELOAD=$FAST_LANE") else emptyList()) +
+            (if (!burrow && cpuPinning && fastLane.isFile) listOf("LD_PRELOAD=$FAST_LANE") else emptyList()) +
             listOf("/bin/sh", "-c", script)
     }
 
@@ -240,7 +316,7 @@ class Proot(
             val pid = dir.name.toIntOrNull() ?: continue
             val argv0 = runCatching { File(dir, "cmdline").readBytes().takeWhile { it != 0.toByte() }.toByteArray().decodeToString() }.getOrNull()
             val exe = runCatching { android.system.Os.readlink(File(dir, "exe").path) }.getOrNull()
-            if (argv0 == proot || exe == loader) runCatching { android.system.Os.kill(pid, android.system.OsConstants.SIGKILL) }
+            if (argv0 == proot || exe == loader || exe == burrowBinary.path) runCatching { android.system.Os.kill(pid, android.system.OsConstants.SIGKILL) }
         }
     }
 
@@ -280,7 +356,21 @@ class Proot(
     }
 
     companion object {
+        private const val TAG = "proot"
+
         private const val CPU_PINNING = "proot_cpu_pinning"
+
+        private const val BURROW = "linux_engine_burrow"
+
+        private const val PROBE_SECONDS = 20L
+
+        private const val PROBE_WORD = "engine-works"
+
+        private const val PROBE =
+            "set -e; [ \"$(id -u)\" = 0 ]; pacman -Q pacman >/dev/null; d=$(mktemp -d); echo a > \$d/a; ln \$d/a \$d/b; " +
+                "[ \"$(stat -c %h \$d/b)\" = 2 ]; rm \$d/a; [ \"$(cat \$d/b)\" = a ]; rm -r \$d; " +
+                "cd /tmp; mkdir .engine; cd .engine; echo c > c; [ \"$(pwd)\" = /tmp/.engine ]; cd ..; rm -r .engine; " +
+                "f=/root/.cache/omalauncher-engine; mkdir -p /root/.cache; rm -f \$f.1 \$f.2; echo b > \$f.1; ln \$f.1 \$f.2; rm \$f.1; [ \"$(cat \$f.2)\" = b ]; rm \$f.2; echo $PROBE_WORD | cat"
 
         const val GUEST_HOME = "/root"
 

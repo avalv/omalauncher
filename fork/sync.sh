@@ -61,6 +61,7 @@ fi
 
 changed() { ! git diff --quiet "$before" HEAD -- "$@"; }
 changed scripts/fetch-proot.sh patches/proot && scripts/fetch-proot.sh
+changed scripts/fetch-burrow.sh patches/burrow scripts/fetch-proot.sh && scripts/fetch-burrow.sh
 changed scripts/fetch-ghostty-vt.sh && scripts/fetch-ghostty-vt.sh
 changed scripts/fetch-sherpa.sh && JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 scripts/fetch-sherpa.sh
 

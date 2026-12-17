@@ -241,4 +241,11 @@
     <string name="linux_app_uninstall_failed">no se pudo desinstalar %1$s</string>
     <string name="licenses_use_digital_eye">fondo animado de daniil43ru</string>
     <string name="licenses_use_jetbrains_mono">dígitos del fondo digital eye</string>
+    <string name="linux_engine_title">motor de Linux</string>
+    <string name="linux_engine_proot_about">probado</string>
+    <string name="linux_engine_burrow_about">nuevo: más rápido con archivos y gasta menos batería</string>
+    <string name="linux_engine_switching">cambiando de motor, Linux se reinicia…</string>
+    <string name="linux_engine_failed">El otro motor no arrancó en este teléfono, así que se queda este.</string>
+    <string name="linux_engine_body">Linux se reinicia: sus aplicaciones, terminales y agentes se cierran y lo que hacían se interrumpe. Tus archivos y programas se quedan, y puedes volver cuando quieras.</string>
+    <string name="linux_engine_switch">cambiar a %1$s</string>
 </resources>
