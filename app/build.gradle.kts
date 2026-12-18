@@ -161,7 +161,7 @@ tasks.matching { it.name.matches(Regex("pre\\w*(Debug|Release)Build")) }.configu
 
 tasks.matching { it.name.matches(Regex("pre\\w*(Debug|Release)Build")) }.configureEach {
     val libs = file("src/main/jniLibs/arm64-v8a")
-    val sources = listOf(rootProject.file("scripts/fetch-burrow.sh")) + rootProject.fileTree("patches/burrow").files.filter { it.name.endsWith(".patch") }.sortedBy { it.name }
+    val sources = listOf(rootProject.file("scripts/fetch-burrow.sh")) + rootProject.fileTree("patches/burrow").files.filter { it.name.endsWith(".patch") || it.name.endsWith(".c") }.sortedBy { it.relativeTo(rootProject.projectDir).invariantSeparatorsPath }
     inputs.files(sources)
     doFirst {
         if (!File(libs, "libburrow.so").exists()) return@doFirst

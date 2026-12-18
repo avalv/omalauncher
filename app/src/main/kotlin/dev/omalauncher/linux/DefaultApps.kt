@@ -8,6 +8,8 @@ const val FILES_COMMAND = "omarchy-files"
 
 const val VOICE_COMMAND = "omarchy-voice"
 
+const val ASSISTANT_COMMAND = "omalauncher-assistant"
+
 const val TERMINAL_COMMAND = "foot"
 
 const val OMATERMINAL_COMMAND = "omaterminal"
@@ -32,6 +34,7 @@ private val CURATED =
         "omarchy-files" to entry("Files", FILES_COMMAND, terminal = false, icon = bundledIcon("files")),
         "micro" to entry("Editor", EDIT_COMMAND, terminal = false, icon = bundledIcon("editor")),
         "omarchy-voice" to entry("Voice", VOICE_COMMAND, terminal = false, icon = bundledIcon("voice")),
+        "omalauncher-assistant" to entry("Assistant", ASSISTANT_COMMAND, terminal = false, icon = bundledIcon("assistant")),
         "cliamp" to entry("Cliamp", "cliamp", icon = bundledIcon("cliamp")),
     )
 

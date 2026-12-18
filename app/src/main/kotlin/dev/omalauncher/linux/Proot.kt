@@ -100,7 +100,17 @@ class Proot(
         }
     }
 
+    private val nameCheck = File(nativeDir, "libexecfn.so")
+
     private fun probe(): Boolean {
+        if (nameCheck.isFile && rootfs.isDirectory) {
+            val target = File(rootfs, NAME_CHECK.removePrefix("/"))
+            if (target.length() != nameCheck.length()) {
+                target.parentFile?.mkdirs()
+                nameCheck.copyTo(target, overwrite = true)
+                target.setExecutable(true, false)
+            }
+        }
         val process = process(PROBE).start()
         process.outputStream.close()
         val out = StringBuffer()
@@ -366,11 +376,14 @@ class Proot(
 
         private const val PROBE_WORD = "engine-works"
 
+        private const val NAME_CHECK = "/usr/local/libexec/omalauncher/execfn"
+
         private const val PROBE =
             "set -e; [ \"$(id -u)\" = 0 ]; pacman -Q pacman >/dev/null; d=$(mktemp -d); echo a > \$d/a; ln \$d/a \$d/b; " +
                 "[ \"$(stat -c %h \$d/b)\" = 2 ]; rm \$d/a; [ \"$(cat \$d/b)\" = a ]; rm -r \$d; " +
                 "cd /tmp; mkdir .engine; cd .engine; echo c > c; [ \"$(pwd)\" = /tmp/.engine ]; cd ..; rm -r .engine; " +
-                "f=/root/.cache/omalauncher-engine; mkdir -p /root/.cache; rm -f \$f.1 \$f.2; echo b > \$f.1; ln \$f.1 \$f.2; rm \$f.1; [ \"$(cat \$f.2)\" = b ]; rm \$f.2; echo $PROBE_WORD | cat"
+                "f=/root/.cache/omalauncher-engine; mkdir -p /root/.cache; rm -f \$f.1 \$f.2; echo b > \$f.1; ln \$f.1 \$f.2; rm \$f.1; [ \"$(cat \$f.2)\" = b ]; rm \$f.2; " +
+                "[ ! -x $NAME_CHECK ] || { ln -sf $NAME_CHECK /tmp/.engine-name; [ \"$(/tmp/.engine-name)\" = /tmp/.engine-name ]; rm /tmp/.engine-name; }; echo $PROBE_WORD | cat"
 
         const val GUEST_HOME = "/root"
 

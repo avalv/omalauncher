@@ -22,7 +22,11 @@ for p in "$ROOT"/patches/burrow/*.patch; do
 done
 PATH="$TC:$PATH" make -s -C "$WORK/burrow" CC="$TC/clang" OUT="$WORK/libburrow.so"
 "$TC/llvm-strip" "$WORK/libburrow.so"
+"$TC/clang" --target=aarch64-linux-gnu -O2 -static -nostdlib -ffreestanding -fno-stack-protector -fuse-ld=lld \
+  -o "$WORK/libexecfn.so" "$ROOT/patches/burrow/check/execfn.c"
+"$TC/llvm-strip" "$WORK/libexecfn.so"
 mkdir -p "$OUT"
 cp "$WORK/libburrow.so" "$OUT/libburrow.so"
-(cd "$ROOT" && cat scripts/fetch-burrow.sh $(find patches/burrow -type f -name '*.patch' | LC_ALL=C sort)) | { sha256sum 2>/dev/null || shasum -a 256; } | cut -d' ' -f1 > "$OUT/.burrow-source"
+cp "$WORK/libexecfn.so" "$OUT/libexecfn.so"
+(cd "$ROOT" && cat scripts/fetch-burrow.sh $(find patches/burrow -type f \( -name '*.patch' -o -name '*.c' \) | LC_ALL=C sort)) | { sha256sum 2>/dev/null || shasum -a 256; } | cut -d' ' -f1 > "$OUT/.burrow-source"
 echo "done: $OUT/libburrow.so"

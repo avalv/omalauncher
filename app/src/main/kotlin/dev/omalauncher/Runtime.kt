@@ -30,6 +30,7 @@ import dev.omalauncher.linux.EDIT_COMMAND
 import dev.omalauncher.linux.FILES_COMMAND
 import dev.omalauncher.linux.OMATERMINAL_COMMAND
 import dev.omalauncher.linux.TERMINAL_COMMAND
+import dev.omalauncher.linux.ASSISTANT_COMMAND
 import dev.omalauncher.linux.VOICE_COMMAND
 import dev.omalauncher.linux.Gpu
 import dev.omalauncher.linux.LinuxApp
@@ -800,7 +801,8 @@ class Runtime(
     fun launch(app: LinuxApp) {
         if (app.exec == FILES_COMMAND) return openFiles()
         if (app.exec == EDIT_COMMAND) return edit()
-        if (app.exec == VOICE_COMMAND) return openVoice()
+        if (app.exec == VOICE_COMMAND) return openAuthorVoice()
+        if (app.exec == ASSISTANT_COMMAND) return openAssistant()
         if (app.exec == OMATERMINAL_COMMAND) return openOmaterminal()
         if (app.terminal) return terminal(app.exec, app.name)
         if (app.exec == TERMINAL_COMMAND && builtInTerminal) return terminal(null, app.name)
@@ -850,10 +852,11 @@ class Runtime(
         if (widgets.isApp(name)) InstantActivity.startInstantly(context, OwlAppActivity.intent(context, name))
     }
 
-    fun openVoice() {
-        val activity = if (assistant.replacesVoice) AssistantActivity::class.java else VoiceActivity::class.java
-        InstantActivity.startInstantly(context, Intent(context, activity))
-    }
+    fun openVoice() = if (assistant.replacesVoice) openAssistant() else openAuthorVoice()
+
+    private fun openAuthorVoice() = InstantActivity.startInstantly(context, Intent(context, VoiceActivity::class.java))
+
+    private fun openAssistant() = InstantActivity.startInstantly(context, Intent(context, AssistantActivity::class.java))
 
     fun editByVoice(spec: WidgetSpec) {
         val intent = if (assistant.replacesVoice) AssistantActivity.edit(context, spec.file.name) else VoiceActivity.edit(context, spec.file.name)
