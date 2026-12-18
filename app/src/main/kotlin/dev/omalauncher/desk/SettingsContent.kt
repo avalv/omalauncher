@@ -167,8 +167,20 @@ class SettingsContent(
         }
 
         section(R.string.desk_settings_shell)
-        note(s(if (host.shell.up) R.string.desk_shell_running else R.string.desk_shell_stopped))
+        val starter = host.starter
+        val state = starter.state
+        note(
+            when {
+                host.shell.up -> s(R.string.desk_shell_running)
+                state == dev.omalauncher.desk.shell.ShellStarter.State.STARTING -> s(R.string.desk_shell_starting)
+                state == dev.omalauncher.desk.shell.ShellStarter.State.PAIRING -> s(R.string.desk_shell_pairing)
+                else -> s(R.string.desk_shell_stopped)
+            },
+        )
+        starter.problem?.takeIf { !host.shell.up }?.let { note(it) }
         if (!host.shell.up) {
+            if (!starter.paired || state == dev.omalauncher.desk.shell.ShellStarter.State.NEED_PAIRING) note(s(R.string.desk_shell_pair_steps))
+            column.addView(pill(s(if (starter.paired) R.string.desk_shell_start else R.string.desk_shell_pair), true) { host.startShell(byUser = true) }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, style.dp(30)).apply { topMargin = style.dp(10) })
             note(s(R.string.desk_shell_how))
             val command = host.adbCommand()
             val code = style.text(command, 12f, style.text).apply {
@@ -178,7 +190,7 @@ class SettingsContent(
                 setPadding(style.dp(12), style.dp(10), style.dp(12), style.dp(10))
             }
             column.addView(code, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = style.dp(8) })
-            column.addView(pill(s(R.string.desk_copy_command), true) {
+            column.addView(pill(s(R.string.desk_copy_command), false) {
                 context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("adb", command))
                 screen.showNotice(s(R.string.desk_copied))
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, style.dp(30)).apply { topMargin = style.dp(10) })

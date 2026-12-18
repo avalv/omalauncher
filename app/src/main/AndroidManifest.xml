@@ -113,6 +113,9 @@
             </intent-filter>
         </activity>
 
+        <receiver
+            android:name=".desk.shell.ShellStarter$PairingReceiver"
+            android:exported="false" />
         <activity
             android:name=".DeskActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode"

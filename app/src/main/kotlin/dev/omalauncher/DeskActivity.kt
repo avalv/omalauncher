@@ -157,6 +157,13 @@ class DeskActivity :
         setContentView(column)
         monitorChanged()
         shellChanged()
+        if (!host.shell.up && host.starter.paired) host.startShell(byUser = false)
+    }
+
+    fun askNotifications() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
+        }
     }
 
     private fun button(
@@ -227,7 +234,8 @@ class DeskActivity :
 
     fun shellChanged() {
         val up = host.shell.up
-        shellChip.text = getString(if (up) R.string.desk_shell_chip_on else R.string.desk_shell_chip_off)
+        val starting = host.starter.state == dev.omalauncher.desk.shell.ShellStarter.State.STARTING || host.starter.state == dev.omalauncher.desk.shell.ShellStarter.State.PAIRING
+        shellChip.text = getString(if (up) R.string.desk_shell_chip_on else if (starting) R.string.desk_shell_chip_starting else R.string.desk_shell_chip_off)
         shellChip.setTextColor(if (up) 0xFF7BD88F.toInt() else style.textDim)
         shellChip.background = style.round(if (up) 0x1F7BD88F else 0x14FFFFFF, 12f)
         if (up) applyPhoneScreen()

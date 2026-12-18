@@ -26,6 +26,7 @@ class DeskHost(
     val shell = ShellLink()
     val apps = DeskApps(context, runtime)
     val sound = DeskSound(context, shell)
+    val starter = dev.omalauncher.desk.shell.ShellStarter(context, shell) { main.post { starterChanged() } }
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val displays = context.getSystemService(DisplayManager::class.java)
     private val main = Handler(Looper.getMainLooper())
@@ -39,6 +40,21 @@ class DeskHost(
             screen?.refreshSound()
             activity?.shellChanged()
             if (shell.up && screen != null) applyScreensaver(true)
+        }
+    }
+
+    private fun starterChanged() {
+        activity?.shellChanged()
+        screen?.windows?.forEach { (it.content as? SettingsContent)?.build() }
+    }
+
+    fun startShell(byUser: Boolean) {
+        if (shell.up) return
+        if (starter.paired || !byUser) {
+            starter.start()
+        } else {
+            activity?.askNotifications()
+            starter.askForCode()
         }
     }
 
@@ -131,6 +147,15 @@ class DeskHost(
     }
 
     fun command(arg: String?): String {
+        if (arg?.startsWith("pair ") == true) {
+            starter.pair(arg.removePrefix("pair "))
+            return "pairing"
+        }
+        if (arg == "startshell") {
+            starter.start()
+            return "starting"
+        }
+        if (arg == "starter") return "state ${starter.state} paired ${starter.paired} problem ${starter.problem} shell ${shell.up}"
         val s = screen ?: return "no desk; monitor ${monitor()?.name}; shell ${shell.up}"
         val parts = arg.orEmpty().trim().split(Regex("\\s+"), limit = 2)
         val rest = parts.getOrElse(1) { "" }
