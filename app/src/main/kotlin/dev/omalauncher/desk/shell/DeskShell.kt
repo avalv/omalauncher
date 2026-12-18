@@ -51,6 +51,10 @@ object DeskShell {
     fun main(args: Array<String>) {
         authority = args.getOrNull(0) ?: error("authority")
         appPackage = args.getOrNull(1) ?: authority.substringBeforeLast('.')
+        if (anotherRunning()) {
+            log("another desk shell is running")
+            return
+        }
         Looper.prepareMainLooper()
         val context = shellContext()
         displays = DisplayManager::class.java.getDeclaredConstructor(Context::class.java).apply { isAccessible = true }.newInstance(context)
@@ -84,6 +88,14 @@ object DeskShell {
             }
         }.apply { isDaemon = true }.start()
         Looper.loop()
+    }
+
+    private fun anotherRunning(): Boolean {
+        val self = android.os.Process.myPid().toString()
+        return java.io.File("/proc").listFiles().orEmpty().any { dir ->
+            dir.name != self && dir.name.all(Char::isDigit) &&
+                runCatching { java.io.File(dir, "cmdline").readBytes().decodeToString() }.getOrDefault("").let { it.contains(DeskProtocol.SHELL_CLASS) && it.startsWith("app_process") }
+        }
     }
 
     private fun shellContext(): Context {

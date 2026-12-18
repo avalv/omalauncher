@@ -80,6 +80,12 @@ class ShellStarter(
     private fun run() {
         var turnedOn = false
         try {
+            val until = System.currentTimeMillis() + EXISTING_WAIT_MS
+            while (!shell.up && System.currentTimeMillis() < until) Thread.sleep(200)
+            if (shell.up) {
+                set(State.IDLE)
+                return
+            }
             if (Settings.Global.getInt(context.contentResolver, ADB_WIFI, 0) != 1) {
                 if (canWriteSecure() && wireless(true)) {
                     turnedOn = true
@@ -104,8 +110,8 @@ class ShellStarter(
                 }
             }
             prefs.edit().putBoolean(PAIRED, true).apply()
-            val until = System.currentTimeMillis() + SERVICE_WAIT_MS
-            while (!shell.up && System.currentTimeMillis() < until) Thread.sleep(200)
+            val started = System.currentTimeMillis() + SERVICE_WAIT_MS
+            while (!shell.up && System.currentTimeMillis() < started) Thread.sleep(200)
             if (shell.up) set(State.IDLE) else set(State.FAILED, context.getString(R.string.desk_adb_no_service))
         } catch (e: AdbPairingRequiredException) {
             prefs.edit().putBoolean(PAIRED, false).apply()
@@ -237,6 +243,7 @@ class ShellStarter(
         private const val NOTIFICATION = 4711
         private const val KEY_CODE = "code"
         private const val SETTLE_MS = 1500L
+        private const val EXISTING_WAIT_MS = 3000L
         private const val CONNECT_MS = 8000L
         private const val SERVICE_WAIT_MS = 20_000L
         private const val PAIRING_WAIT_S = 20L
