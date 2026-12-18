@@ -35,3 +35,15 @@
 - Вывод: виртуальные экраны в своей поверхности на мониторе (`VirtualDisplay.setSurface`, `SurfaceControl` reparent).
 
 Вывод: Android-приложения на монитор — только через shell по собственной отладке по Wi‑Fi (как xdesx, Shizuku).
+
+## Свой процесс с правами shell (2026-12-18, bench/display/shell)
+
+`app_process` под uid 2000 (как `xdesx_shell`), по USB‑ADB; в продукте тот же процесс запускается через собственную отладку по Wi‑Fi.
+
+- Доверенный виртуальный экран 1920×1080 создаётся (флаги PUBLIC|OWN_CONTENT_ONLY|SUPPORTS_TOUCH|TRUSTED|
+  OWN_DISPLAY_GROUP|ALWAYS_UNLOCKED|OWN_FOCUS), `am start --display <свой экран>` — ok за ~100 мс: HyperOS запрещает
+  только чужие экраны, на свой доверенный пускает.
+- Настройки в нём рисуются планшетной раскладкой 1920×1080, телефон при этом не трогается.
+- Прокрутка жестом через `injectInputEvent` в этот экран: 52–59 кадров/с при экране на 60 Гц.
+- Касание → новый кадр в ImageReader: 40–50 мс (ввод асинхронный, плюс отрисовка и композиция).
+- При `release()` с DESTROY_CONTENT_ON_REMOVAL задача приложения закрывается.
