@@ -2767,8 +2767,8 @@ class LangTest {
         assertEquals(30, Compiler.compile(src).level)
         assertTrue(compileError(src.replace("owl: 30.1", "owl: 30")).contains("needs owl 30.1: add meta { owl: 30.1 }"))
         assertEquals(33.1, Compiler.compile(src.replace("owl: 30.1", "owl: 33.1")).owl, 1e-9)
-        assertTrue(compileError(src.replace("owl: 30.1", "owl: 33.2")).contains("supports up to 32.1"))
-        assertTrue(compileError(src.replace("owl: 30.1", "owl: 33")).contains("update the launcher"))
+        assertTrue(compileError(src.replace("owl: 30.1", "owl: 33.2")).contains("supports up to 33.1"))
+        assertTrue(compileError(src.replace("owl: 30.1", "owl: 34")).contains("update the launcher"))
     }
 
     @Test fun aWidgetTakesAPhotoAndSendsItToTheAgent() {
