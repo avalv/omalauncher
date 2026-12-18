@@ -1,0 +1,346 @@
+package dev.omalauncher.desk.shell
+
+import android.annotation.SuppressLint
+import android.content.AttributionSource
+import android.content.Context
+import android.content.ContextWrapper
+import android.hardware.display.DisplayManager
+import android.hardware.display.VirtualDisplay
+import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.Binder
+import android.os.Bundle
+import android.os.IBinder
+import android.os.Looper
+import android.os.Parcel
+import android.os.SystemClock
+import android.view.InputEvent
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.Surface
+import java.lang.reflect.Method
+
+@SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi", "SoonBlockedPrivateApi")
+object DeskShell {
+    private const val SHELL_UID = 2000
+    private const val SHELL_PACKAGE = "com.android.shell"
+
+    private lateinit var authority: String
+    private lateinit var appPackage: String
+    private lateinit var displays: DisplayManager
+    private lateinit var audio: AudioManager
+    private lateinit var input: Any
+    private lateinit var inject: Method
+    private val setDisplay: Method = InputEvent::class.java.getMethod("setDisplayId", Int::class.javaPrimitiveType)
+    private val virtual = HashMap<Int, VirtualDisplay>()
+    private val imePolicies = HashSet<Int>()
+
+    @Volatile private var app: IBinder? = null
+
+    @Volatile private var panelOff = false
+    private var panelToken: IBinder? = null
+    private var mediaStrategy: Any? = null
+
+    private fun log(text: String) = println("${SystemClock.uptimeMillis()} $text")
+
+    @JvmStatic
+    fun main(args: Array<String>) {
+        authority = args.getOrNull(0) ?: error("authority")
+        appPackage = args.getOrNull(1) ?: authority.substringBeforeLast('.')
+        Looper.prepareMainLooper()
+        val context = shellContext()
+        displays = DisplayManager::class.java.getDeclaredConstructor(Context::class.java).apply { isAccessible = true }.newInstance(context)
+        audio = context.getSystemService(AudioManager::class.java)
+        val global =
+            runCatching { Class.forName("android.hardware.input.InputManagerGlobal") }
+                .getOrElse { Class.forName("android.hardware.input.InputManager") }
+        input = global.getMethod("getInstance").invoke(null)!!
+        inject = global.getMethod("injectInputEvent", InputEvent::class.java, Int::class.javaPrimitiveType)
+        val self =
+            object : Binder() {
+                override fun onTransact(
+                    code: Int,
+                    data: Parcel,
+                    reply: Parcel?,
+                    flags: Int,
+                ): Boolean {
+                    if (code !in DeskProtocol.CREATE..DeskProtocol.LAST) return super.onTransact(code, data, reply, flags)
+                    runCatching { handle(code, data, reply) }.onFailure {
+                        log("call $code: $it")
+                        reply?.writeInt(-1)
+                    }
+                    return true
+                }
+            }
+        log("desk shell ${android.os.Process.myPid()} for $appPackage")
+        Thread {
+            while (true) {
+                if (app?.isBinderAlive != true) announce(self)
+                SystemClock.sleep(1000)
+            }
+        }.apply { isDaemon = true }.start()
+        Looper.loop()
+    }
+
+    private fun shellContext(): Context {
+        val threadClass = Class.forName("android.app.ActivityThread")
+        val thread = threadClass.getDeclaredConstructor().apply { isAccessible = true }.newInstance()
+        threadClass.getDeclaredField("sCurrentActivityThread").apply { isAccessible = true }.set(null, thread)
+        threadClass.getDeclaredField("mSystemThread").apply { isAccessible = true }.setBoolean(thread, true)
+        val system = threadClass.getDeclaredMethod("getSystemContext").invoke(thread) as Context
+        return object : ContextWrapper(system) {
+            override fun getPackageName() = SHELL_PACKAGE
+
+            override fun getOpPackageName() = SHELL_PACKAGE
+
+            override fun getAttributionSource(): AttributionSource = AttributionSource.Builder(SHELL_UID).setPackageName(SHELL_PACKAGE).build()
+
+            override fun getApplicationContext() = this
+        }
+    }
+
+    private fun run(vararg command: String): String =
+        runCatching {
+            val process = ProcessBuilder(*command).redirectErrorStream(true).start()
+            val out = process.inputStream.readBytes().decodeToString().trim()
+            process.waitFor()
+            out
+        }.getOrElse { it.toString() }
+
+    private fun send(
+        event: InputEvent,
+        display: Int,
+    ) {
+        setDisplay.invoke(event, display)
+        inject.invoke(input, event, 0)
+    }
+
+    private fun display(id: Int) = synchronized(virtual) { virtual[id] }
+
+    private fun handle(
+        code: Int,
+        data: Parcel,
+        reply: Parcel?,
+    ) {
+        when (code) {
+            DeskProtocol.CREATE -> {
+                val surface = Surface.CREATOR.createFromParcel(data)
+                val width = data.readInt()
+                val height = data.readInt()
+                val dpi = data.readInt()
+                val vd = displays.createVirtualDisplay("oma-desk", width, height, dpi, surface, DeskProtocol.DISPLAY_FLAGS)
+                val id = vd.display.displayId
+                synchronized(virtual) { virtual[id] = vd }
+                setImePolicy(id)
+                log("create $id ${width}x$height $dpi")
+                reply?.writeInt(id)
+            }
+            DeskProtocol.SURFACE -> {
+                val id = data.readInt()
+                val surface = if (data.readInt() == 1) Surface.CREATOR.createFromParcel(data) else null
+                display(id)?.surface = surface
+            }
+            DeskProtocol.RESIZE -> {
+                val id = data.readInt()
+                display(id)?.resize(data.readInt(), data.readInt(), data.readInt())
+            }
+            DeskProtocol.RELEASE -> {
+                val id = data.readInt()
+                synchronized(virtual) { virtual.remove(id) }?.release()
+                imePolicies -= id
+                log("release $id")
+            }
+            DeskProtocol.LAUNCH -> {
+                val id = data.readInt()
+                val args = data.createStringArray().orEmpty()
+                val out = run("am", "start", "--display", id.toString(), "-f", "0x18000000", *args)
+                log("launch on $id: ${out.replace('\n', ' ')}")
+                reply?.writeString(out)
+            }
+            DeskProtocol.MOTION -> {
+                val id = data.readInt()
+                send(MotionEvent.CREATOR.createFromParcel(data), id)
+            }
+            DeskProtocol.KEY -> {
+                val id = data.readInt()
+                send(KeyEvent.CREATOR.createFromParcel(data), id)
+            }
+            DeskProtocol.PING -> reply?.writeInt(android.os.Process.myPid())
+            DeskProtocol.EXIT -> {
+                cleanUp()
+                System.exit(0)
+            }
+            DeskProtocol.AUDIO_SET -> reply?.writeInt(if (setAudio(data.readInt())) 1 else 0)
+            DeskProtocol.AUDIO_GET -> writeAudio(reply)
+            DeskProtocol.PANEL -> {
+                panel(data.readInt() == 1)
+                reply?.writeInt(1)
+            }
+            DeskProtocol.TASKS -> writeTasks(data.readInt(), reply)
+            DeskProtocol.DISPLAY_SIZE -> {
+                val id = data.readInt()
+                val width = data.readInt()
+                val height = data.readInt()
+                val out = if (width <= 0) run("wm", "size", "reset", "-d", id.toString()) else run("wm", "size", "${width}x$height", "-d", id.toString())
+                reply?.writeString(out)
+            }
+            DeskProtocol.DISPLAY_DENSITY -> {
+                val id = data.readInt()
+                val dpi = data.readInt()
+                val out = if (dpi <= 0) run("wm", "density", "reset", "-d", id.toString()) else run("wm", "density", dpi.toString(), "-d", id.toString())
+                reply?.writeString(out)
+            }
+            DeskProtocol.SETTING_GET -> {
+                val namespace = data.readString().orEmpty()
+                val key = data.readString().orEmpty()
+                reply?.writeString(run("settings", "get", namespace, key))
+            }
+            DeskProtocol.SETTING_PUT -> {
+                val namespace = data.readString().orEmpty()
+                val key = data.readString().orEmpty()
+                val value = data.readString()
+                val out = if (value == null) run("settings", "delete", namespace, key) else run("settings", "put", namespace, key, value)
+                reply?.writeString(out)
+            }
+            DeskProtocol.GRANT -> {
+                val permission = data.readString().orEmpty()
+                reply?.writeString(run("pm", "grant", appPackage, permission))
+            }
+        }
+    }
+
+    private fun setImePolicy(id: Int) {
+        runCatching {
+            val wms = Class.forName("android.view.WindowManagerGlobal").getMethod("getWindowManagerService").invoke(null)!!
+            wms.javaClass.getMethod("setDisplayImePolicy", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+                .invoke(wms, id, DeskProtocol.IME_POLICY_FALLBACK_DISPLAY)
+            imePolicies += id
+        }.onFailure { log("ime policy $id: $it") }
+    }
+
+    private fun writeTasks(
+        id: Int,
+        reply: Parcel?,
+    ) {
+        val atm = Class.forName("android.app.ActivityTaskManager").getMethod("getService").invoke(null)!!
+        val list =
+            runCatching { atm.javaClass.getMethod("getAllRootTaskInfosOnDisplay", Int::class.javaPrimitiveType).invoke(atm, id) as List<*> }
+                .getOrDefault(emptyList<Any>())
+        var count = 0
+        var top = ""
+        var label = ""
+        for (info in list) {
+            if (info == null) continue
+            val ids = runCatching { info.javaClass.getField("childTaskIds").get(info) as IntArray }.getOrNull()
+            count += ids?.size ?: 1
+            if (top.isEmpty()) {
+                top = (runCatching { info.javaClass.getField("topActivity").get(info) }.getOrNull() as? android.content.ComponentName)?.flattenToString().orEmpty()
+                val description = runCatching { info.javaClass.getField("taskDescription").get(info) }.getOrNull()
+                label = (description as? android.app.ActivityManager.TaskDescription)?.label.orEmpty()
+            }
+        }
+        reply?.writeInt(count)
+        reply?.writeString(top)
+        reply?.writeString(label)
+    }
+
+    private fun media(): Any? {
+        mediaStrategy?.let { return it }
+        val all = AudioManager::class.java.getMethod("getAudioProductStrategies").invoke(null) as List<*>
+        val music = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build()
+        mediaStrategy = all.firstOrNull { it != null && it.javaClass.getMethod("supportsAudioAttributes", AudioAttributes::class.java).invoke(it, music) == true }
+        return mediaStrategy
+    }
+
+    private fun setAudio(device: Int): Boolean {
+        val strategyClass = Class.forName("android.media.audiopolicy.AudioProductStrategy")
+        val strategy = media() ?: return false
+        if (device == 0) {
+            AudioManager::class.java.getMethod("removePreferredDeviceForStrategy", strategyClass).invoke(audio, strategy)
+            return true
+        }
+        val info = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.id == device } ?: return false
+        val attributesClass = Class.forName("android.media.AudioDeviceAttributes")
+        val attributes = attributesClass.getConstructor(AudioDeviceInfo::class.java).newInstance(info)
+        AudioManager::class.java.getMethod("setPreferredDeviceForStrategy", strategyClass, attributesClass).invoke(audio, strategy, attributes)
+        log("audio -> $device")
+        return true
+    }
+
+    private fun writeAudio(reply: Parcel?) {
+        val strategyClass = Class.forName("android.media.audiopolicy.AudioProductStrategy")
+        val attributes = media()?.let { AudioManager::class.java.getMethod("getPreferredDeviceForStrategy", strategyClass).invoke(audio, it) }
+        if (attributes == null) {
+            reply?.writeInt(-1)
+            reply?.writeString("")
+            return
+        }
+        reply?.writeInt(attributes.javaClass.getMethod("getType").invoke(attributes) as Int)
+        reply?.writeString(attributes.javaClass.getMethod("getAddress").invoke(attributes) as String)
+    }
+
+    private fun internalPanel(): IBinder {
+        panelToken?.let { return it }
+        val global = Class.forName("android.hardware.display.DisplayManagerGlobal").getMethod("getInstance").invoke(null)!!
+        val info = global.javaClass.getMethod("getDisplayInfo", Int::class.javaPrimitiveType).invoke(global, 0)!!
+        val address = info.javaClass.getField("address").get(info)!!
+        val id = address.javaClass.getMethod("getPhysicalDisplayId").invoke(address) as Long
+        val factory = Class.forName("com.android.internal.os.ClassLoaderFactory")
+        val create =
+            factory.getDeclaredMethod(
+                "createClassLoader",
+                String::class.java,
+                String::class.java,
+                String::class.java,
+                ClassLoader::class.java,
+                Int::class.javaPrimitiveType,
+                Boolean::class.javaPrimitiveType,
+                String::class.java,
+            )
+        val loader = create.invoke(null, "/system/framework/services.jar", null, null, ClassLoader.getSystemClassLoader(), 0, true, null) as ClassLoader
+        val control = loader.loadClass("com.android.server.display.DisplayControl")
+        Runtime::class.java.getDeclaredMethod("loadLibrary0", Class::class.java, String::class.java).apply { isAccessible = true }
+            .invoke(Runtime.getRuntime(), control, "android_servers")
+        val token = control.getMethod("getPhysicalDisplayToken", Long::class.javaPrimitiveType).invoke(null, id) as IBinder
+        panelToken = token
+        return token
+    }
+
+    private fun panel(on: Boolean) {
+        Class.forName("android.view.SurfaceControl").getMethod("setDisplayPowerMode", IBinder::class.java, Int::class.javaPrimitiveType)
+            .invoke(null, internalPanel(), if (on) 2 else 0)
+        panelOff = !on
+        log("panel ${if (on) "on" else "off"}")
+    }
+
+    private fun cleanUp() {
+        val all = synchronized(virtual) { virtual.values.toList().also { virtual.clear() } }
+        all.forEach { it.release() }
+        if (panelOff) runCatching { panel(true) }
+    }
+
+    private fun announce(self: IBinder) {
+        runCatching {
+            if (run("pidof", appPackage).isEmpty()) return
+            val am = Class.forName("android.app.ActivityManager").getMethod("getService").invoke(null)!!
+            val get = am.javaClass.methods.first { it.name == "getContentProviderExternal" }
+            val token = Binder()
+            val holder = get.invoke(am, authority, 0, token, "desk") ?: return
+            val provider = holder.javaClass.getField("provider").get(holder)!!
+            val call = provider.javaClass.methods.first { it.name == "call" && it.parameterTypes.size == 5 }
+            val extras = Bundle().apply { putBinder(DeskProtocol.EXTRA_SHELL, self) }
+            val source = AttributionSource.Builder(SHELL_UID).setPackageName(SHELL_PACKAGE).build()
+            val reply = call.invoke(provider, source, authority, DeskProtocol.METHOD_ATTACH, null, extras) as Bundle?
+            am.javaClass.methods.firstOrNull { it.name == "removeContentProviderExternalAsUser" }?.invoke(am, authority, token, 0)
+            val binder = reply?.getBinder(DeskProtocol.EXTRA_APP) ?: return
+            binder.linkToDeath({
+                log("app gone")
+                app = null
+                cleanUp()
+            }, 0)
+            app = binder
+            log("linked")
+        }.onFailure { log("announce: $it") }
+    }
+}
