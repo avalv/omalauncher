@@ -1,0 +1,300 @@
+package dev.omalauncher.desk
+
+import android.annotation.SuppressLint
+import android.graphics.Bitmap
+import android.graphics.Rect
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import dev.omalauncher.desk.ui.DeskStyle
+import dev.omalauncher.desk.ui.Glyph
+
+@SuppressLint("ViewConstructor", "ClickableViewAccessibility")
+class DeskWindow(
+    val screen: DeskScreen,
+    val content: DeskContent,
+) : FrameLayout(screen.context) {
+    private val style: DeskStyle = screen.style
+    val frame = LinearLayout(context)
+    val bar = LinearLayout(context)
+    val title: TextView
+    private val body = FrameLayout(context)
+    var minimized = false
+        private set
+    var fullscreen = false
+        private set
+    var restore: Rect? = null
+    var snapshot: Bitmap? = null
+    var scalePercent = 100
+    val border = style.dp(6)
+    private val barHeight = style.dp(34)
+
+    init {
+        clipChildren = false
+        setPadding(border, border, border, border)
+        frame.orientation = LinearLayout.VERTICAL
+        frame.background = style.round(style.chrome, 11f, style.line)
+        frame.clipToOutline = true
+        frame.elevation = style.dp(10).toFloat()
+        bar.gravity = Gravity.CENTER_VERTICAL
+        bar.setPadding(style.dp(12), 0, style.dp(10), 0)
+        bar.addView(light(style.red) { close() })
+        bar.addView(light(style.yellow) { minimize() })
+        bar.addView(light(style.green) { toggleFullscreen() })
+        val icon = ImageView(context).apply { setImageDrawable(content.icon) }
+        bar.addView(icon, LinearLayout.LayoutParams(style.dp(16), style.dp(16)).apply { leftMargin = style.dp(12) })
+        title = style.text(content.title, 12.5f, style.textDim, bold = true)
+        title.setPadding(style.dp(8), 0, style.dp(8), 0)
+        bar.addView(title, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        if (content.scalable) {
+            val menu = ImageView(context).apply {
+                setImageDrawable(Glyph(Glyph.Kind.DOTS, style.textDim))
+                style.hoverable(this, 6f)
+                setOnClickListener { screen.windowMenu(this@DeskWindow, it) }
+            }
+            bar.addView(menu, LinearLayout.LayoutParams(style.dp(26), style.dp(22)))
+        }
+        frame.addView(bar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, barHeight))
+        body.setBackgroundColor(style.panelSolid)
+        frame.addView(body, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        body.addView(content.view, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        addView(frame, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        bar.setOnTouchListener(TitleDrag())
+        content.attached(this)
+    }
+
+    private fun light(
+        color: Int,
+        action: () -> Unit,
+    ) = View(context).apply {
+        background = style.round(color, 7f)
+        setOnClickListener { action() }
+        layoutParams = LinearLayout.LayoutParams(style.dp(12), style.dp(12)).apply { rightMargin = style.dp(8) }
+    }
+
+    fun focused(on: Boolean) {
+        frame.elevation = style.dp(if (on) 22 else 8).toFloat()
+        bar.setBackgroundColor(if (on) style.chromeFocused else style.chrome)
+        title.setTextColor(if (on) style.text else style.textDim)
+        content.focusChanged(on)
+    }
+
+    fun setTitle(value: String) {
+        if (title.text != value) title.text = value
+    }
+
+    fun bounds() = Rect(x.toInt(), y.toInt(), x.toInt() + width, y.toInt() + height)
+
+    fun place(r: Rect) {
+        x = r.left.toFloat()
+        y = r.top.toFloat()
+        val lp = layoutParams as LayoutParams
+        if (lp.width != r.width() || lp.height != r.height()) {
+            lp.width = r.width()
+            lp.height = r.height()
+            layoutParams = lp
+        }
+    }
+
+    fun visibleBounds() = Rect(x.toInt() + border, y.toInt() + border, x.toInt() + width - border, y.toInt() + height - border)
+
+    fun contentRect(): Rect {
+        val at = IntArray(2)
+        body.getLocationInWindow(at)
+        return Rect(at[0], at[1], at[0] + body.width, at[1] + body.height)
+    }
+
+    fun raise() {
+        bringToFront()
+        content.raised()
+    }
+
+    fun close() {
+        content.closed()
+        screen.removeWindow(this)
+    }
+
+    fun minimize() {
+        if (minimized) return
+        grabSnapshot()
+        minimized = true
+        visibility = GONE
+        content.hidden(true)
+        screen.windowMinimized(this)
+    }
+
+    fun restoreFromDock() {
+        if (!minimized) return
+        minimized = false
+        visibility = VISIBLE
+        content.hidden(false)
+    }
+
+    fun grabSnapshot(done: () -> Unit = {}) {
+        content.snapshot { bitmap ->
+            if (bitmap != null) snapshot = bitmap
+            done()
+        }
+    }
+
+    fun toggleMaximize() {
+        val saved = restore
+        if (saved != null && !fullscreen) {
+            restore = null
+            place(saved)
+        } else if (!fullscreen) {
+            restore = bounds()
+            place(screen.workArea().withBorder())
+        }
+    }
+
+    fun snapTo(area: Rect) {
+        if (restore == null) restore = bounds()
+        place(area.withBorder())
+    }
+
+    private fun Rect.withBorder() = Rect(left - border, top - border, right + border, bottom + border)
+
+    fun toggleFullscreen() {
+        if (!fullscreen) {
+            screen.focus(this)
+            if (restore == null) restore = bounds()
+            fullscreen = true
+            bar.visibility = GONE
+            frame.background = null
+            setPadding(0, 0, 0, 0)
+            place(Rect(0, 0, screen.root.width, screen.root.height))
+            screen.enterFullscreen(this)
+        } else {
+            fullscreen = false
+            bar.visibility = VISIBLE
+            frame.background = style.round(style.chrome, 11f, style.line)
+            setPadding(border, border, border, border)
+            restore?.let(::place)
+            restore = null
+            screen.exitFullscreen(this)
+        }
+    }
+
+    fun edgeAt(
+        x: Float,
+        y: Float,
+    ): Int {
+        if (fullscreen || minimized) return 0
+        val lx = x - this.x
+        val ly = y - this.y
+        if (lx < 0 || ly < 0 || lx > width || ly > height) return 0
+        val grab = border * 2f
+        var edge = 0
+        if (lx < grab) edge = edge or LEFT
+        if (lx > width - grab) edge = edge or RIGHT
+        if (ly < grab) edge = edge or TOP
+        if (ly > height - grab) edge = edge or BOTTOM
+        val inside = lx > border && ly > border && lx < width - border && ly < height - border
+        if (inside && edge != 0) {
+            val corner = border * 3f
+            val nearCorner = (lx < corner || lx > width - corner) && (ly < corner || ly > height - corner)
+            if (!nearCorner) return 0
+        }
+        return edge
+    }
+
+    private var resizeEdge = 0
+    private var startRaw = floatArrayOf(0f, 0f)
+    private var startBounds = Rect()
+
+    override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_DOWN) {
+            screen.focus(this)
+            resizeEdge = edgeAt(x + e.x, y + e.y)
+            if (resizeEdge != 0) {
+                startRaw = floatArrayOf(e.rawX, e.rawY)
+                startBounds = bounds()
+                return true
+            }
+        }
+        return false
+    }
+
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (resizeEdge == 0) return e.actionMasked == MotionEvent.ACTION_DOWN && edgeAt(x + e.x, y + e.y) != 0
+        when (e.actionMasked) {
+            MotionEvent.ACTION_MOVE -> {
+                val dx = (e.rawX - startRaw[0]).toInt()
+                val dy = (e.rawY - startRaw[1]).toInt()
+                restore = null
+                place(DeskLayout.resize(startBounds, resizeEdge, dx, dy, style.dp(360), style.dp(240), screen.workArea()))
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> resizeEdge = 0
+        }
+        return true
+    }
+
+    private inner class TitleDrag : OnTouchListener {
+        private var x0 = 0f
+        private var y0 = 0f
+        private var start = Rect()
+        private var lastTap = 0L
+        private var moved = false
+
+        override fun onTouch(
+            v: View,
+            e: MotionEvent,
+        ): Boolean {
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    screen.focus(this@DeskWindow)
+                    x0 = e.rawX
+                    y0 = e.rawY
+                    start = bounds()
+                    moved = false
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = e.rawX - x0
+                    val dy = e.rawY - y0
+                    if (!moved && Math.abs(dx) + Math.abs(dy) < style.dp(3)) return true
+                    if (!moved) {
+                        moved = true
+                        val saved = restore
+                        if (saved != null) {
+                            restore = null
+                            val w = saved.width()
+                            val left = (e.rawX - w * ((x0 - start.left) / start.width().coerceAtLeast(1))).toInt()
+                            start = Rect(left, start.top, left + w, start.top + saved.height())
+                            place(start)
+                        }
+                    }
+                    val top = maxOf(screen.workArea().top - border, (start.top + dy).toInt())
+                    place(Rect((start.left + dx).toInt(), top, (start.left + dx).toInt() + start.width(), top + start.height()))
+                    screen.snapPreview(DeskLayout.snapZone(e.rawX, e.rawY, screen.root.width, screen.workArea(), style.dp(4)))
+                }
+                MotionEvent.ACTION_UP -> {
+                    val zone = DeskLayout.snapZone(e.rawX, e.rawY, screen.root.width, screen.workArea(), style.dp(4))
+                    screen.snapPreview(null)
+                    if (moved && zone != null) {
+                        restore = start
+                        place(Rect(zone.left - border, zone.top - border, zone.right + border, zone.bottom + border))
+                    }
+                    if (!moved) {
+                        if (e.eventTime - lastTap < DOUBLE_CLICK_MS) toggleMaximize()
+                        lastTap = e.eventTime
+                    }
+                }
+                MotionEvent.ACTION_CANCEL -> screen.snapPreview(null)
+            }
+            return true
+        }
+    }
+
+    companion object {
+        const val LEFT = 1
+        const val TOP = 2
+        const val RIGHT = 4
+        const val BOTTOM = 8
+        const val DOUBLE_CLICK_MS = 400L
+    }
+}

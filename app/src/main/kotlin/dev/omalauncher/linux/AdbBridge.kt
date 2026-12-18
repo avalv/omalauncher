@@ -27,6 +27,8 @@ class AdbBridge : ContentProvider() {
     ): Bundle {
         val caller = Binder.getCallingUid()
         if (caller != ADB_SHELL_UID) throw SecurityException("only adb may call this, not uid $caller")
+        if (method == dev.omalauncher.desk.shell.DeskProtocol.METHOD_ATTACH) return deskShell(extras)
+        if (method == "desk") return desk(arg)
         if (method == "tune") return tune(arg)
         if (method == "translation") return translation(arg)
         if (method == "log") return log(arg)
@@ -34,7 +36,7 @@ class AdbBridge : ContentProvider() {
         if (method == "record") return record(arg)
         if (method == "assistant") return assistant(arg)
         if (method == "engine") return engine(arg)
-        if (method != "exec") throw IllegalArgumentException("unknown method $method; use exec with the command as the argument, tune, translation, log, hear, record, assistant or engine")
+        if (method != "exec") throw IllegalArgumentException("unknown method $method; use exec with the command as the argument, tune, translation, log, hear, record, assistant, engine or desk")
         val command = requireNotNull(arg) { "exec needs the command as its argument" }
         val timeout = (extras?.getString("timeout")?.toIntOrNull() ?: DEFAULT_TIMEOUT_S).coerceIn(1, MAX_TIMEOUT_S)
         Log.i(TAG, "exec from adb, up to ${timeout}s")
@@ -43,6 +45,22 @@ class AdbBridge : ContentProvider() {
             putInt("code", result.code)
             putString("out", result.out)
             putString("err", result.err)
+        }
+    }
+
+    private fun deskShell(extras: Bundle?): Bundle {
+        val binder = requireNotNull(extras?.getBinder(dev.omalauncher.desk.shell.DeskProtocol.EXTRA_SHELL)) { "no shell binder" }
+        val r = runtime
+        val token = runBlocking(kotlinx.coroutines.Dispatchers.Main) { r.desk.attachShell(binder) }
+        return Bundle().apply { putBinder(dev.omalauncher.desk.shell.DeskProtocol.EXTRA_APP, token) }
+    }
+
+    private fun desk(arg: String?): Bundle {
+        val r = runtime
+        val out = runBlocking(kotlinx.coroutines.Dispatchers.Main) { r.desk.command(arg) }
+        return Bundle().apply {
+            putInt("code", 0)
+            putString("out", out)
         }
     }
 

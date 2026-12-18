@@ -1,0 +1,203 @@
+package dev.omalauncher.desk
+
+import android.content.Context
+import android.content.Intent
+import android.hardware.display.DisplayManager
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.view.Display
+import androidx.core.net.toUri
+import dev.omalauncher.DeskActivity
+import dev.omalauncher.Runtime
+import dev.omalauncher.desk.shell.ShellLink
+import dev.omalauncher.desk.ui.Glyph
+import dev.omalauncher.ui.terminal.TerminalWindows
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlin.concurrent.thread
+
+class DeskHost(
+    val context: Context,
+    val runtime: Runtime,
+) : DisplayManager.DisplayListener {
+    val prefs = DeskPrefs(context)
+    val shell = ShellLink()
+    val apps = DeskApps(context, runtime)
+    val sound = DeskSound(context, shell)
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val displays = context.getSystemService(DisplayManager::class.java)
+    private val main = Handler(Looper.getMainLooper())
+    var screen: DeskScreen? = null
+    var activity: DeskActivity? = null
+    private var screensaverChanged = false
+
+    init {
+        displays.registerDisplayListener(this, main)
+        shell.listen {
+            screen?.refreshSound()
+            activity?.shellChanged()
+            if (shell.up && screen != null) applyScreensaver(true)
+        }
+    }
+
+    fun monitor(): Display? =
+        displays.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION).firstOrNull { it.displayId != Display.DEFAULT_DISPLAY && !it.name.startsWith("oma-") }
+
+    fun attachShell(binder: IBinder): IBinder {
+        shell.attach(binder)
+        return shell.token
+    }
+
+    override fun onDisplayAdded(displayId: Int) {
+        activity?.monitorChanged()
+        if (activity == null && prefs.openOnConnect && monitor()?.displayId == displayId) open()
+    }
+
+    override fun onDisplayRemoved(displayId: Int) {
+        activity?.monitorChanged()
+    }
+
+    override fun onDisplayChanged(displayId: Int) = Unit
+
+    fun open() {
+        runCatching {
+            context.startActivity(Intent(context, DeskActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+
+    fun openWindow(uri: String): Boolean {
+        val s = screen ?: return false
+        val parsed = uri.toUri()
+        val id = parsed.lastPathSegment ?: return false
+        when (parsed.host) {
+            TerminalWindows.HOST -> {
+                val terminal = runtime.terminalWindows[id] ?: return false
+                s.addWindow(TerminalContent(s.context, runtime, scope, terminal, apps.find(DeskApps.TERMINAL, s.style)?.icon ?: Glyph(Glyph.Kind.TERMINAL, s.style.text)))
+            }
+            else -> {
+                val window = runtime.wm.windowByHandle(id) ?: return false
+                val icon =
+                    runtime.linuxApps.apps.firstOrNull { app -> app.matches(window.appId) }?.let { app -> apps.find("l:${app.id}", s.style)?.icon }
+                        ?: Glyph(Glyph.Kind.WINDOWS, s.style.text)
+                s.addWindow(LinuxContent(s.context, runtime, scope, window, icon))
+            }
+        }
+        return true
+    }
+
+    private fun dev.omalauncher.linux.LinuxApp.matches(appId: String) = id.equals(appId, true) || wmClass?.equals(appId, true) == true || id.substringAfterLast('.').equals(appId, true)
+
+    fun exitDesk() {
+        activity?.finish()
+    }
+
+    fun restartDesk() {
+        activity?.restartDesk()
+    }
+
+    fun tuningChanged() {
+        activity?.tune()
+    }
+
+    fun phoneScreenChanged() {
+        activity?.applyPhoneScreen()
+    }
+
+    fun applyScreensaver(desk: Boolean) {
+        if (!shell.up) return
+        val want = desk && prefs.noScreensaver && screen != null
+        thread(name = "desk-screensaver") {
+            if (want && !screensaverChanged) {
+                prefs.savedScreensaver = SCREENSAVER_KEYS.joinToString(";") { "$it=" + (shell.setting("secure", it) ?: "") }
+                SCREENSAVER_KEYS.forEach { shell.putSetting("secure", it, "0") }
+                screensaverChanged = true
+            } else if (!want && screensaverChanged) {
+                prefs.savedScreensaver?.split(';')?.forEach { pair ->
+                    val key = pair.substringBefore('=')
+                    val value = pair.substringAfter('=', "")
+                    if (key.isNotEmpty()) shell.putSetting("secure", key, value.ifEmpty { null })
+                }
+                prefs.savedScreensaver = null
+                screensaverChanged = false
+            }
+        }
+    }
+
+    fun adbCommand(): String {
+        val pkg = context.packageName
+        return "adb shell \"" + ShellLink.command("\\$(pm path $pkg | cut -d: -f2)", "$pkg.adb", pkg) + " >/dev/null 2>&1 &\""
+    }
+
+    fun command(arg: String?): String {
+        val s = screen ?: return "no desk; monitor ${monitor()?.name}; shell ${shell.up}"
+        val parts = arg.orEmpty().trim().split(Regex("\\s+"), limit = 2)
+        val rest = parts.getOrElse(1) { "" }
+        val n = rest.split(Regex("\\s+")).mapNotNull { it.toFloatOrNull() }
+        fun win() = s.windows.getOrNull(n.firstOrNull()?.toInt() ?: -1)
+        when (parts[0]) {
+            "", "state" -> Unit
+            "open" -> s.apps.find(rest, s.style)?.let { s.launch(it) } ?: return "no app $rest"
+            "at" -> s.moveTo(n[0], n[1])
+            "move" -> s.move(n[0], n[1])
+            "click" -> {
+                if (n.size == 2) s.moveTo(n[0], n[1])
+                s.click()
+            }
+            "dclick" -> {
+                if (n.size == 2) s.moveTo(n[0], n[1])
+                s.click()
+                s.click()
+            }
+            "rclick" -> {
+                if (n.size == 2) s.moveTo(n[0], n[1])
+                s.click(dev.omalauncher.desk.input.Touchpad.BUTTON_SECONDARY)
+            }
+            "drag" -> {
+                s.moveTo(n[0], n[1])
+                s.button(dev.omalauncher.desk.input.Touchpad.BUTTON_PRIMARY, true)
+                for (i in 1..12) s.moveTo(n[0] + (n[2] - n[0]) * i / 12, n[1] + (n[3] - n[1]) * i / 12)
+                s.button(dev.omalauncher.desk.input.Touchpad.BUTTON_PRIMARY, false)
+            }
+            "scroll" -> s.scroll(0f, n[0])
+            "key" -> {
+                val code = n[0].toInt()
+                val meta = n.getOrNull(1)?.toInt() ?: 0
+                val now = android.os.SystemClock.uptimeMillis()
+                s.key(android.view.KeyEvent(now, now, android.view.KeyEvent.ACTION_DOWN, code, 0, meta))
+                s.key(android.view.KeyEvent(now, now, android.view.KeyEvent.ACTION_UP, code, 0, meta))
+            }
+            "type" -> s.text(rest)
+            "launchpad" -> s.toggleLaunchpad()
+            "switch" -> {
+                s.gesture(dev.omalauncher.desk.input.PadGesture.SWITCH_START)
+                repeat((n.firstOrNull() ?: 1f).toInt() - 1) { s.gesture(dev.omalauncher.desk.input.PadGesture.SWITCH_NEXT) }
+            }
+            "switchend" -> s.gesture(dev.omalauncher.desk.input.PadGesture.SWITCH_END)
+            "overview" -> s.openOverview()
+            "desktop" -> s.showDesktop()
+            "full" -> win()?.toggleFullscreen()
+            "max" -> win()?.toggleMaximize()
+            "min" -> win()?.minimize()
+            "close" -> win()?.close()
+            "focus" -> win()?.let { s.focus(it) }
+            "back" -> s.back()
+            "esc" -> s.key(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_ESCAPE))
+            "dock" -> {
+                prefs.dockSide = rest.ifEmpty { DeskPrefs.SIDE_RIGHT }
+                s.rebuildChrome()
+            }
+            "hide" -> {
+                prefs.dockAutoHide = rest != "off"
+                s.rebuildChrome()
+            }
+            else -> return "unknown ${parts[0]}"
+        }
+        return s.state()
+    }
+
+    companion object {
+        val SCREENSAVER_KEYS = listOf("screensaver_enabled", "screensaver_activate_on_sleep", "screensaver_activate_on_dock")
+    }
+}

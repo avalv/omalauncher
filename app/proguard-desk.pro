@@ -1,0 +1,2 @@
+-keep class dev.omalauncher.desk.shell.DeskShell { public static void main(java.lang.String[]); }
+-keepnames class dev.omalauncher.desk.shell.DeskShell

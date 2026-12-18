@@ -366,7 +366,7 @@ private fun KeyboardButton(
     }
 }
 
-private class WindowSurfaceView(
+internal class WindowSurfaceView(
     context: Context,
     private val runtime: Runtime,
     private val window: XdgToplevel,

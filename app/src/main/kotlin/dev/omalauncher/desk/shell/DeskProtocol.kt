@@ -19,7 +19,14 @@ object DeskProtocol {
     const val SETTING_GET = 16
     const val SETTING_PUT = 17
     const val GRANT = 18
-    const val LAST = GRANT
+    const val LIST = 19
+    const val FILE_OP = 20
+    const val MEDIA_URI = 21
+    const val LAST = MEDIA_URI
+
+    const val OP_DELETE = 1
+    const val OP_RENAME = 2
+    const val OP_MKDIR = 3
 
     const val METHOD_ATTACH = "desk-shell"
     const val EXTRA_SHELL = "shell"

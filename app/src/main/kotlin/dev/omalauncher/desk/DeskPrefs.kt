@@ -1,0 +1,79 @@
+package dev.omalauncher.desk
+
+import android.content.Context
+import androidx.core.content.edit
+
+class DeskPrefs(context: Context) {
+    private val prefs = context.getSharedPreferences("desk", Context.MODE_PRIVATE)
+
+    var dockSide: String
+        get() = prefs.getString("dock_side", SIDE_RIGHT) ?: SIDE_RIGHT
+        set(value) = prefs.edit { putString("dock_side", value) }
+
+    var dockAutoHide: Boolean
+        get() = prefs.getBoolean("dock_hide", true)
+        set(value) = prefs.edit { putBoolean("dock_hide", value) }
+
+    var pinned: List<String>
+        get() = prefs.getString("pinned", null)?.split('\n')?.filter { it.isNotEmpty() } ?: DEFAULT_PINNED
+        set(value) = prefs.edit { putString("pinned", value.joinToString("\n")) }
+
+    var pointerSpeed: Float
+        get() = prefs.getFloat("pointer_speed", 1f)
+        set(value) = prefs.edit { putFloat("pointer_speed", value) }
+
+    var naturalScroll: Boolean
+        get() = prefs.getBoolean("natural_scroll", true)
+        set(value) = prefs.edit { putBoolean("natural_scroll", value) }
+
+    var phoneScreen: String
+        get() = prefs.getString("phone_screen", PHONE_KEEP) ?: PHONE_KEEP
+        set(value) = prefs.edit { putString("phone_screen", value) }
+
+    var noScreensaver: Boolean
+        get() = prefs.getBoolean("no_screensaver", true)
+        set(value) = prefs.edit { putBoolean("no_screensaver", value) }
+
+    var savedScreensaver: String?
+        get() = prefs.getString("saved_screensaver", null)
+        set(value) = prefs.edit { putString("saved_screensaver", value) }
+
+    var wallpaper: String
+        get() = prefs.getString("wallpaper", WALLPAPER_THEME) ?: WALLPAPER_THEME
+        set(value) = prefs.edit { putString("wallpaper", value) }
+
+    var uiScale: Int
+        get() = prefs.getInt("ui_scale", 100)
+        set(value) = prefs.edit { putInt("ui_scale", value) }
+
+    var windowScale: Int
+        get() = prefs.getInt("window_scale", 100)
+        set(value) = prefs.edit { putInt("window_scale", value) }
+
+    var monitorMode: String?
+        get() = prefs.getString("monitor_mode", null)
+        set(value) = prefs.edit { putString("monitor_mode", value) }
+
+    var openOnConnect: Boolean
+        get() = prefs.getBoolean("open_on_connect", true)
+        set(value) = prefs.edit { putBoolean("open_on_connect", value) }
+
+    fun scaleOf(app: String) = prefs.getInt("scale.$app", windowScale)
+
+    fun setScaleOf(
+        app: String,
+        percent: Int,
+    ) = prefs.edit { putInt("scale.$app", percent) }
+
+    companion object {
+        const val SIDE_RIGHT = "right"
+        const val SIDE_BOTTOM = "bottom"
+        const val SIDE_LEFT = "left"
+        const val PHONE_KEEP = "keep"
+        const val PHONE_DIM = "dim"
+        const val PHONE_OFF = "off"
+        const val WALLPAPER_THEME = "theme"
+        val WALLPAPERS = listOf(WALLPAPER_THEME, "dusk", "ocean", "graphite", "forest")
+        val DEFAULT_PINNED = listOf("b:files", "b:terminal", "a:com.android.chrome", "a:com.google.android.youtube", "a:org.telegram.messenger", "b:settings")
+    }
+}

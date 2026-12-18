@@ -254,6 +254,10 @@ class Runtime(
 
     private var linux by mutableStateOf(false)
 
+    val linuxReady get() = linux
+
+    val desk by lazy { dev.omalauncher.desk.DeskHost(context, this) }
+
     val linuxRunning get() = linux
 
     private var linuxJob: Job? = null
@@ -337,6 +341,7 @@ class Runtime(
         agent: Agent?,
         uri: String,
     ) {
+        if (desk.openWindow(uri)) return
         val activity =
             when (name) {
                 "Terminal" -> "TerminalWindow"
@@ -356,6 +361,7 @@ class Runtime(
     fun start() {
         if (started) return
         started = true
+        desk
         scope.launch {
             withContext(Dispatchers.IO) {
                 launcherFiles.sync()

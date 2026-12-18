@@ -1,0 +1,522 @@
+package dev.omalauncher.desk
+
+import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Rect
+import android.graphics.drawable.Drawable
+import android.net.Uri
+import android.os.Environment
+import android.text.format.Formatter
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.MimeTypeMap
+import android.widget.BaseAdapter
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ListView
+import android.widget.TextView
+import dev.omalauncher.R
+import dev.omalauncher.desk.shell.DeskProtocol
+import dev.omalauncher.desk.shell.ShellLink
+import dev.omalauncher.desk.ui.DeskStyle
+import dev.omalauncher.desk.ui.Glyph
+import dev.omalauncher.desk.ui.MenuItem
+import java.io.File
+import java.text.DateFormat
+import java.util.Date
+import kotlin.concurrent.thread
+
+@SuppressLint("ViewConstructor", "ClickableViewAccessibility")
+class FilesContent(
+    private val screen: DeskScreen,
+    override val icon: Drawable?,
+) : DeskContent {
+    private val style: DeskStyle = screen.style
+    private val context = screen.context
+    private val shell: ShellLink get() = screen.host.shell
+    private val rootView = FrameLayout(context)
+    override val view: View get() = rootView
+    override val appKey get() = DeskApps.FILES
+    override val title get() = context.getString(R.string.desk_files) + " — " + location.name
+    private val list = ListView(context)
+    private val path: TextView
+    private val message: TextView
+    private val sidebar = LinearLayout(context)
+    private var entries: List<Item> = emptyList()
+    private var selected = -1
+    private var location = Place(phoneRoot, context.getString(R.string.desk_files_phone), linux = false)
+    private val backStack = ArrayList<Place>()
+    private val forwardStack = ArrayList<Place>()
+    private var window: DeskWindow? = null
+    private var prompt: Prompt? = null
+    private var lastClick = 0L
+    private var lastClicked = -1
+
+    private class Place(
+        val path: String,
+        val name: String,
+        val linux: Boolean,
+    )
+
+    private class Item(
+        val name: String,
+        val directory: Boolean,
+        val size: Long,
+        val modified: Long,
+    )
+
+    private class Prompt(
+        val view: View,
+        val field: TextView,
+        val value: StringBuilder,
+        val done: (String) -> Unit,
+    )
+
+    private val adapter =
+        object : BaseAdapter() {
+            override fun getCount() = entries.size
+
+            override fun getItem(position: Int) = entries[position]
+
+            override fun getItemId(position: Int) = position.toLong()
+
+            override fun getView(
+                position: Int,
+                convertView: View?,
+                parent: ViewGroup?,
+            ): View {
+                val item = entries[position]
+                val row = (convertView as? LinearLayout) ?: newRow()
+                val icon = row.getChildAt(0) as ImageView
+                val name = row.getChildAt(1) as TextView
+                val size = row.getChildAt(2) as TextView
+                val date = row.getChildAt(3) as TextView
+                icon.setImageDrawable(Glyph(if (item.directory) Glyph.Kind.FOLDER else Glyph.Kind.FILE, if (item.directory) style.accent else style.textDim))
+                name.text = item.name
+                size.text = if (item.directory) context.resources.getQuantityString(R.plurals.desk_files_items, item.size.toInt(), item.size.toInt()) else Formatter.formatShortFileSize(context, item.size)
+                date.text = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(item.modified))
+                row.background = style.round(if (position == selected) style.selected else if (position % 2 == 1) 0x08FFFFFF else 0, 6f)
+                row.setOnTouchListener { _, e ->
+                    if (e.actionMasked == MotionEvent.ACTION_DOWN && e.buttonState and MotionEvent.BUTTON_SECONDARY != 0) {
+                        contextMenu(position, e.rawX.toInt(), e.rawY.toInt())
+                        true
+                    } else {
+                        false
+                    }
+                }
+                row.setOnClickListener {
+                    val now = android.os.SystemClock.uptimeMillis()
+                    if (lastClicked == position && now - lastClick < DeskWindow.DOUBLE_CLICK_MS) {
+                        open(item)
+                    } else {
+                        select(position)
+                    }
+                    lastClick = now
+                    lastClicked = position
+                }
+                return row
+            }
+
+            private fun newRow(): LinearLayout {
+                val row = LinearLayout(context)
+                row.gravity = Gravity.CENTER_VERTICAL
+                row.setPadding(style.dp(14), 0, style.dp(14), 0)
+                row.addView(ImageView(context), LinearLayout.LayoutParams(style.dp(18), style.dp(18)).apply { rightMargin = style.dp(12) })
+                row.addView(style.text("", 13f, style.text), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                row.addView(style.text("", 12f, style.textDim).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(style.dp(90), LinearLayout.LayoutParams.WRAP_CONTENT))
+                row.addView(style.text("", 12f, style.textDim).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(style.dp(150), LinearLayout.LayoutParams.WRAP_CONTENT))
+                row.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, style.dp(30))
+                return row
+            }
+        }
+
+    init {
+        rootView.setBackgroundColor(style.panelSolid)
+        val row = LinearLayout(context)
+        sidebar.orientation = LinearLayout.VERTICAL
+        sidebar.setPadding(style.dp(8), style.dp(10), style.dp(8), style.dp(10))
+        sidebar.setBackgroundColor(0xFF1A1B20.toInt())
+        row.addView(sidebar, LinearLayout.LayoutParams(style.dp(190), LinearLayout.LayoutParams.MATCH_PARENT))
+        val main = LinearLayout(context)
+        main.orientation = LinearLayout.VERTICAL
+        val toolbar = LinearLayout(context)
+        toolbar.gravity = Gravity.CENTER_VERTICAL
+        toolbar.setPadding(style.dp(8), 0, style.dp(8), 0)
+        toolbar.addView(tool(Glyph.Kind.BACK) { goBack() })
+        toolbar.addView(tool(Glyph.Kind.FORWARD) { forward() })
+        toolbar.addView(tool(Glyph.Kind.UP) { up() })
+        path = style.text("", 13f, style.text, bold = true)
+        path.setPadding(style.dp(10), 0, style.dp(10), 0)
+        toolbar.addView(path, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        toolbar.addView(tool(Glyph.Kind.PLUS) { newFolder() })
+        main.addView(toolbar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, style.dp(42)))
+        main.addView(View(context).apply { setBackgroundColor(style.line) }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1))
+        val header = LinearLayout(context)
+        header.setPadding(style.dp(44), 0, style.dp(14), 0)
+        header.gravity = Gravity.CENTER_VERTICAL
+        header.addView(style.text(context.getString(R.string.desk_files_name), 11.5f, style.textFaint), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        header.addView(style.text(context.getString(R.string.desk_files_size), 11.5f, style.textFaint).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(style.dp(90), LinearLayout.LayoutParams.WRAP_CONTENT))
+        header.addView(style.text(context.getString(R.string.desk_files_modified), 11.5f, style.textFaint).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(style.dp(150), LinearLayout.LayoutParams.WRAP_CONTENT))
+        main.addView(header, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, style.dp(26)))
+        val stack = FrameLayout(context)
+        list.divider = null
+        list.selector = android.graphics.drawable.ColorDrawable(0)
+        list.adapter = adapter
+        stack.addView(list, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        message = style.text("", 13.5f, style.textDim).apply {
+            gravity = Gravity.CENTER
+            isSingleLine = false
+            visibility = View.GONE
+        }
+        stack.addView(message, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        main.addView(stack, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        row.addView(main, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        rootView.addView(row, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        list.setOnGenericMotionListener { _, e ->
+            if (e.actionMasked == MotionEvent.ACTION_BUTTON_PRESS && e.actionButton == MotionEvent.BUTTON_SECONDARY) {
+                val i = list.pointToPosition(e.x.toInt(), e.y.toInt())
+                contextMenu(i, e.rawX.toInt(), e.rawY.toInt())
+                true
+            } else {
+                false
+            }
+        }
+        list.setOnTouchListener { _, e ->
+            if (e.actionMasked == MotionEvent.ACTION_DOWN && e.buttonState and MotionEvent.BUTTON_SECONDARY != 0) {
+                val i = list.pointToPosition(e.x.toInt(), e.y.toInt())
+                contextMenu(i, e.rawX.toInt(), e.rawY.toInt())
+                true
+            } else {
+                false
+            }
+        }
+        buildSidebar()
+    }
+
+    override fun attached(window: DeskWindow) {
+        this.window = window
+        load()
+    }
+
+    private fun tool(
+        kind: Glyph.Kind,
+        action: () -> Unit,
+    ) = ImageView(context).apply {
+        setImageDrawable(Glyph(kind, style.text))
+        setPadding(style.dp(6), style.dp(6), style.dp(6), style.dp(6))
+        style.hoverable(this, 6f)
+        setOnClickListener { action() }
+        layoutParams = LinearLayout.LayoutParams(style.dp(30), style.dp(30)).apply { rightMargin = style.dp(2) }
+    }
+
+    private fun places(): List<Place> =
+        buildList {
+            add(Place(phoneRoot, context.getString(R.string.desk_files_phone), false))
+            for ((dir, name) in listOf(
+                Environment.DIRECTORY_DOWNLOADS to R.string.desk_files_downloads,
+                Environment.DIRECTORY_DOCUMENTS to R.string.desk_files_documents,
+                Environment.DIRECTORY_PICTURES to R.string.desk_files_pictures,
+                Environment.DIRECTORY_DCIM to R.string.desk_files_camera,
+                Environment.DIRECTORY_MUSIC to R.string.desk_files_music,
+                Environment.DIRECTORY_MOVIES to R.string.desk_files_videos,
+            )) add(Place("$phoneRoot/$dir", context.getString(name), false))
+            if (screen.host.runtime.linuxReady) add(Place(screen.host.runtime.proot.home.path, context.getString(R.string.desk_files_linux), true))
+        }
+
+    private fun buildSidebar() {
+        sidebar.removeAllViews()
+        for (p in places()) {
+            val v = LinearLayout(context)
+            v.gravity = Gravity.CENTER_VERTICAL
+            v.setPadding(style.dp(8), 0, style.dp(8), 0)
+            v.addView(ImageView(context).apply { setImageDrawable(Glyph(if (p.linux) Glyph.Kind.TERMINAL else if (p.path == phoneRoot) Glyph.Kind.SCREEN else Glyph.Kind.FOLDER, style.accent)) }, LinearLayout.LayoutParams(style.dp(18), style.dp(18)))
+            v.addView(style.text(p.name, 13f, style.text).apply { setPadding(style.dp(10), 0, 0, 0) })
+            val current = p.path == location.path
+            v.background = style.round(if (current) style.selected else 0, 7f)
+            if (!current) style.hoverable(v, 7f)
+            v.setOnClickListener { go(p) }
+            sidebar.addView(v, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, style.dp(32)).apply { bottomMargin = style.dp(2) })
+        }
+    }
+
+    private fun go(
+        p: Place,
+        remember: Boolean = true,
+    ) {
+        if (remember) {
+            backStack += location
+            forwardStack.clear()
+        }
+        location = p
+        selected = -1
+        load()
+    }
+
+    private fun goBack() {
+        val p = backStack.removeLastOrNull() ?: return
+        forwardStack += location
+        go(p, remember = false)
+    }
+
+    private fun forward() {
+        val p = forwardStack.removeLastOrNull() ?: return
+        backStack += location
+        go(p, remember = false)
+    }
+
+    private fun up() {
+        val parent = File(location.path).parent ?: return
+        val top = if (location.linux) screen.host.runtime.proot.rootfs.path else "/storage/emulated"
+        if (!parent.startsWith(top) || parent == "/storage/emulated") return
+        go(Place(parent, File(parent).name, location.linux))
+    }
+
+    private fun load() {
+        val p = location
+        path.text = displayPath(p)
+        window?.setTitle(title)
+        buildSidebar()
+        thread(name = "desk-files") {
+            val loaded: List<Item>? =
+                if (p.linux) {
+                    File(p.path).listFiles()?.filter { !it.name.startsWith(".") }?.map { Item(it.name, it.isDirectory, if (it.isDirectory) (it.list()?.size ?: 0).toLong() else it.length(), it.lastModified()) }
+                } else if (!shell.up) {
+                    null
+                } else {
+                    shell.list(p.path)?.map { Item(it.name, it.directory, it.size, it.modified) }
+                }
+            rootView.post {
+                if (location !== p) return@post
+                if (loaded == null) {
+                    entries = emptyList()
+                    message.text = context.getString(if (!p.linux && !shell.up) R.string.desk_need_shell else R.string.desk_files_unreadable)
+                    message.visibility = View.VISIBLE
+                } else {
+                    entries = loaded.sortedWith(compareBy<Item>({ !it.directory }, { it.name.lowercase() }))
+                    message.text = context.getString(R.string.desk_files_empty)
+                    message.visibility = if (entries.isEmpty()) View.VISIBLE else View.GONE
+                }
+                adapter.notifyDataSetChanged()
+            }
+        }
+    }
+
+    private fun displayPath(p: Place): String {
+        if (p.linux) return "~" + p.path.removePrefix(screen.host.runtime.proot.home.path)
+        return context.getString(R.string.desk_files_phone) + p.path.removePrefix(phoneRoot)
+    }
+
+    private fun full(item: Item) = location.path.trimEnd('/') + "/" + item.name
+
+    private fun open(item: Item) {
+        if (item.directory) return go(Place(full(item), item.name, location.linux))
+        if (location.linux) {
+            val guest = "/root" + full(item).removePrefix(screen.host.runtime.proot.home.path)
+            screen.host.runtime.launchApp("xdg-open " + quote(guest))
+            return
+        }
+        val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(item.name.substringAfterLast('.', "").lowercase()) ?: "*/*"
+        thread(name = "desk-open") {
+            val uri = shell.mediaUri(full(item)) ?: Uri.fromFile(File(full(item))).toString()
+            val intent = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(uri), mime)
+            val resolved = context.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo
+            val handler = resolved?.takeIf { it.packageName != "android" && it.name != "com.android.internal.app.ResolverActivity" }
+            val args = arrayListOf("-a", Intent.ACTION_VIEW, "-d", uri, "-t", mime, "--grant-read-uri-permission")
+            if (handler != null) args += listOf("-n", handler.packageName + "/" + handler.name)
+            rootView.post {
+                val key = handler?.let { "a:" + it.packageName } ?: ("f:" + item.name)
+                val appIcon = handler?.let { screen.apps.androidIcon(it.packageName) } ?: Glyph(Glyph.Kind.FILE, style.text)
+                screen.openAndroid(key, args, item.name, appIcon)
+            }
+        }
+    }
+
+    private fun quote(s: String) = "'" + s.replace("'", "'\\''") + "'"
+
+    private fun contextMenu(
+        index: Int,
+        x: Int,
+        y: Int,
+    ) {
+        val item = entries.getOrNull(index)
+        if (item != null) select(index)
+        val items =
+            buildList {
+                if (item != null) {
+                    add(MenuItem(context.getString(R.string.desk_files_open)) { open(item) })
+                    add(MenuItem(context.getString(R.string.desk_files_rename), separatorBefore = true) { rename(item) })
+                    add(MenuItem(context.getString(R.string.desk_files_delete)) { delete(item) })
+                    add(MenuItem(context.getString(R.string.desk_files_copy_path), separatorBefore = true) { copyPath(item) })
+                }
+                add(MenuItem(context.getString(R.string.desk_files_new_folder), separatorBefore = item != null) { newFolder() })
+            }
+        screen.showMenu(items, Rect(x, y, x, y))
+    }
+
+    private fun copyPath(item: Item) {
+        val text = if (location.linux) "/root" + full(item).removePrefix(screen.host.runtime.proot.home.path) else full(item)
+        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(item.name, text))
+    }
+
+    private fun op(
+        op: Int,
+        path: String,
+        other: String? = null,
+    ) {
+        val linux = location.linux
+        thread(name = "desk-files") {
+            if (linux) {
+                val f = File(path)
+                when (op) {
+                    DeskProtocol.OP_DELETE -> f.deleteRecursively()
+                    DeskProtocol.OP_RENAME -> other?.let { f.renameTo(File(f.parentFile, it)) }
+                    DeskProtocol.OP_MKDIR -> f.mkdirs()
+                }
+            } else {
+                shell.fileOp(op, path, other)
+            }
+            rootView.post { load() }
+        }
+    }
+
+    private fun rename(item: Item) = ask(context.getString(R.string.desk_files_rename), item.name) { name -> if (name.isNotBlank() && name != item.name && '/' !in name) op(DeskProtocol.OP_RENAME, full(item), name) }
+
+    private fun newFolder() = ask(context.getString(R.string.desk_files_new_folder), context.getString(R.string.desk_files_untitled)) { name -> if (name.isNotBlank() && '/' !in name) op(DeskProtocol.OP_MKDIR, location.path.trimEnd('/') + "/" + name) }
+
+    private fun delete(item: Item) {
+        val box = dialog(context.getString(R.string.desk_files_delete_ask, item.name), null) { op(DeskProtocol.OP_DELETE, full(item)) }
+        prompt = Prompt(box, TextView(context), StringBuilder()) { op(DeskProtocol.OP_DELETE, full(item)) }
+    }
+
+    private fun ask(
+        question: String,
+        initial: String,
+        done: (String) -> Unit,
+    ) {
+        val value = StringBuilder(initial)
+        lateinit var field: TextView
+        val box =
+            dialog(question, value) { done(value.toString().trim()) }.also { v ->
+                field = v.findViewWithTag("field")
+            }
+        prompt = Prompt(box, field, value, done)
+        screen.focus(window ?: return)
+    }
+
+    private fun dialog(
+        question: String,
+        value: StringBuilder?,
+        confirm: () -> Unit,
+    ): View {
+        prompt?.let { rootView.removeView(it.view) }
+        val scrim = FrameLayout(context).apply {
+            setBackgroundColor(0x88000000.toInt())
+            setOnClickListener { closePrompt() }
+        }
+        val box = LinearLayout(context)
+        box.orientation = LinearLayout.VERTICAL
+        box.background = style.round(style.panelSolid, 12f, style.line)
+        box.setPadding(style.dp(18), style.dp(16), style.dp(18), style.dp(14))
+        box.isClickable = true
+        box.addView(style.text(question, 14f, style.text, bold = true).apply { isSingleLine = false })
+        if (value != null) {
+            val field = style.text(value, 14f, style.text).apply {
+                tag = "field"
+                background = style.round(0x22FFFFFF, 7f, style.accent)
+                setPadding(style.dp(10), 0, style.dp(10), 0)
+            }
+            box.addView(field, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, style.dp(34)).apply { topMargin = style.dp(12) })
+        }
+        val buttons = LinearLayout(context)
+        buttons.gravity = Gravity.END
+        buttons.addView(button(context.getString(R.string.desk_cancel), false) { closePrompt() })
+        buttons.addView(button(context.getString(R.string.desk_ok), true) {
+            closePrompt()
+            confirm()
+        })
+        box.addView(buttons, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = style.dp(14) })
+        scrim.addView(box, FrameLayout.LayoutParams(style.dp(380), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        rootView.addView(scrim, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        return scrim
+    }
+
+    private fun button(
+        label: String,
+        primary: Boolean,
+        click: () -> Unit,
+    ) = style.text(label, 13f, if (primary) 0xFFFFFFFF.toInt() else style.text, bold = primary).apply {
+        gravity = Gravity.CENTER
+        background = style.round(if (primary) style.accent else 0x22FFFFFF, 7f)
+        setPadding(style.dp(16), 0, style.dp(16), 0)
+        setOnClickListener { click() }
+        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, style.dp(30)).apply { leftMargin = style.dp(8) }
+    }
+
+    private fun closePrompt() {
+        prompt?.let { rootView.removeView(it.view) }
+        prompt = null
+    }
+
+    private fun select(index: Int) {
+        selected = index
+        adapter.notifyDataSetChanged()
+    }
+
+    override fun key(event: KeyEvent): Boolean {
+        if (event.action != KeyEvent.ACTION_DOWN) return true
+        prompt?.let { p ->
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_ESCAPE -> closePrompt()
+                KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                    closePrompt()
+                    p.done(p.value.toString().trim())
+                }
+                KeyEvent.KEYCODE_DEL -> if (p.value.isNotEmpty()) p.value.setLength(p.value.length - 1)
+                else -> event.unicodeChar.takeIf { it > 0 }?.let { p.value.append(it.toChar()) }
+            }
+            p.field.text = p.value
+            return true
+        }
+        when (event.keyCode) {
+            KeyEvent.KEYCODE_DPAD_DOWN -> select((selected + 1).coerceAtMost(entries.size - 1)).also { list.smoothScrollToPosition(selected) }
+            KeyEvent.KEYCODE_DPAD_UP -> select((selected - 1).coerceAtLeast(0)).also { list.smoothScrollToPosition(selected) }
+            KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> entries.getOrNull(selected)?.let(::open)
+            KeyEvent.KEYCODE_DEL -> up()
+            KeyEvent.KEYCODE_FORWARD_DEL -> entries.getOrNull(selected)?.let(::delete)
+            KeyEvent.KEYCODE_F2 -> entries.getOrNull(selected)?.let(::rename)
+            KeyEvent.KEYCODE_F5 -> load()
+            else -> return false
+        }
+        return true
+    }
+
+    override fun text(value: CharSequence): Boolean {
+        val p = prompt ?: return false
+        for (ch in value) {
+            if (ch == '\n') {
+                closePrompt()
+                p.done(p.value.toString().trim())
+                return true
+            }
+            p.value.append(ch)
+        }
+        p.field.text = p.value
+        return true
+    }
+
+    override fun back(): Boolean {
+        if (prompt != null) closePrompt() else up()
+        return true
+    }
+
+    companion object {
+        val phoneRoot: String = Environment.getExternalStorageDirectory().path
+    }
+}

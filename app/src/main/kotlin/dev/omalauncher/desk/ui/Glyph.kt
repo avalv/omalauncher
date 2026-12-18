@@ -1,0 +1,131 @@
+package dev.omalauncher.desk.ui
+
+import android.graphics.Canvas
+import android.graphics.ColorFilter
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PixelFormat
+import android.graphics.RectF
+import android.graphics.drawable.Drawable
+
+class Glyph(
+    private val kind: Kind,
+    private val color: Int,
+    private val weight: Float = 1.6f,
+) : Drawable() {
+    enum class Kind { CLOSE, MINUS, PLUS, EXPAND, SEARCH, SOUND, GRID, FOLDER, FILE, TERMINAL, GEAR, BACK, FORWARD, UP, BATTERY, KEYBOARD, WINDOWS, SCREEN, CHEVRON, CHECK, HOME, TRASH, DOTS }
+
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+        this.color = this@Glyph.color
+    }
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = this@Glyph.color }
+    var level = 1f
+
+    override fun draw(canvas: Canvas) {
+        val b = bounds
+        val s = minOf(b.width(), b.height()) / 24f
+        canvas.save()
+        canvas.translate(b.exactCenterX() - 12 * s, b.exactCenterY() - 12 * s)
+        canvas.scale(s, s)
+        paint.strokeWidth = weight
+        val p = Path()
+        when (kind) {
+            Kind.CLOSE -> {
+                p.moveTo(7f, 7f); p.lineTo(17f, 17f); p.moveTo(17f, 7f); p.lineTo(7f, 17f)
+            }
+            Kind.MINUS -> {
+                p.moveTo(6f, 12f); p.lineTo(18f, 12f)
+            }
+            Kind.PLUS -> {
+                p.moveTo(6f, 12f); p.lineTo(18f, 12f); p.moveTo(12f, 6f); p.lineTo(12f, 18f)
+            }
+            Kind.EXPAND -> {
+                p.moveTo(14f, 5f); p.lineTo(19f, 5f); p.lineTo(19f, 10f); p.moveTo(10f, 19f); p.lineTo(5f, 19f); p.lineTo(5f, 14f)
+            }
+            Kind.SEARCH -> {
+                p.addCircle(10.5f, 10.5f, 6f, Path.Direction.CW); p.moveTo(15f, 15f); p.lineTo(20f, 20f)
+            }
+            Kind.SOUND -> {
+                p.moveTo(4f, 9.5f); p.lineTo(7.5f, 9.5f); p.lineTo(12f, 5.5f); p.lineTo(12f, 18.5f); p.lineTo(7.5f, 14.5f); p.lineTo(4f, 14.5f); p.close()
+                p.moveTo(15.5f, 9f); p.quadTo(17.5f, 12f, 15.5f, 15f); p.moveTo(18f, 6.5f); p.quadTo(22f, 12f, 18f, 17.5f)
+            }
+            Kind.GRID -> {
+                for (r in 0..2) for (c in 0..2) canvas.drawCircle(6f + c * 6f, 6f + r * 6f, 1.7f, fill)
+            }
+            Kind.FOLDER -> {
+                p.moveTo(3.5f, 7f); p.lineTo(3.5f, 18f); p.lineTo(20.5f, 18f); p.lineTo(20.5f, 8.5f); p.lineTo(11.5f, 8.5f); p.lineTo(9.5f, 6f); p.lineTo(3.5f, 6f); p.close()
+            }
+            Kind.FILE -> {
+                p.moveTo(6f, 3.5f); p.lineTo(14f, 3.5f); p.lineTo(18.5f, 8f); p.lineTo(18.5f, 20.5f); p.lineTo(6f, 20.5f); p.close(); p.moveTo(14f, 3.5f); p.lineTo(14f, 8f); p.lineTo(18.5f, 8f)
+            }
+            Kind.TERMINAL -> {
+                p.addRoundRect(RectF(3f, 4.5f, 21f, 19.5f), 2.5f, 2.5f, Path.Direction.CW); p.moveTo(7f, 9.5f); p.lineTo(10f, 12f); p.lineTo(7f, 14.5f); p.moveTo(12f, 15f); p.lineTo(17f, 15f)
+            }
+            Kind.GEAR -> {
+                p.addCircle(12f, 12f, 3f, Path.Direction.CW)
+                for (i in 0 until 8) {
+                    val a = Math.toRadians(i * 45.0)
+                    p.moveTo(12f + 6f * Math.cos(a).toFloat(), 12f + 6f * Math.sin(a).toFloat())
+                    p.lineTo(12f + 8.5f * Math.cos(a).toFloat(), 12f + 8.5f * Math.sin(a).toFloat())
+                }
+                p.addCircle(12f, 12f, 6f, Path.Direction.CW)
+            }
+            Kind.BACK -> {
+                p.moveTo(14.5f, 6f); p.lineTo(8.5f, 12f); p.lineTo(14.5f, 18f)
+            }
+            Kind.FORWARD, Kind.CHEVRON -> {
+                p.moveTo(9.5f, 6f); p.lineTo(15.5f, 12f); p.lineTo(9.5f, 18f)
+            }
+            Kind.UP -> {
+                p.moveTo(6f, 14.5f); p.lineTo(12f, 8.5f); p.lineTo(18f, 14.5f)
+            }
+            Kind.BATTERY -> {
+                p.addRoundRect(RectF(3f, 8f, 19f, 16f), 2f, 2f, Path.Direction.CW); p.moveTo(21f, 10.5f); p.lineTo(21f, 13.5f)
+                canvas.drawRoundRect(RectF(5f, 10f, 5f + 12f * level.coerceIn(0f, 1f), 14f), 1f, 1f, fill)
+            }
+            Kind.KEYBOARD -> {
+                p.addRoundRect(RectF(2.5f, 6f, 21.5f, 18f), 2f, 2f, Path.Direction.CW)
+                for (c in 0..4) canvas.drawCircle(6f + c * 3f, 10f, 0.9f, fill)
+                for (c in 0..4) canvas.drawCircle(6f + c * 3f, 13f, 0.9f, fill)
+                p.moveTo(8f, 15.8f); p.lineTo(16f, 15.8f)
+            }
+            Kind.WINDOWS -> {
+                p.addRoundRect(RectF(3f, 6f, 15f, 15f), 1.5f, 1.5f, Path.Direction.CW); p.moveTo(9f, 18f); p.lineTo(21f, 18f); p.lineTo(21f, 9f)
+            }
+            Kind.SCREEN -> {
+                p.addRoundRect(RectF(7f, 2.5f, 17f, 21.5f), 2.5f, 2.5f, Path.Direction.CW); p.moveTo(10.5f, 18.5f); p.lineTo(13.5f, 18.5f)
+            }
+            Kind.CHECK -> {
+                p.moveTo(5.5f, 12.5f); p.lineTo(10f, 17f); p.lineTo(18.5f, 7.5f)
+            }
+            Kind.HOME -> {
+                p.moveTo(4f, 11f); p.lineTo(12f, 4f); p.lineTo(20f, 11f); p.moveTo(6.5f, 9.5f); p.lineTo(6.5f, 19.5f); p.lineTo(17.5f, 19.5f); p.lineTo(17.5f, 9.5f)
+            }
+            Kind.TRASH -> {
+                p.moveTo(4.5f, 7f); p.lineTo(19.5f, 7f); p.moveTo(9.5f, 7f); p.lineTo(9.5f, 4.5f); p.lineTo(14.5f, 4.5f); p.lineTo(14.5f, 7f)
+                p.moveTo(6.5f, 7f); p.lineTo(7.5f, 20f); p.lineTo(16.5f, 20f); p.lineTo(17.5f, 7f)
+            }
+            Kind.DOTS -> {
+                for (c in 0..2) canvas.drawCircle(6f + c * 6f, 12f, 1.6f, fill)
+            }
+        }
+        canvas.drawPath(p, paint)
+        canvas.restore()
+    }
+
+    override fun setAlpha(alpha: Int) {
+        paint.alpha = alpha
+        fill.alpha = alpha
+    }
+
+    override fun setColorFilter(colorFilter: ColorFilter?) {
+        paint.colorFilter = colorFilter
+        fill.colorFilter = colorFilter
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity() = PixelFormat.TRANSLUCENT
+}

@@ -203,6 +203,37 @@ object DeskShell {
                 val out = if (value == null) run("settings", "delete", namespace, key) else run("settings", "put", namespace, key, value)
                 reply?.writeString(out)
             }
+            DeskProtocol.LIST -> {
+                val dir = java.io.File(data.readString().orEmpty())
+                val entries = dir.listFiles()?.filter { !it.name.startsWith(".") }.orEmpty()
+                reply?.writeInt(entries.size)
+                for (f in entries) {
+                    reply?.writeString(f.name)
+                    reply?.writeInt(if (f.isDirectory) 1 else 0)
+                    reply?.writeLong(if (f.isDirectory) (f.list()?.size ?: 0).toLong() else f.length())
+                    reply?.writeLong(f.lastModified())
+                }
+            }
+            DeskProtocol.FILE_OP -> {
+                val op = data.readInt()
+                val path = java.io.File(data.readString().orEmpty())
+                val other = data.readString()
+                val ok =
+                    when (op) {
+                        DeskProtocol.OP_DELETE -> path.deleteRecursively()
+                        DeskProtocol.OP_RENAME -> other != null && path.renameTo(java.io.File(path.parentFile, other))
+                        DeskProtocol.OP_MKDIR -> path.mkdirs()
+                        else -> false
+                    }
+                if (ok && op != DeskProtocol.OP_MKDIR) run("am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file://" + path.path)
+                reply?.writeInt(if (ok) 1 else 0)
+            }
+            DeskProtocol.MEDIA_URI -> {
+                val path = data.readString().orEmpty().replace("'", "''")
+                val out = run("content", "query", "--uri", "content://media/external/file", "--projection", "_id", "--where", "_data='$path'")
+                val id = Regex("_id=(\\d+)").find(out)?.groupValues?.get(1)
+                reply?.writeString(id?.let { "content://media/external/file/$it" }.orEmpty())
+            }
             DeskProtocol.GRANT -> {
                 val permission = data.readString().orEmpty()
                 reply?.writeString(run("pm", "grant", appPackage, permission))

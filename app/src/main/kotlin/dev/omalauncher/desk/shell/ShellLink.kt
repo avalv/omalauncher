@@ -196,6 +196,34 @@ class ShellLink {
     @WorkerThread
     fun grant(permission: String) = call(DeskProtocol.GRANT, false, { it.writeString(permission) }) { it.readString() }
 
+    class Entry(
+        val name: String,
+        val directory: Boolean,
+        val size: Long,
+        val modified: Long,
+    )
+
+    @WorkerThread
+    fun list(path: String): List<Entry>? =
+        call(DeskProtocol.LIST, false, { it.writeString(path) }) { p ->
+            val n = p.readInt()
+            if (n < 0) null else List(n) { Entry(p.readString().orEmpty(), p.readInt() == 1, p.readLong(), p.readLong()) }
+        }
+
+    @WorkerThread
+    fun fileOp(
+        op: Int,
+        path: String,
+        other: String? = null,
+    ) = call(DeskProtocol.FILE_OP, false, {
+        it.writeInt(op)
+        it.writeString(path)
+        it.writeString(other)
+    }) { it.readInt() == 1 } == true
+
+    @WorkerThread
+    fun mediaUri(path: String) = call(DeskProtocol.MEDIA_URI, false, { it.writeString(path) }) { it.readString() }?.takeIf { it.isNotEmpty() }
+
     fun exit() = send(DeskProtocol.EXIT) { }
 
     companion object {

@@ -1,0 +1,261 @@
+package dev.omalauncher.desk
+
+import android.annotation.SuppressLint
+import android.graphics.Rect
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.animation.DecelerateInterpolator
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import dev.omalauncher.R
+import dev.omalauncher.desk.ui.DeskStyle
+import dev.omalauncher.desk.ui.Glyph
+import dev.omalauncher.desk.ui.MenuItem
+
+@SuppressLint("ViewConstructor")
+class Dock(
+    private val screen: DeskScreen,
+) : LinearLayout(screen.context) {
+    private val style: DeskStyle = screen.style
+    var shown = true
+        private set
+    val side get() = screen.prefs.dockSide
+    val vertical get() = side != DeskPrefs.SIDE_BOTTOM
+    private val iconSize get() = style.dp(46)
+
+    init {
+        elevation = style.dp(40).toFloat()
+        background = style.round(style.panel, 18f, style.line)
+        gravity = Gravity.CENTER
+    }
+
+    fun layoutParamsFor(): FrameLayout.LayoutParams {
+        val margin = style.dp(8)
+        return when (side) {
+            DeskPrefs.SIDE_LEFT -> FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.START or Gravity.CENTER_VERTICAL).apply { leftMargin = margin }
+            DeskPrefs.SIDE_BOTTOM -> FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = margin }
+            else -> FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.END or Gravity.CENTER_VERTICAL).apply { rightMargin = margin }
+        }
+    }
+
+    fun rebuild() {
+        removeAllViews()
+        orientation = if (vertical) VERTICAL else HORIZONTAL
+        val pad = style.dp(7)
+        setPadding(pad, pad, pad, pad)
+        addView(item(launchpadIcon(), style.context.getString(R.string.desk_apps), running = false) { screen.toggleLaunchpad() })
+        val pinned = screen.prefs.pinned
+        val shownKeys = LinkedHashSet<String>()
+        for (key in pinned) {
+            val app = screen.apps.find(key, style) ?: continue
+            shownKeys += app.key
+            addView(appItem(app, pinned = true))
+        }
+        val running = screen.windows.filter { it.content.appKey !in shownKeys }.map { it.content.appKey }.distinct()
+        if (running.isNotEmpty()) addView(separator())
+        for (key in running) {
+            val window = screen.windows.first { it.content.appKey == key }
+            val app = screen.apps.find(key, style)
+            if (app != null) {
+                addView(appItem(app, pinned = false))
+            } else {
+                addView(item(window.content.icon ?: Glyph(Glyph.Kind.WINDOWS, style.text), window.title.text.toString(), running = true) { screen.activateKey(key) }.also { attachMenu(it, key, null, false) })
+            }
+        }
+        val minimized = screen.windows.filter { it.minimized }
+        if (minimized.isNotEmpty()) {
+            addView(separator())
+            for (w in minimized) {
+                val thumb = w.snapshot
+                val v =
+                    ImageView(context).apply {
+                        if (thumb != null) setImageBitmap(thumb) else setImageDrawable(w.content.icon)
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        background = style.round(0xFF000000.toInt(), 6f)
+                        clipToOutline = true
+                        setOnClickListener { screen.focus(w) }
+                    }
+                addView(v, margins(iconSize, (iconSize * 0.75f).toInt()))
+            }
+        }
+    }
+
+    private fun margins(
+        w: Int,
+        h: Int,
+    ) = LayoutParams(w, h).apply {
+        val m = style.dp(4)
+        if (vertical) setMargins(0, m, 0, m) else setMargins(m, 0, m, 0)
+    }
+
+    private fun separator() =
+        View(context).apply {
+            setBackgroundColor(style.line)
+            layoutParams =
+                if (vertical) {
+                    LayoutParams(iconSize - style.dp(8), maxOf(1, style.dp(1))).apply { setMargins(0, style.dp(6), 0, style.dp(6)) }
+                } else {
+                    LayoutParams(maxOf(1, style.dp(1)), iconSize - style.dp(8)).apply { setMargins(style.dp(6), 0, style.dp(6), 0) }
+                }
+        }
+
+    private fun launchpadIcon() =
+        android.graphics.drawable.LayerDrawable(arrayOf(style.round(0x33FFFFFF, 12f), Glyph(Glyph.Kind.GRID, style.text))).apply {
+            val inset = style.dp(10)
+            setLayerInset(1, inset, inset, inset, inset)
+        }
+
+    private fun appItem(
+        app: DeskApp,
+        pinned: Boolean,
+    ): View {
+        val running = screen.windows.any { it.content.appKey == app.key }
+        val v = item(app.icon, app.label, running) { screen.activate(app) }
+        attachMenu(v, app.key, app, pinned)
+        return v
+    }
+
+    private fun attachMenu(
+        v: View,
+        key: String,
+        app: DeskApp?,
+        pinned: Boolean,
+    ) {
+        v.setOnGenericMotionListener { view, e ->
+            if (e.actionMasked == MotionEvent.ACTION_BUTTON_PRESS && e.actionButton == MotionEvent.BUTTON_SECONDARY) {
+                menuFor(view, key, app, pinned)
+                true
+            } else {
+                false
+            }
+        }
+        v.tag = Runnable { menuFor(v, key, app, pinned) }
+    }
+
+    fun menuFor(
+        v: View,
+        key: String,
+        app: DeskApp?,
+        pinned: Boolean,
+    ) {
+        val c = style.context
+        val windows = screen.windows.filter { it.content.appKey == key }
+        val items =
+            buildList {
+                if (app != null) add(MenuItem(c.getString(R.string.desk_new_window)) { screen.launch(app) })
+                for (w in windows) add(MenuItem(w.title.text.toString(), separatorBefore = size > 0 && w === windows.first()) { screen.focus(w) })
+                if (app != null) {
+                    add(
+                        MenuItem(c.getString(if (pinned) R.string.desk_unpin else R.string.desk_pin), separatorBefore = true) {
+                            screen.prefs.pinned = if (pinned) screen.prefs.pinned - key else screen.prefs.pinned + key
+                            rebuild()
+                        },
+                    )
+                }
+                if (windows.isNotEmpty()) add(MenuItem(c.getString(R.string.desk_close_all)) { windows.forEach { it.close() } })
+            }
+        val at = IntArray(2)
+        v.getLocationInWindow(at)
+        screen.showMenu(items, Rect(at[0], at[1], at[0] + v.width, at[1] + v.height), below = side != DeskPrefs.SIDE_BOTTOM)
+    }
+
+    private fun item(
+        icon: android.graphics.drawable.Drawable,
+        label: String,
+        running: Boolean,
+        click: () -> Unit,
+    ): View {
+        val box = FrameLayout(context)
+        val image = ImageView(context).apply { setImageDrawable(icon) }
+        box.addView(image, FrameLayout.LayoutParams(iconSize, iconSize, Gravity.CENTER))
+        if (running) {
+            val dot = View(context).apply { background = style.round(style.text, 3f) }
+            val d = style.dp(4)
+            val lp =
+                when (side) {
+                    DeskPrefs.SIDE_BOTTOM -> FrameLayout.LayoutParams(d, d, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+                    DeskPrefs.SIDE_LEFT -> FrameLayout.LayoutParams(d, d, Gravity.START or Gravity.CENTER_VERTICAL)
+                    else -> FrameLayout.LayoutParams(d, d, Gravity.END or Gravity.CENTER_VERTICAL)
+                }
+            box.addView(dot, lp)
+        }
+        box.contentDescription = label
+        box.setOnClickListener { click() }
+        box.setOnHoverListener { view, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_HOVER_ENTER -> {
+                    image.animate().scaleX(1.14f).scaleY(1.14f).setDuration(110).start()
+                    screen.showTip(label, view, side)
+                }
+                MotionEvent.ACTION_HOVER_EXIT -> {
+                    image.animate().scaleX(1f).scaleY(1f).setDuration(140).start()
+                    screen.hideTip()
+                }
+            }
+            false
+        }
+        val extent = iconSize + style.dp(10)
+        box.layoutParams = if (vertical) LayoutParams(extent, extent) else LayoutParams(extent, extent)
+        return box
+    }
+
+    fun reveal(show: Boolean) {
+        if (shown == show) return
+        shown = show
+        val distance = (if (vertical) width else height) + style.dp(16)
+        val tx =
+            when {
+                show -> 0f
+                side == DeskPrefs.SIDE_RIGHT -> distance.toFloat()
+                side == DeskPrefs.SIDE_LEFT -> -distance.toFloat()
+                else -> 0f
+            }
+        val ty = if (!show && side == DeskPrefs.SIDE_BOTTOM) distance.toFloat() else 0f
+        animate().translationX(tx).translationY(ty).setDuration(if (show) 160 else 220).setInterpolator(DecelerateInterpolator()).start()
+    }
+
+    fun hideNow() {
+        shown = false
+        val distance = (if (vertical) width else height) + style.dp(16)
+        translationX = if (side == DeskPrefs.SIDE_RIGHT) distance.toFloat() else if (side == DeskPrefs.SIDE_LEFT) -distance.toFloat() else 0f
+        translationY = if (side == DeskPrefs.SIDE_BOTTOM) distance.toFloat() else 0f
+    }
+
+    fun showNow() {
+        shown = true
+        translationX = 0f
+        translationY = 0f
+    }
+
+    fun extent() = if (vertical) width + style.dp(8) else height + style.dp(8)
+
+    fun near(
+        x: Float,
+        y: Float,
+        w: Int,
+        h: Int,
+    ): Boolean {
+        val edge = style.dp(3)
+        return when (side) {
+            DeskPrefs.SIDE_RIGHT -> x >= w - edge
+            DeskPrefs.SIDE_LEFT -> x <= edge
+            else -> y >= h - edge
+        }
+    }
+
+    fun away(
+        x: Float,
+        y: Float,
+        w: Int,
+        h: Int,
+    ): Boolean {
+        val keep = extent() + style.dp(48)
+        return when (side) {
+            DeskPrefs.SIDE_RIGHT -> x < w - keep
+            DeskPrefs.SIDE_LEFT -> x > keep
+            else -> y < h - keep
+        }
+    }
+}
