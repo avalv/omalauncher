@@ -10,3 +10,28 @@
   своим окном, не копией.
 - Полный системный десктоп: модуль HyperDesktopUnlock, нужны root и LSPosed.
 - Без root готовое: xdesx (github.com/n2ray/xdesx), окна Android и Ubuntu на мониторе; в xdesk#35 работает на Xiaomi 15 с HyperOS 4.
+
+## Без ADB: что может обычное приложение (2026-12-18)
+
+Тестовая программа с правами обычного приложения (bench/display), настоящий монитор MSI MP165 E6 по USB‑C и эмуляция.
+
+- Монитор виден приложению отдельным экраном 1920×1080 60 Гц в категории presentation, даже пока HyperOS дублирует.
+- `Presentation` на мониторе показывается и держится поверх дублирования: свой стол, виджеты, окна Linux можно выводить
+  без ADB и root.
+- Запуск окна на мониторе (`setLaunchDisplayId`) — Permission Denial и для своей activity, и для чужих.
+- Свой приватный виртуальный экран создаётся, но запуск в нём запрещён даже своей activity с `allowEmbedded`
+  (в AOSP владельцу разрешено — ограничение HyperOS).
+- Доверенный виртуальный экран — нужно `ADD_TRUSTED_DISPLAY`, обычному приложению недоступно.
+
+## Как это делает xdesx
+
+Разбор строк и вызовов в base.apk 1.0.3, код не копируем.
+
+- Сопряжение с отладкой по Wi‑Fi самого телефона (spake2, TLS), ключ хранит у себя; переподключается сам после
+  перезагрузки, если отладка по Wi‑Fi включена.
+- Запускает `app_process` под uid shell (`xdesx_shell`) и из него зовёт скрытые API: `createVirtualDisplay`,
+  `startActivityAsUser` с экраном и `--windowingMode`, `moveRootTaskToDisplay` (запасной путь — `am`), `injectInputEvent`,
+  `removeTask`, плотность и политика клавиатуры по экранам, `SurfaceControl`.
+- Вывод: виртуальные экраны в своей поверхности на мониторе (`VirtualDisplay.setSurface`, `SurfaceControl` reparent).
+
+Вывод: Android-приложения на монитор — только через shell по собственной отладке по Wi‑Fi (как xdesx, Shizuku).
