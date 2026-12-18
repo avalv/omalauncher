@@ -246,4 +246,11 @@
     <string name="linux_app_uninstall_failed">не удалось удалить %1$s</string>
     <string name="licenses_use_digital_eye">анимированные обои, автор daniil43ru</string>
     <string name="licenses_use_jetbrains_mono">цифры в обоях digital eye</string>
+    <string name="linux_engine_title">движок Linux</string>
+    <string name="linux_engine_proot_about">проверенный</string>
+    <string name="linux_engine_burrow_about">новый: быстрее работает с файлами и меньше тратит батарею</string>
+    <string name="linux_engine_switching">меняю движок, Linux перезапускается…</string>
+    <string name="linux_engine_failed">Другой движок на этом телефоне не запустился, остаётся текущий.</string>
+    <string name="linux_engine_body">Linux перезапустится: его приложения, терминалы и ИИ-агенты закроются, их работа прервётся. Файлы и программы останутся, вернуться можно в любой момент.</string>
+    <string name="linux_engine_switch">перейти на %1$s</string>
 </resources>

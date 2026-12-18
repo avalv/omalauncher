@@ -65,6 +65,38 @@ internal class LocalModel(
                 )
             }
 
+        private const val GIGAAM_DIR = "giga-am-v4-ru-en-2026-11-28"
+
+        private const val GIGAAM_HF = "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-transducer-punct-giga-am-v4-ru-en-2026-11-28/resolve/main"
+
+        val GIGAAM =
+            LocalModel(
+                "gigaam",
+                "GigaAM v4",
+                ModelFiles(
+                    "gigaam",
+                    "gigaam",
+                    listOf(
+                        Part("$GIGAAM_DIR/encoder.int8.onnx", "$GIGAAM_HF/encoder.int8.onnx", 240_077_125, "fb46dc31e87e4984dae9a2505dceb2cb9bf7b45dc12992dd09425dc0a773ce9d"),
+                        Part("$GIGAAM_DIR/decoder.onnx", "$GIGAAM_HF/decoder.onnx", 4_600_143, "af4b2b18119edd8886f7f1707e425fdf6d33b04fecee10694946c097b75073d2"),
+                        Part("$GIGAAM_DIR/joiner.onnx", "$GIGAAM_HF/joiner.onnx", 2_712_927, "5dd00da87105cefba92ee239a04d6e1fdb8b22c3e8240223aa435da732828aee"),
+                        Part("$GIGAAM_DIR/tokens.txt", "$GIGAAM_HF/tokens.txt", 9_982, "4af4f59269ff664ea6a55838b12fa0cb5e07bd5e019202b4d38b3fbc9275e923"),
+                        Part(ParakeetModel.VAD, SILERO_URL, SILERO_SIZE, SILERO_SHA),
+                    ),
+                    pref = "gigaam",
+                ),
+                setOf("ru"),
+                GIGAAM_DIR,
+                ParakeetModel.VAD,
+            ) { dir, threads ->
+                OfflineModelConfig(
+                    transducer = OfflineTransducerModelConfig(encoder = "$dir/encoder.int8.onnx", decoder = "$dir/decoder.onnx", joiner = "$dir/joiner.onnx"),
+                    tokens = "$dir/tokens.txt",
+                    modelType = "nemo_transducer",
+                    numThreads = threads,
+                )
+            }
+
         private const val SENSE_VOICE_DIR = "sense-voice-2024-07-17-int8"
 
         private const val SENSE_VOICE_HF = "https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/resolve/main"
@@ -143,7 +175,7 @@ internal class LocalModel(
                 ParakeetModel.VAD,
             ) { dir, threads -> OfflineModelConfig(omnilingual = OfflineOmnilingualAsrCtcModelConfig(model = "$dir/model.int8.onnx"), tokens = "$dir/tokens.txt", numThreads = threads) }
 
-        val ALL = listOf(PARAKEET, SENSE_VOICE, DOLPHIN, OMNILINGUAL)
+        val ALL = listOf(GIGAAM, PARAKEET, SENSE_VOICE, DOLPHIN, OMNILINGUAL)
 
         fun cover(
             ready: List<LocalModel>,

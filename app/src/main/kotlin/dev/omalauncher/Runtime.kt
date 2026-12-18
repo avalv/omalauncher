@@ -59,6 +59,15 @@ import dev.omalauncher.theme.WallpaperFile
 import dev.omalauncher.theme.wallpaperProblems
 import dev.omalauncher.ui.home.Gestures
 import dev.omalauncher.ui.KeyboardBridge
+import dev.omalauncher.assistant.Assistant
+import dev.omalauncher.assistant.PhoneModel
+import dev.omalauncher.hearing.Diarize
+import dev.omalauncher.hearing.Voices
+import dev.omalauncher.hearing.LanguageId
+import dev.omalauncher.voice.SupertonicModel
+import dev.omalauncher.voice.ParakeetModel
+import dev.omalauncher.hearing.LocalModel
+import dev.omalauncher.net.ResumeDownloads
 import dev.omalauncher.voice.Speaker
 import dev.omalauncher.voice.VoiceSession
 import dev.omalauncher.ui.home.TerminalTiles
@@ -184,6 +193,12 @@ class Runtime(
 
     private val voiceSession = lazy { VoiceSession(context, proot, agents, speaker) }
     val voice by voiceSession
+    val assistant by lazy { Assistant(context, proot, agents, speaker, mic) { Triple(voice.language, voice.voice, voice.rate) } }
+
+    private val resumeDownloads =
+        ResumeDownloads(context) {
+            LocalModel.ALL.map { it.files } + listOf(ParakeetModel.files, SupertonicModel.files, LanguageId.files, Voices.files, Diarize.files, PhoneModel.files)
+        }.also { it.start() }
 
     init {
         agents.release = { agent -> voiceSession.isInitialized() && voice.release(agent.bin) }
@@ -411,15 +426,37 @@ class Runtime(
         linuxJob =
             scope.launch {
                 before?.join()
-                linux = false
-                widgets.linuxChanged(false)
-                audio.stop()
-                micBridge.stop()
-                sessionBus.stop()
-                computerLink.linuxChanged(false)
-                deviceSync.linuxChanged(false)
-                withContext(Dispatchers.IO) { proot.stop() }
+                haltLinux()
                 setService(false)
+            }
+    }
+
+    private suspend fun haltLinux() {
+        linux = false
+        widgets.linuxChanged(false)
+        audio.stop()
+        micBridge.stop()
+        sessionBus.stop()
+        computerLink.linuxChanged(false)
+        deviceSync.linuxChanged(false)
+        withContext(Dispatchers.IO) { proot.stop() }
+    }
+
+    var switchingEngine by mutableStateOf(false)
+        private set
+
+    fun switchEngine(toBurrow: Boolean) {
+        if (!linux || switchingEngine || linuxStopped || toBurrow == proot.burrow) return
+        switchingEngine = true
+        val before = linuxJob
+        linuxJob =
+            scope.launch {
+                before?.join()
+                haltLinux()
+                proot.stopped = false
+                withContext(Dispatchers.IO) { proot.switchEngine(toBurrow) }
+                switchingEngine = false
+                withService { bootstrap.run() }
             }
     }
 
@@ -449,6 +486,7 @@ class Runtime(
                 deviceSync.linuxChanged(false)
                 withContext(Dispatchers.IO) { proot.killAll() }
                 bootstrap.remove()
+                proot.forgetEngine()
                 withContext(Dispatchers.IO) {
                     updates.forget()
                     agents.load()
@@ -813,11 +851,13 @@ class Runtime(
     }
 
     fun openVoice() {
-        InstantActivity.startInstantly(context, Intent(context, VoiceActivity::class.java))
+        val activity = if (assistant.replacesVoice) AssistantActivity::class.java else VoiceActivity::class.java
+        InstantActivity.startInstantly(context, Intent(context, activity))
     }
 
     fun editByVoice(spec: WidgetSpec) {
-        InstantActivity.startInstantly(context, VoiceActivity.edit(context, spec.file.name))
+        val intent = if (assistant.replacesVoice) AssistantActivity.edit(context, spec.file.name) else VoiceActivity.edit(context, spec.file.name)
+        InstantActivity.startInstantly(context, intent)
     }
 
     fun openFiles(path: String? = null) {

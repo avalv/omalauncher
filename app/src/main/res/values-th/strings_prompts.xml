@@ -33,4 +33,10 @@
     <string name="ai_model_opus">Opus</string>
     <string name="ai_model_sonnet">Sonnet</string>
     <string name="ai_model_haiku">Haiku</string>
+    <string name="ai_phone_model">โมเดลในโทรศัพท์</string>
+    <string name="ai_phone_model_about">ตอบในผู้ช่วยเมื่อโทรศัพท์ไม่มีอินเทอร์เน็ต: พูดคุยและจดโน้ตไว้ใน ~/notes ใช้หน่วยความจำประมาณ 3 GB ขณะทำงาน · %1$s</string>
+    <string name="ai_phone_model_memory">โมเดลนี้ต้องใช้โทรศัพท์ที่มีหน่วยความจำอย่างน้อย 8 GB</string>
+    <string name="ai_voice_app">ผู้ช่วยเสียง</string>
+    <string name="ai_voice_app_assistant">ผู้ช่วย · ของฟอร์กนี้: แชต เสียง เอเจนต์</string>
+    <string name="ai_voice_app_voice">Voice · ของผู้สร้าง</string>
 </resources>

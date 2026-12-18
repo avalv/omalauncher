@@ -231,4 +231,11 @@
     <string name="linux_app_uninstall_failed">无法卸载 %1$s</string>
     <string name="licenses_use_digital_eye">动态壁纸，作者 daniil43ru</string>
     <string name="licenses_use_jetbrains_mono">digital eye 壁纸中的数字</string>
+    <string name="linux_engine_title">Linux 引擎</string>
+    <string name="linux_engine_proot_about">久经验证</string>
+    <string name="linux_engine_burrow_about">新引擎：处理文件更快，更省电</string>
+    <string name="linux_engine_switching">正在切换引擎，Linux 将重新启动…</string>
+    <string name="linux_engine_failed">另一个引擎无法在此手机上启动，因此保留当前引擎。</string>
+    <string name="linux_engine_body">Linux 会重新启动：其应用、终端和编程智能体会关闭，正在进行的工作会中断。文件和程序会保留，随时可以切换回来。</string>
+    <string name="linux_engine_switch">切换到 %1$s</string>
 </resources>

@@ -33,4 +33,10 @@
     <string name="ai_model_opus">Opus</string>
     <string name="ai_model_sonnet">Sonnet</string>
     <string name="ai_model_haiku">Haiku</string>
+    <string name="ai_phone_model">Mô hình trên điện thoại</string>
+    <string name="ai_phone_model_about">Trả lời trong trợ lý khi điện thoại không có internet: trò chuyện và ghi chú trong ~/notes. Dùng khoảng 3 GB bộ nhớ khi hoạt động · %1$s</string>
+    <string name="ai_phone_model_memory">Mô hình cần điện thoại có ít nhất 8 GB bộ nhớ.</string>
+    <string name="ai_voice_app">trợ lý giọng nói</string>
+    <string name="ai_voice_app_assistant">Trợ lý · của bản fork này: trò chuyện, giọng nói, tác tử</string>
+    <string name="ai_voice_app_voice">Voice · của tác giả</string>
 </resources>

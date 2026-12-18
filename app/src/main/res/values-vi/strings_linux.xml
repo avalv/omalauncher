@@ -245,4 +245,11 @@
     <string name="linux_app_uninstall_failed">không gỡ cài đặt được %1$s</string>
     <string name="licenses_use_digital_eye">hình nền động của daniil43ru</string>
     <string name="licenses_use_jetbrains_mono">chữ số trong hình nền digital eye</string>
+    <string name="linux_engine_title">bộ máy Linux</string>
+    <string name="linux_engine_proot_about">đã kiểm chứng</string>
+    <string name="linux_engine_burrow_about">mới: xử lý tệp nhanh hơn, ít tốn pin hơn</string>
+    <string name="linux_engine_switching">đang đổi bộ máy, Linux khởi động lại…</string>
+    <string name="linux_engine_failed">Bộ máy kia không chạy được trên điện thoại này nên giữ nguyên bộ máy hiện tại.</string>
+    <string name="linux_engine_body">Linux sẽ khởi động lại: ứng dụng, terminal và tác tử của nó sẽ đóng, việc đang làm bị dừng. Tệp và chương trình vẫn còn, bạn có thể đổi lại bất cứ lúc nào.</string>
+    <string name="linux_engine_switch">chuyển sang %1$s</string>
 </resources>

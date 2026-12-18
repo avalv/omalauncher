@@ -1,5 +1,7 @@
 package dev.omalauncher.ui.settings
 
+import androidx.compose.ui.platform.LocalContext
+import dev.omalauncher.assistant.PhoneModel
 import dev.omalauncher.theme.Style
 import dev.omalauncher.ui.LocalPanelScrollEnd
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +64,7 @@ fun AgentsScreen(
     val scope = rememberCoroutineScope()
     var agentsOpen by rememberSaveable { mutableStateOf(true) }
     var promptsOpen by rememberSaveable { mutableStateOf(false) }
+    var phoneOpen by rememberSaveable { mutableStateOf(false) }
     var widgetsOpen by rememberSaveable { mutableStateOf(false) }
     val list = rememberLazyListState()
     val promptAgent: (String, (String) -> String) -> Unit = { title, command ->
@@ -74,6 +77,12 @@ fun AgentsScreen(
     }
     OverlayPanel(stringResource(R.string.ai_title), onDismiss, contentWidth = ReadingWidth, scrollsUnderBars = true) {
         LazyColumn(state = list, contentPadding = LocalPanelScrollEnd.current, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item(key = "voice-app") {
+                val assistant = runtime.assistant
+                val names = listOf(stringResource(R.string.ai_voice_app_assistant), stringResource(R.string.ai_voice_app_voice))
+                val picked = if (assistant.replacesVoice) 0 else 1
+                StyleOption(R.string.ai_voice_app, names, picked, names[picked]) { assistant.chooseReplacesVoice(it == 0) }
+            }
             item(key = "agents-head") { SectionHead(stringResource(R.string.ai_agents), agentsOpen) { agentsOpen = !agentsOpen } }
             if (agentsOpen) {
                 item(key = "agents-intro") { Intro(stringResource(R.string.agents_intro)) }
@@ -86,6 +95,16 @@ fun AgentsScreen(
                         onRemove = { scope.launch { store.remove(agent) } },
                         onOpen = { onOpen(agent) },
                     )
+                }
+            }
+            item(key = "phone-model-head") { SectionHead(stringResource(R.string.ai_phone_model), phoneOpen) { phoneOpen = !phoneOpen } }
+            if (phoneOpen) {
+                item(key = "phone-model") {
+                    if (PhoneModel.fits(LocalContext.current)) {
+                        ModelRow(PhoneModel.NAME, PhoneModel.files, null, R.string.ai_phone_model_about)
+                    } else {
+                        Intro(stringResource(R.string.ai_phone_model_memory))
+                    }
                 }
             }
             item(key = "prompts-head") { SectionHead(stringResource(R.string.prompts_title), promptsOpen) { promptsOpen = !promptsOpen } }

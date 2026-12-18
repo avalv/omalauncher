@@ -976,7 +976,7 @@ private fun CountOption(
 }
 
 @Composable
-private fun StyleOption(
+internal fun StyleOption(
     @StringRes label: Int,
     options: List<String>,
     selected: Int,

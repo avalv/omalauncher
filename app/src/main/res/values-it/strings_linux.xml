@@ -240,4 +240,11 @@
     <string name="linux_app_uninstall_failed">impossibile disinstallare %1$s</string>
     <string name="licenses_use_digital_eye">sfondo animato di daniil43ru</string>
     <string name="licenses_use_jetbrains_mono">cifre dello sfondo digital eye</string>
+    <string name="linux_engine_title">motore Linux</string>
+    <string name="linux_engine_proot_about">collaudato</string>
+    <string name="linux_engine_burrow_about">nuovo: più veloce con i file, consuma meno batteria</string>
+    <string name="linux_engine_switching">cambio motore, Linux si riavvia…</string>
+    <string name="linux_engine_failed">L\'altro motore non si è avviato su questo telefono, quindi resta questo.</string>
+    <string name="linux_engine_body">Linux si riavvia: le sue app, i terminali e gli agenti si chiudono e il loro lavoro si interrompe. File e programmi restano, e puoi tornare indietro quando vuoi.</string>
+    <string name="linux_engine_switch">passa a %1$s</string>
 </resources>

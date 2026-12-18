@@ -33,4 +33,10 @@
     <string name="ai_model_opus">Opus</string>
     <string name="ai_model_sonnet">Sonnet</string>
     <string name="ai_model_haiku">Haiku</string>
+    <string name="ai_phone_model">Modell a telefonon</string>
+    <string name="ai_phone_model_about">Ez válaszol az asszisztensben, amikor a telefonnak nincs internete: beszélget, és jegyzeteket vezet a ~/notes mappában. Működés közben kb. 3 GB memóriát használ · %1$s</string>
+    <string name="ai_phone_model_memory">A modellhez legalább 8 GB memóriájú telefon kell.</string>
+    <string name="ai_voice_app">hangasszisztens</string>
+    <string name="ai_voice_app_assistant">Asszisztens · ebből a forkból: csevegés, hang, ügynök</string>
+    <string name="ai_voice_app_voice">Voice · a szerzőé</string>
 </resources>

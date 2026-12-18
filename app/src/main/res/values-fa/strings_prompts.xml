@@ -33,4 +33,10 @@
     <string name="ai_model_opus">Opus</string>
     <string name="ai_model_sonnet">Sonnet</string>
     <string name="ai_model_haiku">Haiku</string>
+    <string name="ai_phone_model">مدل روی گوشی</string>
+    <string name="ai_phone_model_about">وقتی گوشی اینترنت ندارد در دستیار پاسخ می‌دهد: گفتگو می‌کند و یادداشت‌ها را در ~/notes نگه می‌دارد. هنگام کار حدود ۳ گیگابایت حافظه می‌گیرد · %1$s</string>
+    <string name="ai_phone_model_memory">این مدل به گوشی‌ای با دست‌کم ۸ گیگابایت حافظه نیاز دارد.</string>
+    <string name="ai_voice_app">دستیار صوتی</string>
+    <string name="ai_voice_app_assistant">دستیار · از این فورک: گفتگو، صدا، عامل</string>
+    <string name="ai_voice_app_voice">Voice · از سازنده</string>
 </resources>

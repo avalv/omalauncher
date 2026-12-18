@@ -236,4 +236,11 @@
     <string name="linux_app_uninstall_failed">%1$s konnte nicht deinstalliert werden</string>
     <string name="licenses_use_digital_eye">animierter hintergrund von daniil43ru</string>
     <string name="licenses_use_jetbrains_mono">ziffern im hintergrund digital eye</string>
+    <string name="linux_engine_title">Linux-Engine</string>
+    <string name="linux_engine_proot_about">bewährt</string>
+    <string name="linux_engine_burrow_about">neu: schneller mit Dateien, braucht weniger Akku</string>
+    <string name="linux_engine_switching">Engine wird gewechselt, Linux startet neu…</string>
+    <string name="linux_engine_failed">Die andere Engine ist auf diesem Handy nicht gestartet, also bleibt diese.</string>
+    <string name="linux_engine_body">Linux startet neu: Seine Apps, Terminals und Coding-Agenten schließen sich, und ihre Arbeit bricht ab. Deine Dateien und Programme bleiben, und du kannst jederzeit zurückwechseln.</string>
+    <string name="linux_engine_switch">zu %1$s wechseln</string>
 </resources>

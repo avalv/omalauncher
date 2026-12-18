@@ -33,4 +33,10 @@
     <string name="ai_model_opus">Opus</string>
     <string name="ai_model_sonnet">Sonnet</string>
     <string name="ai_model_haiku">Haiku</string>
+    <string name="ai_phone_model">Modelo en el teléfono</string>
+    <string name="ai_phone_model_about">Responde en el asistente cuando el teléfono no tiene internet: conversa y guarda notas en ~/notes. Usa unos 3 GB de memoria mientras trabaja · %1$s</string>
+    <string name="ai_phone_model_memory">El modelo necesita un teléfono con al menos 8 GB de memoria.</string>
+    <string name="ai_voice_app">asistente de voz</string>
+    <string name="ai_voice_app_assistant">Asistente · de este fork: chat, voz, agente</string>
+    <string name="ai_voice_app_voice">Voice · el del autor</string>
 </resources>

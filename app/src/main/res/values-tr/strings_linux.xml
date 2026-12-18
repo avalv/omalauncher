@@ -235,4 +235,11 @@
     <string name="linux_app_uninstall_failed">%1$s kaldırılamadı</string>
     <string name="licenses_use_digital_eye">hareketli duvar kâğıdı, yapan: daniil43ru</string>
     <string name="licenses_use_jetbrains_mono">digital eye duvar kâğıdındaki rakamlar</string>
+    <string name="linux_engine_title">Linux motoru</string>
+    <string name="linux_engine_proot_about">denenmiş</string>
+    <string name="linux_engine_burrow_about">yeni: dosyalarda daha hızlı, daha az pil harcar</string>
+    <string name="linux_engine_switching">motor değişiyor, Linux yeniden başlıyor…</string>
+    <string name="linux_engine_failed">Diğer motor bu telefonda başlamadı, bu yüzden bu kalıyor.</string>
+    <string name="linux_engine_body">Linux yeniden başlar: uygulamaları, terminalleri ve kodlama ajanları kapanır, yaptıkları iş kesilir. Dosyaların ve programların kalır, istediğin zaman geri dönebilirsin.</string>
+    <string name="linux_engine_switch">%1$s motoruna geç</string>
 </resources>

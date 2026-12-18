@@ -231,4 +231,11 @@
     <string name="linux_app_uninstall_failed">gagal menguninstal %1$s</string>
     <string name="licenses_use_digital_eye">wallpaper animasi oleh daniil43ru</string>
     <string name="licenses_use_jetbrains_mono">angka di wallpaper digital eye</string>
+    <string name="linux_engine_title">mesin Linux</string>
+    <string name="linux_engine_proot_about">teruji</string>
+    <string name="linux_engine_burrow_about">baru: lebih cepat untuk file, lebih hemat baterai</string>
+    <string name="linux_engine_switching">mengganti mesin, Linux dimulai ulang…</string>
+    <string name="linux_engine_failed">Mesin yang lain tidak berjalan di ponsel ini, jadi yang ini tetap dipakai.</string>
+    <string name="linux_engine_body">Linux dimulai ulang: aplikasi, terminal, dan agennya ditutup, dan pekerjaannya terhenti. File dan program tetap ada, dan Anda bisa kembali kapan saja.</string>
+    <string name="linux_engine_switch">ganti ke %1$s</string>
 </resources>
