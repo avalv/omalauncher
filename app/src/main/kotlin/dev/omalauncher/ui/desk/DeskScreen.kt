@@ -243,8 +243,6 @@ class DeskScreen(
         b.addView(battery, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, style.dp(22)))
         clock = style.text("", 12.5f, style.text, bold = true)
         clock.setPadding(style.dp(8), 0, style.dp(6), 0)
-        style.hoverable(clock, 6f)
-        clock.setOnClickListener { openOverview() }
         b.addView(clock, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, style.dp(22)))
         return b
     }
@@ -302,6 +300,10 @@ class DeskScreen(
         layer.addView(w, FrameLayout.LayoutParams(at.width(), at.height()))
         w.x = at.left.toFloat()
         w.y = at.top.toFloat()
+        w.alpha = 0f
+        w.scaleX = 0.96f
+        w.scaleY = 0.96f
+        w.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(150).setInterpolator(DecelerateInterpolator()).start()
         windows += w
         focus(w)
         dock.rebuild()

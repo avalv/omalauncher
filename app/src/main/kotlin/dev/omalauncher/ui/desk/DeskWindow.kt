@@ -43,9 +43,17 @@ class DeskWindow(
         frame.elevation = style.dp(10).toFloat()
         bar.gravity = Gravity.CENTER_VERTICAL
         bar.setPadding(style.dp(12), 0, style.dp(10), 0)
-        bar.addView(light(style.red) { close() })
-        bar.addView(light(style.yellow) { minimize() })
-        bar.addView(light(style.green) { toggleFullscreen() })
+        val lights = listOf(light(style.red, Glyph.Kind.CLOSE) { close() }, light(style.yellow, Glyph.Kind.MINUS) { minimize() }, light(style.green, Glyph.Kind.EXPAND) { toggleFullscreen() })
+        lights.forEach { light ->
+            bar.addView(light)
+            light.setOnHoverListener { _, e ->
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_HOVER_ENTER -> lights.forEach { (it as ImageView).imageAlpha = 255 }
+                    MotionEvent.ACTION_HOVER_EXIT -> lights.forEach { (it as ImageView).imageAlpha = 0 }
+                }
+                false
+            }
+        }
         val icon = ImageView(context).apply { setImageDrawable(content.icon) }
         bar.addView(icon, LinearLayout.LayoutParams(style.dp(16), style.dp(16)).apply { leftMargin = style.dp(12) })
         title = style.text(content.title, 12.5f, style.textDim, bold = true)
@@ -70,12 +78,16 @@ class DeskWindow(
 
     private fun light(
         color: Int,
+        glyph: Glyph.Kind,
         action: () -> Unit,
-    ) = View(context).apply {
-        background = style.round(color, 7f)
-        setOnClickListener { action() }
-        layoutParams = LinearLayout.LayoutParams(style.dp(12), style.dp(12)).apply { rightMargin = style.dp(8) }
-    }
+    ): View =
+        ImageView(context).apply {
+            background = style.round(color, 7f)
+            setImageDrawable(Glyph(glyph, 0xB0000000.toInt(), 2.6f))
+            imageAlpha = 0
+            setOnClickListener { action() }
+            layoutParams = LinearLayout.LayoutParams(style.dp(12), style.dp(12)).apply { rightMargin = style.dp(8) }
+        }
 
     fun focused(on: Boolean) {
         frame.elevation = style.dp(if (on) 22 else 8).toFloat()
