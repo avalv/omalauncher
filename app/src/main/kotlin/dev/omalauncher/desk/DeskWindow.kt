@@ -28,6 +28,7 @@ class DeskWindow(
     var fullscreen = false
         private set
     var restore: Rect? = null
+    private var beforeFullscreen: Rect? = null
     var snapshot: Bitmap? = null
     var scalePercent = 100
     val border = style.dp(6)
@@ -162,7 +163,7 @@ class DeskWindow(
     fun toggleFullscreen() {
         if (!fullscreen) {
             screen.focus(this)
-            if (restore == null) restore = bounds()
+            beforeFullscreen = bounds()
             fullscreen = true
             bar.visibility = GONE
             frame.background = null
@@ -174,8 +175,8 @@ class DeskWindow(
             bar.visibility = VISIBLE
             frame.background = style.round(style.chrome, 11f, style.line)
             setPadding(border, border, border, border)
-            restore?.let(::place)
-            restore = null
+            beforeFullscreen?.let(::place)
+            beforeFullscreen = null
             screen.exitFullscreen(this)
         }
     }

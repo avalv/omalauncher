@@ -153,6 +153,8 @@ class Switcher(
         render()
     }
 
+    fun refresh() = render()
+
     fun step(delta: Int) {
         if (order.isEmpty()) return
         index = ((index + delta) % order.size + order.size) % order.size

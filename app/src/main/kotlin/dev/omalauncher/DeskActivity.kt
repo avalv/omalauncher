@@ -69,7 +69,9 @@ class DeskActivity :
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        host = (application as App).runtime.desk
+        val runtime = (application as App).runtime
+        runtime.start()
+        host = runtime.desk
         host.activity = this
         style = DeskStyle(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

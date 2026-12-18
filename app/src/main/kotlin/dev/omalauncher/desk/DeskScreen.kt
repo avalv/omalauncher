@@ -34,6 +34,7 @@ import dev.omalauncher.desk.ui.MenuItem
 import dev.omalauncher.desk.ui.PointerView
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.coroutines.launch
 import kotlin.concurrent.thread
 
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
@@ -156,11 +157,18 @@ class DeskScreen(
             if (prefs.dockAutoHide) dock.hideNow()
         }
         context.registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        themeWatch =
+            host.scope.launch {
+                androidx.compose.runtime.snapshotFlow { host.runtime.themes.backdrop?.path }.collect { loadWallpaper() }
+            }
         tick()
         refreshSound()
     }
 
+    private var themeWatch: kotlinx.coroutines.Job? = null
+
     override fun onStop() {
+        themeWatch?.cancel()
         runCatching { context.unregisterReceiver(batteryReceiver) }
         windows.toList().forEach { it.close() }
         super.onStop()
@@ -814,7 +822,9 @@ class DeskScreen(
         switcher = s
         root.addView(s, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         val order = mru()
-        top()?.grabSnapshot { s.open(order) } ?: s.open(order)
+        s.open(order)
+        var left = order.count { !it.minimized }
+        order.filter { !it.minimized }.forEach { w -> w.grabSnapshot { if (--left == 0 && switcher === s) s.refresh() } }
     }
 
     fun stepSwitcher(delta: Int) = switcher?.step(delta)

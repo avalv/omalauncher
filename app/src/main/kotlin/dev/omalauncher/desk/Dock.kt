@@ -68,26 +68,30 @@ class Dock(
         if (minimized.isNotEmpty()) {
             addView(separator())
             for (w in minimized) {
+                val box = FrameLayout(context)
                 val thumb = w.snapshot
-                val v =
+                val image =
                     ImageView(context).apply {
                         if (thumb != null) setImageBitmap(thumb) else setImageDrawable(w.content.icon)
                         scaleType = ImageView.ScaleType.CENTER_CROP
-                        background = style.round(0xFF000000.toInt(), 6f)
+                        background = style.round(0xFF000000.toInt(), 6f, style.line)
                         clipToOutline = true
-                        setOnClickListener { screen.focus(w) }
                     }
-                addView(v, margins(iconSize, (iconSize * 0.75f).toInt()))
+                box.addView(image, FrameLayout.LayoutParams(iconSize, (iconSize * 0.72f).toInt(), Gravity.CENTER))
+                val badge = ImageView(context).apply { setImageDrawable(w.content.icon) }
+                box.addView(badge, FrameLayout.LayoutParams(style.dp(20), style.dp(20), Gravity.BOTTOM or Gravity.END))
+                box.contentDescription = w.title.text
+                box.setOnClickListener { screen.focus(w) }
+                box.setOnHoverListener { view, e ->
+                    when (e.actionMasked) {
+                        MotionEvent.ACTION_HOVER_ENTER -> screen.showTip(w.title.text.toString(), view, side)
+                        MotionEvent.ACTION_HOVER_EXIT -> screen.hideTip()
+                    }
+                    false
+                }
+                addView(box, LayoutParams(iconSize + style.dp(10), iconSize + style.dp(6)))
             }
         }
-    }
-
-    private fun margins(
-        w: Int,
-        h: Int,
-    ) = LayoutParams(w, h).apply {
-        val m = style.dp(4)
-        if (vertical) setMargins(0, m, 0, m) else setMargins(m, 0, m, 0)
     }
 
     private fun separator() =

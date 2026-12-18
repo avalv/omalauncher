@@ -1,8 +1,6 @@
 package dev.omalauncher.desk
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import android.view.KeyEvent
 import android.view.View
@@ -69,16 +67,6 @@ class TerminalContent(
         runtime.keyboard.target = terminalView
         runtime.keyboard.type(value)
         return true
-    }
-
-    override fun snapshot(done: (Bitmap?) -> Unit) {
-        if (terminalView.width < 2) return done(null)
-        val scale = minOf(1f, AndroidContent.SNAPSHOT_WIDTH / terminalView.width)
-        val bitmap = Bitmap.createBitmap((terminalView.width * scale).toInt(), (terminalView.height * scale).toInt(), Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        canvas.scale(scale, scale)
-        terminalView.draw(canvas)
-        done(bitmap)
     }
 
     override fun closed() {
