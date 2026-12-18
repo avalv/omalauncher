@@ -33,10 +33,10 @@ import dev.omalauncher.voice.ModelFiles
 import java.text.Collator
 import java.util.Locale
 import dev.omalauncher.ui.BracketAction
-import dev.omalauncher.ui.LauncherStyle
+import dev.omalauncher.theme.LauncherStyle
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
-import dev.omalauncher.ui.Palette
+import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.card

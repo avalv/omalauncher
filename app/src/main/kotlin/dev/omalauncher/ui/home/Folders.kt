@@ -68,19 +68,20 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import dev.omalauncher.R
 import dev.omalauncher.theme.Style
-import dev.omalauncher.ui.LauncherStyle
-import dev.omalauncher.ui.Mono
-import dev.omalauncher.ui.Palette
-import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.frame
-import dev.omalauncher.ui.holdsKeys
 import dev.omalauncher.widgets.Folder
-import dev.omalauncher.widgets.HomeFile
 import dev.omalauncher.widgets.HomeItem
-import dev.omalauncher.widgets.render.frost
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import dev.omalauncher.theme.LauncherStyle
+import dev.omalauncher.ui.Mono
+import dev.omalauncher.theme.Palette
+import dev.omalauncher.ui.TextSize
+import dev.omalauncher.ui.frame
+import dev.omalauncher.ui.holdsKeys
+import dev.omalauncher.widgets.HomeFile
+import dev.omalauncher.widgets.render.frost
+import dev.omalauncher.apps.initials
 
 @Composable
 fun FolderTile(

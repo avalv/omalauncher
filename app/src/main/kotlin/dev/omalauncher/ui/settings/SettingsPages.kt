@@ -1,5 +1,6 @@
 package dev.omalauncher.ui.settings
 
+import dev.omalauncher.SettingsPage
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.checkSecretsCommand
 import dev.omalauncher.widgets.publishWidgetCommand
@@ -21,41 +22,11 @@ import androidx.compose.ui.Modifier
 import dev.omalauncher.Runtime
 import dev.omalauncher.linux.LinuxState
 import dev.omalauncher.ui.LocalPanelBack
-import dev.omalauncher.ui.Palette
+import dev.omalauncher.theme.Palette
 import dev.omalauncher.ui.home.GesturesScreen
 import dev.omalauncher.ui.home.PagesScreen
 import dev.omalauncher.ui.store.ShareWidgetScreen
 import dev.omalauncher.ui.store.StoreScreen
-
-enum class SettingsPage {
-    Settings,
-    Style,
-
-    Pages,
-
-    Themes,
-    Agents,
-    Store,
-
-    FaceStore,
-
-    AppStore,
-    Packages,
-
-    Linux,
-    Licenses,
-    Gestures,
-
-    Permissions,
-
-    Computers,
-
-    Hearing,
-    Translation,
-    HallOfFame,
-
-    PanelStore,
-}
 
 fun SnapshotStateList<SettingsPage>.push(page: SettingsPage) {
     val at = indexOf(page)
@@ -121,9 +92,9 @@ private fun SettingsPage(
                 onGestures = { stack.push(SettingsPage.Gestures) },
                 onPermissions = { stack.push(SettingsPage.Permissions) },
                 onComputers = { stack.push(SettingsPage.Computers) },
+                onHallOfFame = { stack.push(SettingsPage.HallOfFame) },
                 onHearing = { stack.push(SettingsPage.Hearing) },
                 onTranslation = { stack.push(SettingsPage.Translation) },
-                onHallOfFame = { stack.push(SettingsPage.HallOfFame) },
             )
         SettingsPage.Style -> StyleScreen(runtime, onDismiss = close, onBrowse = { stack.push(SettingsPage.Themes) }, onAgent = ::agent)
         SettingsPage.Pages -> {
@@ -131,6 +102,8 @@ private fun SettingsPage(
             PagesScreen(runtime, onDismiss = close, onAgent = ::agent, onShare = { sharing = it })
             sharing?.let { spec -> ShareOwl(runtime, spec, ::agent) { sharing = null } }
         }
+        SettingsPage.Hearing -> HearingScreen(onDismiss = close)
+        SettingsPage.Translation -> TranslationScreen(onDismiss = close)
         SettingsPage.Themes -> ThemeCatalogScreen(runtime.themes, onDismiss = close)
         SettingsPage.Agents ->
             if (!linuxInstalled) {
@@ -160,8 +133,6 @@ private fun SettingsPage(
         }
         SettingsPage.Permissions -> PermissionsScreen(runtime, onDismiss = close)
         SettingsPage.Computers -> LinkedComputersScreen(runtime, onDismiss = close, onLinux = { stack.push(SettingsPage.Linux) })
-        SettingsPage.Hearing -> HearingScreen(onDismiss = close)
-        SettingsPage.Translation -> TranslationScreen(onDismiss = close)
         SettingsPage.HallOfFame -> HallOfFameScreen(runtime.hallOfFame, onDismiss = close)
     }
 }

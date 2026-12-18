@@ -165,13 +165,13 @@ internal fun FollowEnd(
                     .align(androidx.compose.ui.Alignment.BottomCenter)
                     .padding(bottom = 8.dp)
                     .size(36.dp)
-                    .background(dev.omalauncher.ui.Palette.accent, androidx.compose.foundation.shape.CircleShape)
+                    .background(dev.omalauncher.theme.Palette.accent, androidx.compose.foundation.shape.CircleShape)
                     .clickable {
                         stuck = true
                         scope.launch { state.animateScrollTo(state.maxValue) }
                     },
                 contentAlignment = androidx.compose.ui.Alignment.Center,
-            ) { dev.omalauncher.ui.Symbol(dev.omalauncher.ui.Glyph.ChevronDown, dev.omalauncher.ui.Palette.background) }
+            ) { dev.omalauncher.ui.Symbol(dev.omalauncher.ui.Glyph.ChevronDown, dev.omalauncher.theme.Palette.background) }
         }
     }
 }
@@ -184,8 +184,8 @@ internal fun MarkdownNode(
     style: androidx.compose.ui.text.TextStyle,
     modifier: androidx.compose.ui.Modifier,
 ) {
-    val accent = dev.omalauncher.ui.Palette.accent
-    val muted = dev.omalauncher.ui.Palette.muted
+    val accent = dev.omalauncher.theme.Palette.accent
+    val muted = dev.omalauncher.theme.Palette.muted
     val rendered = androidx.compose.runtime.remember(text, accent, muted) { Markdown.render(text, MarkdownLook(accent, muted, muted.copy(alpha = 0.22f))) }
     androidx.compose.foundation.text.BasicText(rendered, modifier, style = style)
 }

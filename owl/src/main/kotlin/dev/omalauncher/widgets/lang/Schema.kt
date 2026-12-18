@@ -145,7 +145,8 @@ internal val SINCE =
         mapOf("launcher(\"lock\")" to 30) +
         listOf("screenRadius", RADIUS_SCREEN).associateWith { 31 } +
         listOf("pickImage", PICK_INTO_STATE).associateWith { 31 } +
-        mapOf(STORE_ACTION to 32, WALLPAPER_FILE to 32)
+        mapOf(STORE_ACTION to 32, WALLPAPER_FILE to 32) +
+        listOf("android.acceleration", "android.environment", "android.compass", "android.steps", "steps", "android.motion.spin").associateWith { 33 }
 
 const val STORE_APP = "launcher:store"
 
@@ -305,9 +306,9 @@ internal const val AGENT_COMMAND = "talk with Claude Code or Codex in this Linux
 val AGENTS = setOf("claude", "codex")
 
 /** Asked for only from a tap, never a press or a trigger: the compiler and WidgetInstance both check. */
-val ASKS = setOf("location", "calendar", "airpods", "volume", "calls", "sms")
+val ASKS = setOf("location", "calendar", "airpods", "volume", "calls", "sms", "steps")
 
-internal val ANDROID = setOf("battery", "device", "media", "notifications", "volume", "system", "network", "power", "sim", "alarm", "modes", "apps", "agents", "recent", "drawer", "modifiers", "speech", "location", "airpods", "calendar", "motion", "strip", "calls", "sms", "speak", "translate")
+internal val ANDROID = setOf("battery", "device", "media", "notifications", "volume", "system", "network", "power", "sim", "alarm", "modes", "apps", "agents", "recent", "drawer", "modifiers", "speech", "location", "airpods", "calendar", "motion", "strip", "calls", "sms", "acceleration", "environment", "compass", "steps", "speak", "translate")
 
 internal class Words(
     val words: Set<String>,
@@ -385,6 +386,7 @@ internal val ACTION_WORDS =
         "latch" to KeyNames.latches.toSet().let { Words(it, "latch takes ${it.joinToString()}, and optionally once, locked or off") },
         "translation" to setOf("download").let { Words(it, "translation takes download and a language: translation(\"download\", \"zh-TW\"); its progress is in source x = android.translate, x.packs") },
         "location" to setOf("request", "precise").let { Words(it, "location takes request, or precise for the exact location; where the phone is is in source x = android.location") },
+        "steps" to setOf("request").let { Words(it, "steps takes request; the steps are in source x = android.steps") },
         "calendar" to
             Words(
                 setOf("request", "open"),

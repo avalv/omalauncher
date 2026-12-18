@@ -12,7 +12,7 @@ import dev.omalauncher.system.AppLanguage
 import dev.omalauncher.ui.KeyIndicated
 import dev.omalauncher.ui.LauncherDirection
 import dev.omalauncher.ui.OpenFileDialog
-import dev.omalauncher.ui.files.mimeOf
+import dev.omalauncher.storage.mimeOf
 import java.io.File
 
 class OpenFileActivity : ComponentActivity() {
