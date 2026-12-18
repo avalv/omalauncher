@@ -37,6 +37,8 @@
     <string name="ai_phone_model_about">Antwortet im Assistenten, wenn das Handy kein Internet hat: redet und führt Notizen in ~/notes. Braucht dabei etwa 3 GB Speicher · %1$s</string>
     <string name="ai_phone_model_memory">Das Modell braucht ein Handy mit mindestens 8 GB Speicher.</string>
     <string name="ai_voice_app">Sprachassistent</string>
-    <string name="ai_voice_app_assistant">Assistent · aus diesem Fork: Chat, Stimme, Agent</string>
-    <string name="ai_voice_app_voice">Voice · vom Autor</string>
+    <string name="ai_voice_app_assistant">Chat, Stimme und Agent, antwortet auch offline</string>
+    <string name="ai_voice_app_voice">Vom Autor</string>
+    <string name="ai_voice_app_picked">aktiv</string>
+    <string name="ai_voice_app_pick">wählen</string>
 </resources>

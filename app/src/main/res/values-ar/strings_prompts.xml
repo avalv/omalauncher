@@ -37,6 +37,8 @@
     <string name="ai_phone_model_about">يجيب في المساعد عندما لا يكون الهاتف متصلاً بالإنترنت: يتحدث ويدوّن الملاحظات في ~/notes. يستخدم نحو 3 غيغابايت من الذاكرة أثناء عمله · %1$s</string>
     <string name="ai_phone_model_memory">يحتاج النموذج إلى هاتف بذاكرة 8 غيغابايت على الأقل.</string>
     <string name="ai_voice_app">المساعد الصوتي</string>
-    <string name="ai_voice_app_assistant">المساعد · من هذا الفرع: دردشة وصوت ووكيل</string>
-    <string name="ai_voice_app_voice">Voice · من المؤلف</string>
+    <string name="ai_voice_app_assistant">دردشة وصوت ووكيل، ويجيب دون اتصال أيضاً</string>
+    <string name="ai_voice_app_voice">من المؤلف</string>
+    <string name="ai_voice_app_picked">قيد الاستخدام</string>
+    <string name="ai_voice_app_pick">اختيار</string>
 </resources>

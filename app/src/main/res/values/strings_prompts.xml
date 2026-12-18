@@ -34,10 +34,12 @@
     <string name="ai_model_opus">Opus</string>
     <string name="ai_model_sonnet">Sonnet</string>
     <string name="ai_model_haiku">Haiku</string>
-    <string name="ai_phone_model">Model on the phone</string>
+    <string name="ai_phone_model">model on the phone</string>
     <string name="ai_phone_model_about">Answers in the assistant when the phone has no internet: talks and keeps notes in ~/notes. Uses about 3 GB of memory while it works · %1$s</string>
     <string name="ai_phone_model_memory">The model needs a phone with at least 8 GB of memory.</string>
     <string name="ai_voice_app">voice assistant</string>
-    <string name="ai_voice_app_assistant">Assistant · this fork\'s: chat, voice, agent</string>
-    <string name="ai_voice_app_voice">Voice · the author\'s</string>
+    <string name="ai_voice_app_assistant">Chat, voice and the agent; answers offline too</string>
+    <string name="ai_voice_app_voice">The author\'s</string>
+    <string name="ai_voice_app_picked">in use</string>
+    <string name="ai_voice_app_pick">use</string>
 </resources>

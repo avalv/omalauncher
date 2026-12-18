@@ -62,7 +62,8 @@ fun AgentsScreen(
 ) {
     val store = runtime.agents
     val scope = rememberCoroutineScope()
-    var agentsOpen by rememberSaveable { mutableStateOf(true) }
+    var voiceOpen by rememberSaveable { mutableStateOf(false) }
+    var agentsOpen by rememberSaveable { mutableStateOf(false) }
     var promptsOpen by rememberSaveable { mutableStateOf(false) }
     var phoneOpen by rememberSaveable { mutableStateOf(false) }
     var widgetsOpen by rememberSaveable { mutableStateOf(false) }
@@ -77,11 +78,10 @@ fun AgentsScreen(
     }
     OverlayPanel(stringResource(R.string.ai_title), onDismiss, contentWidth = ReadingWidth, scrollsUnderBars = true) {
         LazyColumn(state = list, contentPadding = LocalPanelScrollEnd.current, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item(key = "voice-app") {
-                val assistant = runtime.assistant
-                val names = listOf(stringResource(R.string.ai_voice_app_assistant), stringResource(R.string.ai_voice_app_voice))
-                val picked = if (assistant.replacesVoice) 0 else 1
-                StyleOption(R.string.ai_voice_app, names, picked, names[picked]) { assistant.chooseReplacesVoice(it == 0) }
+            item(key = "voice-head") { SectionHead(stringResource(R.string.ai_voice_app), voiceOpen) { voiceOpen = !voiceOpen } }
+            if (voiceOpen) {
+                item(key = "voice-assistant") { VoiceAppRow(stringResource(R.string.assistant_title), stringResource(R.string.ai_voice_app_assistant), runtime.assistant.replacesVoice) { runtime.assistant.chooseReplacesVoice(true) } }
+                item(key = "voice-author") { VoiceAppRow(stringResource(R.string.activity_voice), stringResource(R.string.ai_voice_app_voice), !runtime.assistant.replacesVoice) { runtime.assistant.chooseReplacesVoice(false) } }
             }
             item(key = "agents-head") { SectionHead(stringResource(R.string.ai_agents), agentsOpen) { agentsOpen = !agentsOpen } }
             if (agentsOpen) {
@@ -153,6 +153,31 @@ private fun SectionHead(
 
 @Composable
 private fun Intro(text: String) = BasicText(text, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+
+@Composable
+private fun VoiceAppRow(
+    name: String,
+    about: String,
+    picked: Boolean,
+    onPick: () -> Unit,
+) {
+    Column(Modifier.card(10.dp)) {
+        ActionsRow(
+            actions = {
+                if (picked) {
+                    BasicText(stringResource(R.string.ai_voice_app_picked), style = Mono.copy(color = Palette.green))
+                } else {
+                    BracketAction(stringResource(R.string.ai_voice_app_pick), Palette.accent, Modifier.takesPassedKeys().passesKeys(), onPick)
+                }
+            },
+        ) {
+            Column {
+                BasicText(name, style = Mono.copy(fontSize = TextSize.Item))
+                BasicText(about, style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
+            }
+        }
+    }
+}
 
 @Composable
 private fun AgentRow(

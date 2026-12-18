@@ -106,6 +106,8 @@
     <string name="permissions_steps">體能活動</string>
     <string name="permissions_steps_uses">你今天的步數，來自計步器 · 步數小工具 · AI 代理用 omalauncher steps</string>
     <string name="ai_voice_app">語音助理</string>
-    <string name="ai_voice_app_assistant">助理 · 本分支：聊天、語音、代理</string>
-    <string name="ai_voice_app_voice">Voice · 原作者版</string>
+    <string name="ai_voice_app_assistant">聊天、語音和代理，離線也能回答</string>
+    <string name="ai_voice_app_voice">原作者版</string>
+    <string name="ai_voice_app_picked">使用中</string>
+    <string name="ai_voice_app_pick">選擇</string>
 </resources>

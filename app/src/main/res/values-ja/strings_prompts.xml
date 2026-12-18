@@ -37,6 +37,8 @@
     <string name="ai_phone_model_about">スマホがインターネットにつながっていないときにアシスタントで答えます：会話し、~/notes にメモを取ります。動作中は約 3 GB のメモリを使います · %1$s</string>
     <string name="ai_phone_model_memory">このモデルには 8 GB 以上のメモリを持つスマホが必要です。</string>
     <string name="ai_voice_app">音声アシスタント</string>
-    <string name="ai_voice_app_assistant">アシスタント · このフォーク版：チャット、音声、エージェント</string>
-    <string name="ai_voice_app_voice">Voice · 作者版</string>
+    <string name="ai_voice_app_assistant">チャット、音声、エージェント。オフラインでも応答</string>
+    <string name="ai_voice_app_voice">作者版</string>
+    <string name="ai_voice_app_picked">使用中</string>
+    <string name="ai_voice_app_pick">選ぶ</string>
 </resources>

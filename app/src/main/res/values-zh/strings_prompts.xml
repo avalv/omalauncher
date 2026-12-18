@@ -37,6 +37,8 @@
     <string name="ai_phone_model_about">手机没有网络时在助手中回答：聊天并在 ~/notes 中记笔记。工作时约占 3 GB 内存 · %1$s</string>
     <string name="ai_phone_model_memory">该模型需要至少 8 GB 内存的手机。</string>
     <string name="ai_voice_app">语音助手</string>
-    <string name="ai_voice_app_assistant">助手 · 本分支：聊天、语音、智能体</string>
-    <string name="ai_voice_app_voice">Voice · 原作者版</string>
+    <string name="ai_voice_app_assistant">聊天、语音和智能体，离线也能回答</string>
+    <string name="ai_voice_app_voice">原作者版</string>
+    <string name="ai_voice_app_picked">使用中</string>
+    <string name="ai_voice_app_pick">选择</string>
 </resources>
