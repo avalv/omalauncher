@@ -1,4 +1,4 @@
-package dev.omalauncher.desk.ui
+package dev.omalauncher.ui.desk.chrome
 
 import android.annotation.SuppressLint
 import android.graphics.Rect

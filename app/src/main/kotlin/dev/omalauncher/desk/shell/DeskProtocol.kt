@@ -28,6 +28,7 @@ object DeskProtocol {
     const val OP_RENAME = 2
     const val OP_MKDIR = 3
 
+    const val SHELL_CLASS = "dev.omalauncher.desk.shell.DeskShell"
     const val METHOD_ATTACH = "desk-shell"
     const val EXTRA_SHELL = "shell"
     const val EXTRA_APP = "app"

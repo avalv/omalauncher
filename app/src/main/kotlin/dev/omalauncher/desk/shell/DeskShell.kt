@@ -10,6 +10,7 @@ import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Binder
+import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.os.Looper
@@ -19,9 +20,11 @@ import android.view.InputEvent
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Surface
+import androidx.annotation.RequiresApi
 import java.lang.reflect.Method
 
-@SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi", "SoonBlockedPrivateApi")
+@SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi", "SoonBlockedPrivateApi", "WrongConstant")
+@RequiresApi(Build.VERSION_CODES.S)
 object DeskShell {
     private const val SHELL_UID = 2000
     private const val SHELL_PACKAGE = "com.android.shell"

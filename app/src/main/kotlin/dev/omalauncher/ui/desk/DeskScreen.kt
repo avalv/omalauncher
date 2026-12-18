@@ -1,4 +1,4 @@
-package dev.omalauncher.desk
+package dev.omalauncher.ui.desk
 
 import android.annotation.SuppressLint
 import android.app.Presentation
@@ -27,11 +27,11 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import dev.omalauncher.R
 import dev.omalauncher.desk.input.Touchpad
-import dev.omalauncher.desk.ui.DeskMenu
-import dev.omalauncher.desk.ui.DeskStyle
-import dev.omalauncher.desk.ui.Glyph
-import dev.omalauncher.desk.ui.MenuItem
-import dev.omalauncher.desk.ui.PointerView
+import dev.omalauncher.ui.desk.chrome.DeskMenu
+import dev.omalauncher.ui.desk.chrome.DeskStyle
+import dev.omalauncher.ui.desk.chrome.Glyph
+import dev.omalauncher.ui.desk.chrome.MenuItem
+import dev.omalauncher.ui.desk.chrome.PointerView
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.launch

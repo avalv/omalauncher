@@ -256,7 +256,7 @@ class Runtime(
 
     val linuxReady get() = linux
 
-    val desk by lazy { dev.omalauncher.desk.DeskHost(context, this) }
+    val desk by lazy { dev.omalauncher.ui.desk.DeskHost(context, this) }
 
     val linuxRunning get() = linux
 

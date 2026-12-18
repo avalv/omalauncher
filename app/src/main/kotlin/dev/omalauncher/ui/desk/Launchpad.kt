@@ -1,4 +1,4 @@
-package dev.omalauncher.desk
+package dev.omalauncher.ui.desk
 
 import android.annotation.SuppressLint
 import android.view.Gravity
@@ -10,8 +10,8 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import dev.omalauncher.R
-import dev.omalauncher.desk.ui.DeskStyle
-import dev.omalauncher.desk.ui.Glyph
+import dev.omalauncher.ui.desk.chrome.DeskStyle
+import dev.omalauncher.ui.desk.chrome.Glyph
 
 @SuppressLint("ViewConstructor")
 class Launchpad(

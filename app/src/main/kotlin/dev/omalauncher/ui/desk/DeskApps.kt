@@ -1,4 +1,4 @@
-package dev.omalauncher.desk
+package dev.omalauncher.ui.desk
 
 import android.content.ComponentName
 import android.content.Context
@@ -10,8 +10,8 @@ import android.graphics.drawable.LayerDrawable
 import androidx.compose.ui.graphics.asAndroidBitmap
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
-import dev.omalauncher.desk.ui.DeskStyle
-import dev.omalauncher.desk.ui.Glyph
+import dev.omalauncher.ui.desk.chrome.DeskStyle
+import dev.omalauncher.ui.desk.chrome.Glyph
 import dev.omalauncher.linux.LinuxApp
 
 class DeskApp(

@@ -1,4 +1,4 @@
-package dev.omalauncher.desk
+package dev.omalauncher.ui.desk
 
 import android.annotation.SuppressLint
 import android.graphics.Bitmap

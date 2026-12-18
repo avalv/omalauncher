@@ -20,16 +20,16 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import dev.omalauncher.desk.DeskHost
-import dev.omalauncher.desk.DeskPrefs
-import dev.omalauncher.desk.DeskScreen
+import dev.omalauncher.ui.desk.DeskHost
+import dev.omalauncher.ui.desk.DeskPrefs
+import dev.omalauncher.ui.desk.DeskScreen
 import dev.omalauncher.desk.input.PadGesture
 import dev.omalauncher.desk.input.PadOutput
 import dev.omalauncher.desk.input.PadScheduler
 import dev.omalauncher.desk.input.PadTuning
 import dev.omalauncher.desk.input.Touchpad
-import dev.omalauncher.desk.ui.DeskStyle
-import dev.omalauncher.desk.ui.Glyph
+import dev.omalauncher.ui.desk.chrome.DeskStyle
+import dev.omalauncher.ui.desk.chrome.Glyph
 import kotlin.concurrent.thread
 
 class DeskActivity :
@@ -155,6 +155,9 @@ class DeskActivity :
         }
         column.addView(keys, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1))
         setContentView(column)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT) { screen?.back() ?: finish() }
+        }
         monitorChanged()
         shellChanged()
         if (!host.shell.up && host.starter.paired) host.startShell(byUser = false)
@@ -273,20 +276,11 @@ class DeskActivity :
         val s = screen ?: return super.dispatchKeyEvent(event)
         val code = event.keyCode
         if (code == KeyEvent.KEYCODE_VOLUME_UP || code == KeyEvent.KEYCODE_VOLUME_DOWN || code == KeyEvent.KEYCODE_VOLUME_MUTE) return super.dispatchKeyEvent(event)
-        if (code == KeyEvent.KEYCODE_BACK) {
-            if (event.action == KeyEvent.ACTION_UP) s.back()
-            return true
-        }
         val hardware = event.device?.isVirtual == false
         if (!hardware) return super.dispatchKeyEvent(event)
         wake()
         s.key(event)
         return true
-    }
-
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        screen?.back() ?: super.onBackPressed()
     }
 
     override fun move(

@@ -1,4 +1,4 @@
-package dev.omalauncher.desk
+package dev.omalauncher.ui.desk
 
 import android.annotation.SuppressLint
 import android.graphics.Rect
@@ -10,9 +10,9 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import dev.omalauncher.R
-import dev.omalauncher.desk.ui.DeskStyle
-import dev.omalauncher.desk.ui.Glyph
-import dev.omalauncher.desk.ui.MenuItem
+import dev.omalauncher.ui.desk.chrome.DeskStyle
+import dev.omalauncher.ui.desk.chrome.Glyph
+import dev.omalauncher.ui.desk.chrome.MenuItem
 
 @SuppressLint("ViewConstructor")
 class Dock(

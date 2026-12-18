@@ -231,6 +231,6 @@ class ShellLink {
             apk: String,
             authority: String,
             pkg: String,
-        ) = "CLASSPATH=$apk setsid app_process / ${DeskShell::class.java.name} $authority $pkg"
+        ) = "CLASSPATH=$apk setsid app_process / ${DeskProtocol.SHELL_CLASS} $authority $pkg"
     }
 }

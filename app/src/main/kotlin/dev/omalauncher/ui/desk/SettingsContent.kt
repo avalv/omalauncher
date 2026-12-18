@@ -1,4 +1,4 @@
-package dev.omalauncher.desk
+package dev.omalauncher.ui.desk
 
 import android.annotation.SuppressLint
 import android.content.ClipData
@@ -11,7 +11,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import dev.omalauncher.R
-import dev.omalauncher.desk.ui.DeskStyle
+import dev.omalauncher.ui.desk.chrome.DeskStyle
 import kotlin.concurrent.thread
 
 @SuppressLint("ViewConstructor")

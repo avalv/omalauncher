@@ -1,4 +1,4 @@
-package dev.omalauncher.desk
+package dev.omalauncher.ui.desk
 
 import android.content.Context
 import android.content.Intent
@@ -11,7 +11,7 @@ import androidx.core.net.toUri
 import dev.omalauncher.DeskActivity
 import dev.omalauncher.Runtime
 import dev.omalauncher.desk.shell.ShellLink
-import dev.omalauncher.desk.ui.Glyph
+import dev.omalauncher.ui.desk.chrome.Glyph
 import dev.omalauncher.ui.terminal.TerminalWindows
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,7 +49,7 @@ class DeskHost(
     }
 
     fun startShell(byUser: Boolean) {
-        if (shell.up) return
+        if (shell.up || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) return
         if (starter.paired || !byUser) {
             starter.start()
         } else {

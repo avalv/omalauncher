@@ -1,4 +1,4 @@
-package dev.omalauncher.desk.ui
+package dev.omalauncher.ui.desk.chrome
 
 import android.content.Context
 import android.graphics.Color
