@@ -82,7 +82,7 @@
     <string name="desk_settings_natural">Content follows the fingers when scrolling</string>
     <string name="desk_settings_phone">Phone</string>
     <string name="desk_settings_phone_screen">Phone screen while the desk is open</string>
-    <string name="desk_settings_phone_note">The monitor keeps working with the phone screen off; tap with three fingers to light it. The power button puts the whole phone to sleep, monitor included.</string>
+    <string name="desk_settings_phone_note">The monitor keeps working with the phone screen off; hold a finger on the touchpad to light it. The power button puts the whole phone to sleep, monitor included.</string>
     <string name="desk_phone_keep">On</string>
     <string name="desk_phone_dim">Off after 30 s</string>
     <string name="desk_phone_off">Off</string>
@@ -119,6 +119,8 @@
     <string name="desk_shell_start">Start the service</string>
     <string name="desk_shell_pair_steps">Once: in Developer options turn on Wireless debugging, tap Pair device with pairing code, and type the code into the notification that appears. After that the desk starts the service by itself.</string>
     <string name="desk_shell_chip_starting">Windows: starting</string>
+    <string name="desk_settings_dock_size">Size</string>
+    <string name="desk_phone_dark">The phone screen is off. Hold a finger on it to light it again.</string>
     <plurals name="desk_files_items">
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>

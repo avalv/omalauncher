@@ -82,7 +82,7 @@
     <string name="desk_settings_natural">Le contenu suit les doigts au défilement</string>
     <string name="desk_settings_phone">Téléphone</string>
     <string name="desk_settings_phone_screen">Écran du téléphone quand le bureau est ouvert</string>
-    <string name="desk_settings_phone_note">Le moniteur continue de fonctionner écran du téléphone éteint ; touchez avec trois doigts pour l’allumer. Le bouton marche/arrêt met tout le téléphone en veille, moniteur compris.</string>
+    <string name="desk_settings_phone_note">Le moniteur continue de fonctionner écran du téléphone éteint ; gardez un doigt sur le pavé tactile pour l’allumer. Le bouton marche/arrêt met tout le téléphone en veille, moniteur compris.</string>
     <string name="desk_phone_keep">Allumé</string>
     <string name="desk_phone_dim">Éteint après 30 s</string>
     <string name="desk_phone_off">Éteint</string>
@@ -119,6 +119,8 @@
     <string name="desk_shell_start">Démarrer le service</string>
     <string name="desk_shell_pair_steps">Une seule fois : dans Options pour les développeurs, activez Débogage sans fil, touchez Associer l’appareil avec un code d’association et tapez le code dans la notification qui apparaît. Ensuite le bureau démarre le service tout seul.</string>
     <string name="desk_shell_chip_starting">Fenêtres : démarrage</string>
+    <string name="desk_settings_dock_size">Taille</string>
+    <string name="desk_phone_dark">L’écran du téléphone est éteint. Gardez un doigt dessus pour le rallumer.</string>
     <plurals name="desk_files_items">
         <item quantity="one">%1$d élément</item>
         <item quantity="many">%1$d éléments</item>

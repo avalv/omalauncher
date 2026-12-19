@@ -82,7 +82,7 @@
     <string name="desk_settings_natural">Nội dung đi theo ngón tay khi cuộn</string>
     <string name="desk_settings_phone">Điện thoại</string>
     <string name="desk_settings_phone_screen">Màn hình điện thoại khi màn hình nền đang mở</string>
-    <string name="desk_settings_phone_note">Màn hình ngoài vẫn chạy khi màn hình điện thoại tắt; chạm bằng ba ngón để bật lại. Nút nguồn cho cả điện thoại ngủ, kể cả màn hình ngoài.</string>
+    <string name="desk_settings_phone_note">Màn hình ngoài vẫn chạy khi màn hình điện thoại tắt; giữ một ngón trên bàn di chuột để bật lại. Nút nguồn cho cả điện thoại ngủ, kể cả màn hình ngoài.</string>
     <string name="desk_phone_keep">Bật</string>
     <string name="desk_phone_dim">Tắt sau 30 giây</string>
     <string name="desk_phone_off">Tắt</string>
@@ -119,6 +119,8 @@
     <string name="desk_shell_start">Khởi động dịch vụ</string>
     <string name="desk_shell_pair_steps">Một lần: trong Tùy chọn cho nhà phát triển bật Gỡ lỗi không dây, nhấn Ghép nối thiết bị bằng mã ghép nối và nhập mã vào thông báo hiện ra. Sau đó màn hình nền tự khởi động dịch vụ.</string>
     <string name="desk_shell_chip_starting">Cửa sổ: đang khởi động</string>
+    <string name="desk_settings_dock_size">Kích thước</string>
+    <string name="desk_phone_dark">Màn hình điện thoại đã tắt. Giữ một ngón tay trên đó để bật lại.</string>
     <plurals name="desk_files_items">
         <item quantity="other">%1$d mục</item>
     </plurals>

@@ -213,6 +213,10 @@ class DeskHost(
                 prefs.dockSide = rest.ifEmpty { DeskPrefs.SIDE_RIGHT }
                 s.rebuildChrome()
             }
+            "docksize" -> {
+                prefs.dockSize = n[0].toInt()
+                s.rebuildChrome()
+            }
             "hide" -> {
                 prefs.dockAutoHide = rest != "off"
                 s.rebuildChrome()

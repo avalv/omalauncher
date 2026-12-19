@@ -82,7 +82,7 @@
     <string name="desk_settings_natural">El contenido sigue a los dedos al desplazar</string>
     <string name="desk_settings_phone">Teléfono</string>
     <string name="desk_settings_phone_screen">Pantalla del teléfono con el escritorio abierto</string>
-    <string name="desk_settings_phone_note">El monitor sigue funcionando con la pantalla del teléfono apagada; toca con tres dedos para encenderla. El botón de encendido suspende todo el teléfono, monitor incluido.</string>
+    <string name="desk_settings_phone_note">El monitor sigue funcionando con la pantalla del teléfono apagada; mantén un dedo en el touchpad para encenderla. El botón de encendido suspende todo el teléfono, monitor incluido.</string>
     <string name="desk_phone_keep">Encendida</string>
     <string name="desk_phone_dim">Apagada tras 30 s</string>
     <string name="desk_phone_off">Apagada</string>
@@ -119,6 +119,8 @@
     <string name="desk_shell_start">Iniciar el servicio</string>
     <string name="desk_shell_pair_steps">Una vez: en Opciones para desarrolladores activa Depuración inalámbrica, toca Vincular dispositivo con código de vinculación y escribe el código en la notificación que aparece. Después el escritorio inicia el servicio solo.</string>
     <string name="desk_shell_chip_starting">Ventanas: iniciando</string>
+    <string name="desk_settings_dock_size">Tamaño</string>
+    <string name="desk_phone_dark">La pantalla del teléfono está apagada. Mantén un dedo sobre ella para encenderla.</string>
     <plurals name="desk_files_items">
         <item quantity="one">%1$d elemento</item>
         <item quantity="many">%1$d elementos</item>

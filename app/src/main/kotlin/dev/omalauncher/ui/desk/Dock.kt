@@ -23,7 +23,14 @@ class Dock(
         private set
     val side get() = screen.prefs.dockSide
     val vertical get() = side != DeskPrefs.SIDE_BOTTOM
-    private val iconSize get() = style.dp(46)
+    private var iconSize = style.dp(46)
+
+    private fun fittingIcon(items: Int): Int {
+        val wanted = style.dp(46 * screen.prefs.dockSize / 100f)
+        val room = (if (vertical) screen.root.height - screen.barHeight else screen.root.width) - style.dp(64)
+        if (room <= 0) return wanted
+        return minOf(wanted, room / items - style.dp(10)).coerceAtLeast(style.dp(20))
+    }
 
     init {
         elevation = style.dp(40).toFloat()
@@ -42,6 +49,8 @@ class Dock(
 
     fun rebuild() {
         removeAllViews()
+        val pinnedKeys = screen.prefs.pinned.mapNotNull { screen.apps.find(it, style)?.key }.toSet()
+        iconSize = fittingIcon(1 + pinnedKeys.size + screen.windows.map { it.content.appKey }.filter { it !in pinnedKeys }.distinct().size + screen.windows.count { it.minimized })
         orientation = if (vertical) VERTICAL else HORIZONTAL
         val pad = style.dp(7)
         setPadding(pad, pad, pad, pad)

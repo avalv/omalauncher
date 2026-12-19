@@ -32,7 +32,7 @@ class DeskWindow(
     var snapshot: Bitmap? = null
     var scalePercent = 100
     val border = style.dp(6)
-    private val barHeight = style.dp(34)
+    private val barHeight = style.dp(28)
 
     init {
         clipChildren = false
@@ -55,7 +55,7 @@ class DeskWindow(
             }
         }
         val icon = ImageView(context).apply { setImageDrawable(content.icon) }
-        bar.addView(icon, LinearLayout.LayoutParams(style.dp(16), style.dp(16)).apply { leftMargin = style.dp(12) })
+        bar.addView(icon, LinearLayout.LayoutParams(style.dp(15), style.dp(15)).apply { leftMargin = style.dp(10) })
         title = style.text(content.title, 12.5f, style.textDim, bold = true)
         title.setPadding(style.dp(8), 0, style.dp(8), 0)
         bar.addView(title, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
@@ -65,7 +65,7 @@ class DeskWindow(
                 style.hoverable(this, 6f)
                 setOnClickListener { screen.windowMenu(this@DeskWindow, it) }
             }
-            bar.addView(menu, LinearLayout.LayoutParams(style.dp(26), style.dp(22)))
+            bar.addView(menu, LinearLayout.LayoutParams(style.dp(26), style.dp(20)))
         }
         frame.addView(bar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, barHeight))
         body.setBackgroundColor(style.panelSolid)

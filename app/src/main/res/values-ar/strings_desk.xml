@@ -82,7 +82,7 @@
     <string name="desk_settings_natural">المحتوى يتبع الأصابع عند التمرير</string>
     <string name="desk_settings_phone">الهاتف</string>
     <string name="desk_settings_phone_screen">شاشة الهاتف أثناء فتح سطح المكتب</string>
-    <string name="desk_settings_phone_note">تبقى الشاشة الخارجية تعمل وشاشة الهاتف مطفأة؛ انقر بثلاثة أصابع لإضاءتها. زر التشغيل يُنيم الهاتف كله ومعه الشاشة.</string>
+    <string name="desk_settings_phone_note">تبقى الشاشة الخارجية تعمل وشاشة الهاتف مطفأة؛ أبقِ إصبعك على لوحة اللمس لإضاءتها. زر التشغيل يُنيم الهاتف كله ومعه الشاشة.</string>
     <string name="desk_phone_keep">مضاءة</string>
     <string name="desk_phone_dim">تنطفئ بعد 30 ث</string>
     <string name="desk_phone_off">مطفأة</string>
@@ -119,6 +119,8 @@
     <string name="desk_shell_start">تشغيل الخدمة</string>
     <string name="desk_shell_pair_steps">مرة واحدة: في خيارات المطوّرين فعّل تصحيح الأخطاء اللاسلكي، وانقر على إقران الجهاز باستخدام رمز الإقران، واكتب الرمز في الإشعار الذي يظهر. بعد ذلك يشغّل سطح المكتب الخدمة بنفسه.</string>
     <string name="desk_shell_chip_starting">النوافذ: جارٍ التشغيل</string>
+    <string name="desk_settings_dock_size">الحجم</string>
+    <string name="desk_phone_dark">شاشة الهاتف مطفأة. أبقِ إصبعك عليها لإضاءتها من جديد.</string>
     <plurals name="desk_files_items">
         <item quantity="zero">%1$d عنصر</item>
         <item quantity="one">عنصر واحد (%1$d)</item>

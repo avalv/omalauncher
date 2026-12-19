@@ -264,7 +264,34 @@ class DeskActivity :
         if (!on && (screen == null || !host.shell.up)) return
         if (panelOff == !on) return
         panelOff = !on
+        if (!on) screen?.showNotice(getString(R.string.desk_phone_dark))
         thread(name = "desk-panel") { host.shell.panel(on) }
+    }
+
+    private var heldAt = floatArrayOf(0f, 0f)
+    private var swallowTouch = false
+    private val lightUp =
+        Runnable {
+            swallowTouch = true
+            panel(true)
+            wake()
+        }
+
+    override fun dispatchTouchEvent(e: MotionEvent): Boolean {
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                swallowTouch = false
+                heldAt = floatArrayOf(e.x, e.y)
+                if (panelOff) main.postDelayed(lightUp, LIGHT_UP_MS)
+            }
+            MotionEvent.ACTION_MOVE -> if (Math.hypot((e.x - heldAt[0]).toDouble(), (e.y - heldAt[1]).toDouble()) > style.dp(PadTuning.SLOP_DP)) main.removeCallbacks(lightUp)
+            else -> main.removeCallbacks(lightUp)
+        }
+        if (!swallowTouch) return super.dispatchTouchEvent(e)
+        val cancel = MotionEvent.obtain(e).apply { action = MotionEvent.ACTION_CANCEL }
+        super.dispatchTouchEvent(cancel)
+        cancel.recycle()
+        return true
     }
 
     private fun showKeys() {
@@ -305,11 +332,6 @@ class DeskActivity :
     }
 
     override fun gesture(gesture: PadGesture) {
-        if (gesture == PadGesture.TAP3 && panelOff) {
-            panel(true)
-            wake()
-            return
-        }
         screen?.gesture(gesture)
     }
 
@@ -322,6 +344,7 @@ class DeskActivity :
     override fun onPause() {
         super.onPause()
         main.removeCallbacks(idle)
+        main.removeCallbacks(lightUp)
         panel(true)
         touchpad.cancel()
     }
@@ -340,5 +363,6 @@ class DeskActivity :
     companion object {
         const val BACKGROUND = 0xFF0E0E11.toInt()
         const val IDLE_MS = 30_000L
+        const val LIGHT_UP_MS = 700L
     }
 }

@@ -82,7 +82,7 @@
     <string name="desk_settings_natural">O conteúdo segue os dedos ao rolar</string>
     <string name="desk_settings_phone">Telefone</string>
     <string name="desk_settings_phone_screen">Tela do telefone com a área de trabalho aberta</string>
-    <string name="desk_settings_phone_note">O monitor continua funcionando com a tela do telefone apagada; toque com três dedos para acendê-la. O botão liga/desliga põe o telefone inteiro em repouso, monitor incluído.</string>
+    <string name="desk_settings_phone_note">O monitor continua funcionando com a tela do telefone apagada; mantenha um dedo no touchpad para acendê-la. O botão liga/desliga põe o telefone inteiro em repouso, monitor incluído.</string>
     <string name="desk_phone_keep">Ligada</string>
     <string name="desk_phone_dim">Apaga após 30 s</string>
     <string name="desk_phone_off">Apagada</string>
@@ -119,6 +119,8 @@
     <string name="desk_shell_start">Iniciar o serviço</string>
     <string name="desk_shell_pair_steps">Uma vez: em Opções do desenvolvedor ative Depuração por Wi-Fi, toque em Parear dispositivo com código de pareamento e digite o código na notificação que aparece. Depois a área de trabalho inicia o serviço sozinha.</string>
     <string name="desk_shell_chip_starting">Janelas: iniciando</string>
+    <string name="desk_settings_dock_size">Tamanho</string>
+    <string name="desk_phone_dark">A tela do telefone está apagada. Mantenha um dedo nela para acendê-la de novo.</string>
     <plurals name="desk_files_items">
         <item quantity="one">%1$d item</item>
         <item quantity="many">%1$d itens</item>

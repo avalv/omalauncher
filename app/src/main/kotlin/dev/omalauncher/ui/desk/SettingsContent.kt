@@ -89,6 +89,13 @@ class SettingsContent(
                 build()
             }
         }
+        row(R.string.desk_settings_dock_size) {
+            segmented(listOf(75, 100, 125, 150, 180).map { it.toString() to "$it%" }, prefs.dockSize.toString()) {
+                prefs.dockSize = it.toInt()
+                screen.rebuildChrome()
+                build()
+            }
+        }
         row(R.string.desk_settings_dock_hide) {
             toggle(prefs.dockAutoHide) {
                 prefs.dockAutoHide = it

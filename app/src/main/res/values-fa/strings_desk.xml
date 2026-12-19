@@ -82,7 +82,7 @@
     <string name="desk_settings_natural">محتوا هنگام پیمایش دنبال انگشت‌ها بیاید</string>
     <string name="desk_settings_phone">تلفن</string>
     <string name="desk_settings_phone_screen">صفحهٔ تلفن وقتی میز کار باز است</string>
-    <string name="desk_settings_phone_note">مانیتور با خاموش بودن صفحهٔ تلفن هم کار می‌کند؛ برای روشن کردن با سه انگشت ضربه بزنید. دکمهٔ روشن/خاموش کل تلفن را همراه مانیتور به خواب می‌برد.</string>
+    <string name="desk_settings_phone_note">مانیتور با خاموش بودن صفحهٔ تلفن هم کار می‌کند؛ برای روشن کردن، انگشت را روی صفحهٔ لمسی نگه دارید. دکمهٔ روشن/خاموش کل تلفن را همراه مانیتور به خواب می‌برد.</string>
     <string name="desk_phone_keep">روشن</string>
     <string name="desk_phone_dim">خاموش پس از ۳۰ ثانیه</string>
     <string name="desk_phone_off">خاموش</string>
@@ -119,6 +119,8 @@
     <string name="desk_shell_start">اجرای سرویس</string>
     <string name="desk_shell_pair_steps">یک بار: در گزینه‌های برنامه‌نویسان «اشکال‌زدایی بی‌سیم» را روشن کنید، روی «جفت کردن دستگاه با کد مرتبط‌سازی» بزنید و کد را در اعلانی که ظاهر می‌شود بنویسید. پس از آن میز کار سرویس را خودش اجرا می‌کند.</string>
     <string name="desk_shell_chip_starting">پنجره‌ها: در حال اجرا</string>
+    <string name="desk_settings_dock_size">اندازه</string>
+    <string name="desk_phone_dark">صفحهٔ تلفن خاموش است. برای روشن کردن، انگشت را روی آن نگه دارید.</string>
     <plurals name="desk_files_items">
         <item quantity="one">%1$d مورد</item>
         <item quantity="other">%1$d مورد</item>

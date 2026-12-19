@@ -517,7 +517,7 @@ class AndroidAppCatalog(
                                     runCatching { launcherApps.getActivityList(null, user) }
                                         .onFailure { Log.w(TAG, "cannot list apps in $user", it) }
                                         .getOrDefault(emptyList())
-                                        .filter { it.componentName.packageName != context.packageName }
+                                        .filter { it.componentName.packageName != context.packageName || it.componentName.className == dev.omalauncher.DeskActivity::class.java.name }
                                         .map { it to AndroidApp(it.label.toString(), it.componentName, user, profile, it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0, clone = clone) }
                                 }
                                 .sortedWith(compareBy({ it.second.label.lowercase() }, { it.second.profile != null }))

@@ -14,6 +14,10 @@ class DeskPrefs(context: Context) {
         get() = prefs.getBoolean("dock_hide", true)
         set(value) = prefs.edit { putBoolean("dock_hide", value) }
 
+    var dockSize: Int
+        get() = prefs.getInt("dock_size", 100)
+        set(value) = prefs.edit { putInt("dock_size", value) }
+
     var pinned: List<String>
         get() = prefs.getString("pinned", null)?.split('\n')?.filter { it.isNotEmpty() } ?: DEFAULT_PINNED
         set(value) = prefs.edit { putString("pinned", value.joinToString("\n")) }

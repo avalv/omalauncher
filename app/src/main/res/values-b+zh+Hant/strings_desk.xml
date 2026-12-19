@@ -82,7 +82,7 @@
     <string name="desk_settings_natural">捲動時內容跟著手指</string>
     <string name="desk_settings_phone">手機</string>
     <string name="desk_settings_phone_screen">桌面開啟時的手機螢幕</string>
-    <string name="desk_settings_phone_note">手機螢幕關閉時外接螢幕仍會運作；三指輕觸即可點亮。電源鍵會讓整支手機連同外接螢幕一起休眠。</string>
+    <string name="desk_settings_phone_note">手機螢幕關閉時外接螢幕仍會運作；在觸控板上按住手指即可點亮。電源鍵會讓整支手機連同外接螢幕一起休眠。</string>
     <string name="desk_phone_keep">開啟</string>
     <string name="desk_phone_dim">30 秒後關閉</string>
     <string name="desk_phone_off">關閉</string>
@@ -119,6 +119,8 @@
     <string name="desk_shell_start">啟動服務</string>
     <string name="desk_shell_pair_steps">只需一次：在開發人員選項中開啟「無線偵錯」，輕觸「使用配對碼配對裝置」，然後在出現的通知中輸入配對碼。之後桌面會自動啟動服務。</string>
     <string name="desk_shell_chip_starting">視窗：啟動中</string>
+    <string name="desk_settings_dock_size">大小</string>
+    <string name="desk_phone_dark">手機螢幕已關閉。按住螢幕即可重新點亮。</string>
     <plurals name="desk_files_items">
         <item quantity="other">%1$d 個項目</item>
     </plurals>

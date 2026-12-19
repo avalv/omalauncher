@@ -82,7 +82,7 @@
     <string name="desk_settings_natural">滚动时内容跟随手指</string>
     <string name="desk_settings_phone">手机</string>
     <string name="desk_settings_phone_screen">桌面打开时的手机屏幕</string>
-    <string name="desk_settings_phone_note">手机屏幕关闭时显示器仍可工作；三指轻点即可点亮。电源键会让整部手机连同显示器一起休眠。</string>
+    <string name="desk_settings_phone_note">手机屏幕关闭时显示器仍可工作；在触控板上按住手指即可点亮。电源键会让整部手机连同显示器一起休眠。</string>
     <string name="desk_phone_keep">开启</string>
     <string name="desk_phone_dim">30 秒后熄灭</string>
     <string name="desk_phone_off">熄灭</string>
@@ -119,6 +119,8 @@
     <string name="desk_shell_start">启动服务</string>
     <string name="desk_shell_pair_steps">仅需一次：在开发者选项中开启“无线调试”，点按“使用配对码配对设备”，然后在弹出的通知中输入配对码。之后桌面会自动启动服务。</string>
     <string name="desk_shell_chip_starting">窗口：启动中</string>
+    <string name="desk_settings_dock_size">大小</string>
+    <string name="desk_phone_dark">手机屏幕已熄灭。按住屏幕即可重新点亮。</string>
     <plurals name="desk_files_items">
         <item quantity="other">%1$d 项</item>
     </plurals>

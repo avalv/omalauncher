@@ -82,7 +82,7 @@
     <string name="desk_settings_natural">Kaydırırken içerik parmakları izlesin</string>
     <string name="desk_settings_phone">Telefon</string>
     <string name="desk_settings_phone_screen">Masaüstü açıkken telefon ekranı</string>
-    <string name="desk_settings_phone_note">Telefon ekranı kapalıyken de monitör çalışır; açmak için üç parmakla dokunun. Güç düğmesi monitör dahil tüm telefonu uyutur.</string>
+    <string name="desk_settings_phone_note">Telefon ekranı kapalıyken de monitör çalışır; açmak için parmağınızı dokunmatik yüzeyde basılı tutun. Güç düğmesi monitör dahil tüm telefonu uyutur.</string>
     <string name="desk_phone_keep">Açık</string>
     <string name="desk_phone_dim">30 sn sonra kapanır</string>
     <string name="desk_phone_off">Kapalı</string>
@@ -119,6 +119,8 @@
     <string name="desk_shell_start">Hizmeti başlat</string>
     <string name="desk_shell_pair_steps">Bir kez: Geliştirici seçeneklerinde Kablosuz hata ayıklamayı açın, Cihazı eşleme koduyla eşle\'ye dokunun ve kodu çıkan bildirime yazın. Sonra masaüstü hizmeti kendisi başlatır.</string>
     <string name="desk_shell_chip_starting">Pencereler: başlıyor</string>
+    <string name="desk_settings_dock_size">Boyut</string>
+    <string name="desk_phone_dark">Telefon ekranı kapalı. Yeniden açmak için parmağınızı üzerinde basılı tutun.</string>
     <plurals name="desk_files_items">
         <item quantity="one">%1$d öğe</item>
         <item quantity="other">%1$d öğe</item>

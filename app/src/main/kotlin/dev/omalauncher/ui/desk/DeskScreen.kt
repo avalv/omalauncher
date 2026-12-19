@@ -91,7 +91,7 @@ class DeskScreen(
             }
         }
 
-    val barHeight get() = style.dp(28)
+    val barHeight get() = style.dp(24)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -220,12 +220,12 @@ class DeskScreen(
         logo.setPadding(style.dp(8), 0, style.dp(8), 0)
         style.hoverable(logo, 6f)
         logo.setOnClickListener { deskMenu(it) }
-        b.addView(logo, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, style.dp(22)))
+        b.addView(logo, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, style.dp(20)))
         appName = style.text("", 13f, style.text, bold = true)
         appName.setPadding(style.dp(8), 0, style.dp(8), 0)
         style.hoverable(appName, 6f)
         appName.setOnClickListener { appMenu(it) }
-        b.addView(appName, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, style.dp(22)))
+        b.addView(appName, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, style.dp(20)))
         b.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
         sound = style.text("", 12.5f, style.text)
         sound.compoundDrawablePadding = style.dp(6)
@@ -234,16 +234,16 @@ class DeskScreen(
         sound.setPadding(style.dp(8), 0, style.dp(8), 0)
         style.hoverable(sound, 6f)
         sound.setOnClickListener { soundMenu(it) }
-        b.addView(sound, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, style.dp(22)))
+        b.addView(sound, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, style.dp(20)))
         battery = style.text("", 12.5f, style.text)
         batteryGlyph = Glyph(Glyph.Kind.BATTERY, style.text).apply { setBounds(0, 0, style.dp(20), style.dp(20)) }
         battery.setCompoundDrawables(batteryGlyph, null, null, null)
         battery.compoundDrawablePadding = style.dp(4)
         battery.setPadding(style.dp(8), 0, style.dp(8), 0)
-        b.addView(battery, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, style.dp(22)))
+        b.addView(battery, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, style.dp(20)))
         clock = style.text("", 12.5f, style.text, bold = true)
         clock.setPadding(style.dp(8), 0, style.dp(6), 0)
-        b.addView(clock, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, style.dp(22)))
+        b.addView(clock, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, style.dp(20)))
         return b
     }
 

@@ -82,7 +82,7 @@
     <string name="desk_settings_natural">Il contenuto segue le dita durante lo scorrimento</string>
     <string name="desk_settings_phone">Telefono</string>
     <string name="desk_settings_phone_screen">Schermo del telefono con la scrivania aperta</string>
-    <string name="desk_settings_phone_note">Il monitor continua a funzionare con lo schermo del telefono spento; tocca con tre dita per accenderlo. Il tasto di accensione sospende tutto il telefono, monitor compreso.</string>
+    <string name="desk_settings_phone_note">Il monitor continua a funzionare con lo schermo del telefono spento; tieni un dito sul touchpad per accenderlo. Il tasto di accensione sospende tutto il telefono, monitor compreso.</string>
     <string name="desk_phone_keep">Acceso</string>
     <string name="desk_phone_dim">Spento dopo 30 s</string>
     <string name="desk_phone_off">Spento</string>
@@ -119,6 +119,8 @@
     <string name="desk_shell_start">Avvia il servizio</string>
     <string name="desk_shell_pair_steps">Una volta sola: in Opzioni sviluppatore attiva Debug wireless, tocca Accoppia dispositivo con codice di accoppiamento e scrivi il codice nella notifica che compare. Poi la scrivania avvia il servizio da sola.</string>
     <string name="desk_shell_chip_starting">Finestre: avvio</string>
+    <string name="desk_settings_dock_size">Dimensione</string>
+    <string name="desk_phone_dark">Lo schermo del telefono è spento. Tieni premuto un dito per riaccenderlo.</string>
     <plurals name="desk_files_items">
         <item quantity="one">%1$d elemento</item>
         <item quantity="many">%1$d elementi</item>

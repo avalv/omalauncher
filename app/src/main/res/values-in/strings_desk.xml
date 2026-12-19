@@ -82,7 +82,7 @@
     <string name="desk_settings_natural">Konten mengikuti jari saat menggulir</string>
     <string name="desk_settings_phone">Ponsel</string>
     <string name="desk_settings_phone_screen">Layar ponsel saat desktop terbuka</string>
-    <string name="desk_settings_phone_note">Monitor tetap jalan saat layar ponsel mati; ketuk dengan tiga jari untuk menyalakannya. Tombol daya menidurkan seluruh ponsel, termasuk monitor.</string>
+    <string name="desk_settings_phone_note">Monitor tetap jalan saat layar ponsel mati; tahan satu jari di touchpad untuk menyalakannya. Tombol daya menidurkan seluruh ponsel, termasuk monitor.</string>
     <string name="desk_phone_keep">Menyala</string>
     <string name="desk_phone_dim">Mati setelah 30 dtk</string>
     <string name="desk_phone_off">Mati</string>
@@ -119,6 +119,8 @@
     <string name="desk_shell_start">Mulai layanan</string>
     <string name="desk_shell_pair_steps">Sekali saja: di Opsi developer aktifkan Proses debug nirkabel, ketuk Sambungkan perangkat dengan kode penyambungan, lalu ketik kodenya di notifikasi yang muncul. Setelah itu desktop memulai layanan sendiri.</string>
     <string name="desk_shell_chip_starting">Jendela: memulai</string>
+    <string name="desk_settings_dock_size">Ukuran</string>
+    <string name="desk_phone_dark">Layar ponsel mati. Tahan satu jari di layar untuk menyalakannya lagi.</string>
     <plurals name="desk_files_items">
         <item quantity="other">%1$d item</item>
     </plurals>

@@ -82,7 +82,7 @@
     <string name="desk_settings_natural">Obsah se při posouvání řídí prsty</string>
     <string name="desk_settings_phone">Telefon</string>
     <string name="desk_settings_phone_screen">Obrazovka telefonu při otevřené ploše</string>
-    <string name="desk_settings_phone_note">Monitor funguje i se zhasnutou obrazovkou telefonu; klepnutím třemi prsty ji rozsvítíte. Vypínač uspí celý telefon včetně monitoru.</string>
+    <string name="desk_settings_phone_note">Monitor funguje i se zhasnutou obrazovkou telefonu; podržením prstu na touchpadu ji rozsvítíte. Vypínač uspí celý telefon včetně monitoru.</string>
     <string name="desk_phone_keep">Zapnutá</string>
     <string name="desk_phone_dim">Zhasne po 30 s</string>
     <string name="desk_phone_off">Zhasnutá</string>
@@ -119,6 +119,8 @@
     <string name="desk_shell_start">Spustit službu</string>
     <string name="desk_shell_pair_steps">Jednou: v Možnostech pro vývojáře zapněte Bezdrátové ladění, klepněte na Spárovat zařízení pomocí párovacího kódu a kód napište do oznámení, které se zobrazí. Pak plocha spouští službu sama.</string>
     <string name="desk_shell_chip_starting">Okna: spouštění</string>
+    <string name="desk_settings_dock_size">Velikost</string>
+    <string name="desk_phone_dark">Obrazovka telefonu je zhasnutá. Podržením prstu ji znovu rozsvítíte.</string>
     <plurals name="desk_files_items">
         <item quantity="one">%1$d položka</item>
         <item quantity="few">%1$d položky</item>
