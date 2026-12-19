@@ -82,7 +82,7 @@
     <string name="desk_settings_natural">Nội dung đi theo ngón tay khi cuộn</string>
     <string name="desk_settings_phone">Điện thoại</string>
     <string name="desk_settings_phone_screen">Màn hình điện thoại khi màn hình nền đang mở</string>
-    <string name="desk_settings_phone_note">Màn hình ngoài vẫn chạy khi màn hình điện thoại tắt; giữ một ngón trên bàn di chuột để bật lại. Nút nguồn cho cả điện thoại ngủ, kể cả màn hình ngoài.</string>
+    <string name="desk_settings_phone_note">Màn hình ngoài vẫn chạy khi màn hình điện thoại tắt; giữ một ngón trên bàn di chuột để bật lại.</string>
     <string name="desk_phone_keep">Bật</string>
     <string name="desk_phone_dim">Tắt sau 30 giây</string>
     <string name="desk_phone_off">Tắt</string>
@@ -121,6 +121,10 @@
     <string name="desk_shell_chip_starting">Cửa sổ: đang khởi động</string>
     <string name="desk_settings_dock_size">Kích thước</string>
     <string name="desk_phone_dark">Màn hình điện thoại đã tắt. Giữ một ngón tay trên đó để bật lại.</string>
+    <string name="desk_settings_power">Nút nguồn khi màn hình nền đang mở</string>
+    <string name="desk_power_screen">Chỉ màn hình điện thoại</string>
+    <string name="desk_power_usual">Như bình thường</string>
+    <string name="desk_settings_power_note">“Chỉ màn hình điện thoại” chỉ bật và tắt màn hình đó. Trong lúc này điện thoại không khóa, nên ai cầm cũng dùng được. Khi rút màn hình ngoài hoặc rời màn hình nền, nút hoạt động như bình thường.</string>
     <plurals name="desk_files_items">
         <item quantity="other">%1$d mục</item>
     </plurals>

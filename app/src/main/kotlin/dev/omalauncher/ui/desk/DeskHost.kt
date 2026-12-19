@@ -10,6 +10,7 @@ import android.view.Display
 import androidx.core.net.toUri
 import dev.omalauncher.DeskActivity
 import dev.omalauncher.Runtime
+import dev.omalauncher.desk.shell.DeskProtocol
 import dev.omalauncher.desk.shell.ShellLink
 import dev.omalauncher.ui.desk.chrome.Glyph
 import dev.omalauncher.ui.terminal.TerminalWindows
@@ -30,9 +31,14 @@ class DeskHost(
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val displays = context.getSystemService(DisplayManager::class.java)
     private val main = Handler(Looper.getMainLooper())
-    var screen: DeskScreen? = null
+    @Volatile var screen: DeskScreen? = null
+        set(value) {
+            field = value
+            applyPowerKey()
+        }
     var activity: DeskActivity? = null
     private var screensaverChanged = false
+    private val settingsWorker = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     init {
         displays.registerDisplayListener(this, main)
@@ -40,7 +46,45 @@ class DeskHost(
             screen?.refreshSound()
             activity?.shellChanged()
             if (shell.up && screen != null) applyScreensaver(true)
+            applyPowerKey()
         }
+        shell.onPower = { powerPressed() }
+        applyPowerKey()
+    }
+
+    fun applyPowerKey() {
+        settingsWorker.execute {
+            val want = screen != null && prefs.powerKey == DeskPrefs.POWER_SCREEN
+            if (want && shell.up) {
+                if (!canWriteSecure()) shell.grant(android.Manifest.permission.WRITE_SECURE_SETTINGS)
+                if (!prefs.powerHeld) {
+                    prefs.powerBefore = shell.setting("global", DeskProtocol.POWER_SETTING)
+                    prefs.powerHeld = true
+                }
+                shell.powerKey(true, prefs.powerBefore)
+            } else if (prefs.powerHeld) {
+                val before = prefs.powerBefore
+                val released =
+                    if (shell.up) {
+                        shell.powerKey(false, before)
+                        shell.putSetting("global", DeskProtocol.POWER_SETTING, before) != null
+                    } else {
+                        canWriteSecure() && runCatching { android.provider.Settings.Global.putString(context.contentResolver, DeskProtocol.POWER_SETTING, before) }.isSuccess
+                    }
+                if (released) {
+                    prefs.powerHeld = false
+                    prefs.powerBefore = null
+                }
+            }
+        }
+    }
+
+    private fun canWriteSecure() = context.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    private fun powerPressed() {
+        if (screen == null || prefs.powerKey != DeskPrefs.POWER_SCREEN) return
+        if (!context.getSystemService(android.os.PowerManager::class.java).isInteractive) return
+        activity?.powerPressed()
     }
 
     private fun starterChanged() {
@@ -126,7 +170,7 @@ class DeskHost(
         val want = desk && prefs.noScreensaver && screen != null
         thread(name = "desk-screensaver") {
             if (want && !screensaverChanged) {
-                prefs.savedScreensaver = SCREENSAVER_KEYS.joinToString(";") { "$it=" + (shell.setting("secure", it) ?: "") }
+                if (prefs.savedScreensaver == null) prefs.savedScreensaver = SCREENSAVER_KEYS.joinToString(";") { "$it=" + (shell.setting("secure", it) ?: "") }
                 SCREENSAVER_KEYS.forEach { shell.putSetting("secure", it, "0") }
                 screensaverChanged = true
             } else if (!want && screensaverChanged) {

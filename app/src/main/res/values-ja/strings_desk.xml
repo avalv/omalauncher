@@ -82,7 +82,7 @@
     <string name="desk_settings_natural">スクロールで内容が指についてくる</string>
     <string name="desk_settings_phone">スマートフォン</string>
     <string name="desk_settings_phone_screen">デスクを開いている間のスマートフォンの画面</string>
-    <string name="desk_settings_phone_note">スマートフォンの画面を消してもモニターは動き続けます。タッチパッドを長押しすると点灯します。電源ボタンはモニターも含めてスマートフォン全体をスリープさせます。</string>
+    <string name="desk_settings_phone_note">スマートフォンの画面を消してもモニターは動き続けます。タッチパッドを長押しすると点灯します。</string>
     <string name="desk_phone_keep">点灯</string>
     <string name="desk_phone_dim">30 秒後に消灯</string>
     <string name="desk_phone_off">消灯</string>
@@ -121,6 +121,10 @@
     <string name="desk_shell_chip_starting">ウィンドウ: 起動中</string>
     <string name="desk_settings_dock_size">サイズ</string>
     <string name="desk_phone_dark">スマートフォンの画面は消えています。画面を長押しすると点灯します。</string>
+    <string name="desk_settings_power">デスクを開いている間の電源ボタン</string>
+    <string name="desk_power_screen">スマートフォンの画面だけ</string>
+    <string name="desk_power_usual">通常どおり</string>
+    <string name="desk_settings_power_note">「スマートフォンの画面だけ」では、その画面の点灯と消灯だけを行います。その間スマートフォンはロックされないため、手に取った人は誰でも使えます。モニターを外すかデスクを終了すると、ボタンは通常どおりに戻ります。</string>
     <plurals name="desk_files_items">
         <item quantity="other">%1$d 個の項目</item>
     </plurals>

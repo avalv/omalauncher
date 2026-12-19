@@ -82,7 +82,7 @@
     <string name="desk_settings_natural">Inhalt folgt beim Scrollen den Fingern</string>
     <string name="desk_settings_phone">Telefon</string>
     <string name="desk_settings_phone_screen">Telefonbildschirm, solange der Schreibtisch offen ist</string>
-    <string name="desk_settings_phone_note">Der Monitor läuft auch bei ausgeschaltetem Telefonbildschirm weiter; halte einen Finger auf das Touchpad, um ihn einzuschalten. Die Ein-/Aus-Taste versetzt das ganze Telefon samt Monitor in den Ruhezustand.</string>
+    <string name="desk_settings_phone_note">Der Monitor läuft auch bei ausgeschaltetem Telefonbildschirm weiter; halte einen Finger auf das Touchpad, um ihn einzuschalten.</string>
     <string name="desk_phone_keep">An</string>
     <string name="desk_phone_dim">Aus nach 30 s</string>
     <string name="desk_phone_off">Aus</string>
@@ -121,6 +121,10 @@
     <string name="desk_shell_chip_starting">Fenster: startet</string>
     <string name="desk_settings_dock_size">Größe</string>
     <string name="desk_phone_dark">Der Telefonbildschirm ist aus. Halte einen Finger darauf, um ihn wieder einzuschalten.</string>
+    <string name="desk_settings_power">Ein-/Aus-Taste bei offenem Schreibtisch</string>
+    <string name="desk_power_screen">Nur Telefonbildschirm</string>
+    <string name="desk_power_usual">Wie gewohnt</string>
+    <string name="desk_settings_power_note">„Nur Telefonbildschirm“ schaltet den Telefonbildschirm und sonst nichts. Das Telefon sperrt sich dabei nicht, jeder, der es in der Hand hat, kann es benutzen. Ohne Monitor oder nach dem Verlassen des Schreibtischs arbeitet die Taste wie gewohnt.</string>
     <plurals name="desk_files_items">
         <item quantity="one">%1$d Element</item>
         <item quantity="other">%1$d Elemente</item>

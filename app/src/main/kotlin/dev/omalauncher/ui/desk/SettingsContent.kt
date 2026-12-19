@@ -139,6 +139,16 @@ class SettingsContent(
                 build()
             }
         }
+        row(R.string.desk_settings_power, if (host.shell.up) s(R.string.desk_settings_power_note) else s(R.string.desk_need_shell_short)) {
+            segmented(
+                listOf(DeskPrefs.POWER_SCREEN to s(R.string.desk_power_screen), DeskPrefs.POWER_USUAL to s(R.string.desk_power_usual)),
+                prefs.powerKey,
+                enabled = host.shell.up,
+            ) {
+                prefs.powerKey = it
+                host.applyPowerKey()
+            }
+        }
         row(R.string.desk_settings_screensaver, s(R.string.desk_settings_screensaver_note)) {
             toggle(prefs.noScreensaver, enabled = host.shell.up) {
                 prefs.noScreensaver = it
@@ -150,7 +160,7 @@ class SettingsContent(
         if (host.shell.up) {
             val outputs = host.sound.outputs()
             row(R.string.desk_settings_output) {
-                val box = LinearLayout(context)
+                val box = LinearLayout(context).apply { minimumHeight = style.dp(30) }
                 thread(name = "desk-sound") {
                     val now = host.sound.current()
                     box.post {

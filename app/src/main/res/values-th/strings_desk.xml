@@ -82,7 +82,7 @@
     <string name="desk_settings_natural">เนื้อหาเลื่อนตามนิ้ว</string>
     <string name="desk_settings_phone">โทรศัพท์</string>
     <string name="desk_settings_phone_screen">หน้าจอโทรศัพท์ขณะเปิดเดสก์ท็อป</string>
-    <string name="desk_settings_phone_note">จอภาพยังทำงานแม้หน้าจอโทรศัพท์ดับ แตะนิ้วค้างไว้บนทัชแพดเพื่อเปิด ปุ่มเปิดปิดจะทำให้ทั้งโทรศัพท์และจอภาพเข้าสู่โหมดพัก</string>
+    <string name="desk_settings_phone_note">จอภาพยังทำงานแม้หน้าจอโทรศัพท์ดับ แตะนิ้วค้างไว้บนทัชแพดเพื่อเปิด</string>
     <string name="desk_phone_keep">เปิด</string>
     <string name="desk_phone_dim">ดับหลัง 30 วินาที</string>
     <string name="desk_phone_off">ดับ</string>
@@ -121,6 +121,10 @@
     <string name="desk_shell_chip_starting">หน้าต่าง: กำลังเริ่ม</string>
     <string name="desk_settings_dock_size">ขนาด</string>
     <string name="desk_phone_dark">หน้าจอโทรศัพท์ดับอยู่ แตะนิ้วค้างไว้เพื่อเปิดอีกครั้ง</string>
+    <string name="desk_settings_power">ปุ่มเปิดปิดขณะเปิดเดสก์ท็อป</string>
+    <string name="desk_power_screen">เฉพาะหน้าจอโทรศัพท์</string>
+    <string name="desk_power_usual">ตามปกติ</string>
+    <string name="desk_settings_power_note">“เฉพาะหน้าจอโทรศัพท์” จะเปิดและดับเฉพาะหน้าจอนั้น ระหว่างนี้โทรศัพท์จะไม่ล็อก ใครที่ถืออยู่ก็ใช้ได้ เมื่อถอดจอภาพหรือออกจากเดสก์ท็อป ปุ่มจะทำงานตามปกติ</string>
     <plurals name="desk_files_items">
         <item quantity="other">%1$d รายการ</item>
     </plurals>

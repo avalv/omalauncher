@@ -82,7 +82,7 @@
     <string name="desk_settings_natural">Content follows the fingers when scrolling</string>
     <string name="desk_settings_phone">Phone</string>
     <string name="desk_settings_phone_screen">Phone screen while the desk is open</string>
-    <string name="desk_settings_phone_note">The monitor keeps working with the phone screen off; hold a finger on the touchpad to light it. The power button puts the whole phone to sleep, monitor included.</string>
+    <string name="desk_settings_phone_note">The monitor keeps working with the phone screen off; hold a finger on the touchpad to light it.</string>
     <string name="desk_phone_keep">On</string>
     <string name="desk_phone_dim">Off after 30 s</string>
     <string name="desk_phone_off">Off</string>
@@ -121,6 +121,10 @@
     <string name="desk_shell_chip_starting">Windows: starting</string>
     <string name="desk_settings_dock_size">Size</string>
     <string name="desk_phone_dark">The phone screen is off. Hold a finger on it to light it again.</string>
+    <string name="desk_settings_power">Power button while the desk is open</string>
+    <string name="desk_power_screen">Phone screen only</string>
+    <string name="desk_power_usual">As usual</string>
+    <string name="desk_settings_power_note">“Phone screen only” switches the phone screen and nothing else. The phone doesn’t lock meanwhile, so anyone holding it can use it. Once the monitor is unplugged or you leave the desk, the button works as usual.</string>
     <plurals name="desk_files_items">
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>

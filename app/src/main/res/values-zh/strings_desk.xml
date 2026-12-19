@@ -82,7 +82,7 @@
     <string name="desk_settings_natural">滚动时内容跟随手指</string>
     <string name="desk_settings_phone">手机</string>
     <string name="desk_settings_phone_screen">桌面打开时的手机屏幕</string>
-    <string name="desk_settings_phone_note">手机屏幕关闭时显示器仍可工作；在触控板上按住手指即可点亮。电源键会让整部手机连同显示器一起休眠。</string>
+    <string name="desk_settings_phone_note">手机屏幕关闭时显示器仍可工作；在触控板上按住手指即可点亮。</string>
     <string name="desk_phone_keep">开启</string>
     <string name="desk_phone_dim">30 秒后熄灭</string>
     <string name="desk_phone_off">熄灭</string>
@@ -121,6 +121,10 @@
     <string name="desk_shell_chip_starting">窗口：启动中</string>
     <string name="desk_settings_dock_size">大小</string>
     <string name="desk_phone_dark">手机屏幕已熄灭。按住屏幕即可重新点亮。</string>
+    <string name="desk_settings_power">桌面打开时的电源键</string>
+    <string name="desk_power_screen">仅手机屏幕</string>
+    <string name="desk_power_usual">照常</string>
+    <string name="desk_settings_power_note">“仅手机屏幕”只会点亮或熄灭手机屏幕。期间手机不会锁定，拿到手机的人都可以使用。拔下显示器或退出桌面后，电源键恢复照常。</string>
     <plurals name="desk_files_items">
         <item quantity="other">%1$d 项</item>
     </plurals>

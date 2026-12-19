@@ -82,7 +82,7 @@
     <string name="desk_settings_natural">Le contenu suit les doigts au défilement</string>
     <string name="desk_settings_phone">Téléphone</string>
     <string name="desk_settings_phone_screen">Écran du téléphone quand le bureau est ouvert</string>
-    <string name="desk_settings_phone_note">Le moniteur continue de fonctionner écran du téléphone éteint ; gardez un doigt sur le pavé tactile pour l’allumer. Le bouton marche/arrêt met tout le téléphone en veille, moniteur compris.</string>
+    <string name="desk_settings_phone_note">Le moniteur continue de fonctionner écran du téléphone éteint ; gardez un doigt sur le pavé tactile pour l’allumer.</string>
     <string name="desk_phone_keep">Allumé</string>
     <string name="desk_phone_dim">Éteint après 30 s</string>
     <string name="desk_phone_off">Éteint</string>
@@ -121,6 +121,10 @@
     <string name="desk_shell_chip_starting">Fenêtres : démarrage</string>
     <string name="desk_settings_dock_size">Taille</string>
     <string name="desk_phone_dark">L’écran du téléphone est éteint. Gardez un doigt dessus pour le rallumer.</string>
+    <string name="desk_settings_power">Bouton marche/arrêt quand le bureau est ouvert</string>
+    <string name="desk_power_screen">Écran du téléphone seul</string>
+    <string name="desk_power_usual">Comme d’habitude</string>
+    <string name="desk_settings_power_note">« Écran du téléphone seul » allume et éteint cet écran, rien d’autre. Le téléphone ne se verrouille pas pendant ce temps : quiconque l’a en main peut l’utiliser. Une fois le moniteur débranché ou le bureau quitté, le bouton fonctionne comme d’habitude.</string>
     <plurals name="desk_files_items">
         <item quantity="one">%1$d élément</item>
         <item quantity="many">%1$d éléments</item>

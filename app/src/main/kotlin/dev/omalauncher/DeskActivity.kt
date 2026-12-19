@@ -206,15 +206,23 @@ class DeskActivity :
     fun monitorChanged() {
         val monitor = host.monitor()
         if (monitor == null) {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            val wasDark = panelOff
             screen?.dismiss()
             screen = null
             host.screen = null
             status.text = getString(R.string.desk_no_monitor)
             hint.text = getString(R.string.desk_no_monitor_hint)
-            panel(true)
+            if (wasDark && host.shell.up) {
+                panelOff = false
+                thread(name = "desk-panel") { host.shell.sleep() }
+            } else {
+                panel(true)
+            }
             host.applyScreensaver(false)
             return
         }
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         status.text = monitor.name
         hint.text = getString(R.string.desk_pad_hint)
         if (screen?.display?.displayId != monitor.displayId) {
@@ -245,6 +253,25 @@ class DeskActivity :
     }
 
     private val idle = Runnable { panel(false) }
+    private var resumed = false
+    private var darkOnResume = false
+
+    fun powerPressed() {
+        when {
+            panelOff -> {
+                panel(true)
+                wake()
+            }
+            resumed -> {
+                main.removeCallbacks(idle)
+                panel(false)
+            }
+            else -> {
+                darkOnResume = true
+                host.open()
+            }
+        }
+    }
 
     fun applyPhoneScreen() {
         main.removeCallbacks(idle)
@@ -337,12 +364,16 @@ class DeskActivity :
 
     override fun onResume() {
         super.onResume()
+        resumed = true
         monitorChanged()
         shellChanged()
+        if (darkOnResume) panel(false)
+        darkOnResume = false
     }
 
     override fun onPause() {
         super.onPause()
+        resumed = false
         main.removeCallbacks(idle)
         main.removeCallbacks(lightUp)
         panel(true)

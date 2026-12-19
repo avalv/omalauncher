@@ -82,7 +82,7 @@
     <string name="desk_settings_natural">Treść podąża za palcami przy przewijaniu</string>
     <string name="desk_settings_phone">Telefon</string>
     <string name="desk_settings_phone_screen">Ekran telefonu przy otwartym pulpicie</string>
-    <string name="desk_settings_phone_note">Monitor działa także przy wygaszonym ekranie telefonu; przytrzymaj palec na touchpadzie, by go włączyć. Przycisk zasilania usypia cały telefon razem z monitorem.</string>
+    <string name="desk_settings_phone_note">Monitor działa także przy wygaszonym ekranie telefonu; przytrzymaj palec na touchpadzie, by go włączyć.</string>
     <string name="desk_phone_keep">Włączony</string>
     <string name="desk_phone_dim">Gaśnie po 30 s</string>
     <string name="desk_phone_off">Wygaszony</string>
@@ -121,6 +121,10 @@
     <string name="desk_shell_chip_starting">Okna: uruchamianie</string>
     <string name="desk_settings_dock_size">Rozmiar</string>
     <string name="desk_phone_dark">Ekran telefonu jest wygaszony. Przytrzymaj na nim palec, by go włączyć.</string>
+    <string name="desk_settings_power">Przycisk zasilania przy otwartym pulpicie</string>
+    <string name="desk_power_screen">Tylko ekran telefonu</string>
+    <string name="desk_power_usual">Jak zwykle</string>
+    <string name="desk_settings_power_note">„Tylko ekran telefonu” włącza i wygasza ten ekran i nic więcej. Telefon się wtedy nie blokuje, więc może go użyć każdy, kto go trzyma. Po odłączeniu monitora lub wyjściu z pulpitu przycisk działa jak zwykle.</string>
     <plurals name="desk_files_items">
         <item quantity="one">%1$d element</item>
         <item quantity="few">%1$d elementy</item>

@@ -82,7 +82,7 @@
     <string name="desk_settings_natural">Прокручування за пальцями</string>
     <string name="desk_settings_phone">Телефон</string>
     <string name="desk_settings_phone_screen">Екран телефона, поки відкрито стіл</string>
-    <string name="desk_settings_phone_note">Монітор працює і з вимкненим екраном телефона; щоб увімкнути його, потримайте палець на трекпаді. Кнопка живлення присипляє весь телефон разом із монітором.</string>
+    <string name="desk_settings_phone_note">Монітор працює і з вимкненим екраном телефона; щоб увімкнути його, потримайте палець на трекпаді.</string>
     <string name="desk_phone_keep">Увімкнений</string>
     <string name="desk_phone_dim">Гасне за 30 с</string>
     <string name="desk_phone_off">Вимкнений</string>
@@ -121,6 +121,10 @@
     <string name="desk_shell_chip_starting">Вікна: запуск</string>
     <string name="desk_settings_dock_size">Розмір</string>
     <string name="desk_phone_dark">Екран телефона вимкнено. Щоб увімкнути, потримайте на ньому палець.</string>
+    <string name="desk_settings_power">Кнопка живлення, коли відкрито стіл</string>
+    <string name="desk_power_screen">Лише екран телефона</string>
+    <string name="desk_power_usual">Як завжди</string>
+    <string name="desk_settings_power_note">«Лише екран телефона»: кнопка вимикає та вмикає екран, монітор працює далі. Телефон тим часом не блокується, ним може скористатися будь-хто, хто візьме його в руки. Після від’єднання монітора або виходу зі столу кнопка працює як завжди.</string>
     <plurals name="desk_files_items">
         <item quantity="one">%1$d об’єкт</item>
         <item quantity="few">%1$d об’єкти</item>

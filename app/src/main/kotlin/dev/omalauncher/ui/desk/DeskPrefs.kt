@@ -34,6 +34,18 @@ class DeskPrefs(context: Context) {
         get() = prefs.getString("phone_screen", PHONE_KEEP) ?: PHONE_KEEP
         set(value) = prefs.edit { putString("phone_screen", value) }
 
+    var powerKey: String
+        get() = prefs.getString("power_key", POWER_SCREEN) ?: POWER_SCREEN
+        set(value) = prefs.edit { putString("power_key", value) }
+
+    var powerHeld: Boolean
+        get() = prefs.getBoolean("power_held", false)
+        set(value) = prefs.edit(commit = true) { putBoolean("power_held", value) }
+
+    var powerBefore: String?
+        get() = prefs.getString("power_before", null)
+        set(value) = prefs.edit(commit = true) { putString("power_before", value) }
+
     var noScreensaver: Boolean
         get() = prefs.getBoolean("no_screensaver", true)
         set(value) = prefs.edit { putBoolean("no_screensaver", value) }
@@ -76,6 +88,8 @@ class DeskPrefs(context: Context) {
         const val PHONE_KEEP = "keep"
         const val PHONE_DIM = "dim"
         const val PHONE_OFF = "off"
+        const val POWER_SCREEN = "screen"
+        const val POWER_USUAL = "usual"
         const val WALLPAPER_THEME = "theme"
         val WALLPAPERS = listOf(WALLPAPER_THEME, "dusk", "ocean", "graphite", "forest")
         val DEFAULT_PINNED = listOf("b:files", "b:terminal", "a:com.android.chrome", "a:com.google.android.youtube", "a:org.telegram.messenger", "b:settings")

@@ -12,7 +12,21 @@ import android.view.Surface
 import androidx.annotation.WorkerThread
 
 class ShellLink {
-    val token = Binder()
+    var onPower: () -> Unit = {}
+
+    val token =
+        object : Binder() {
+            override fun onTransact(
+                code: Int,
+                data: Parcel,
+                reply: Parcel?,
+                flags: Int,
+            ): Boolean {
+                if (code != DeskProtocol.EVENT_POWER_PRESSED) return super.onTransact(code, data, reply, flags)
+                main.post { onPower() }
+                return true
+            }
+        }
     private val main = Handler(Looper.getMainLooper())
     private val listeners = ArrayList<() -> Unit>()
 
@@ -143,6 +157,18 @@ class ShellLink {
 
     @WorkerThread
     fun panel(on: Boolean) = call(DeskProtocol.PANEL, false, { it.writeInt(if (on) 1 else 0) }) { it.readInt() == 1 } == true
+
+    @WorkerThread
+    fun powerKey(
+        hold: Boolean,
+        before: String?,
+    ) = call(DeskProtocol.POWER_KEY, false, {
+        it.writeInt(if (hold) 1 else 0)
+        it.writeString(before)
+    }) { it.readInt() == 1 } == true
+
+    @WorkerThread
+    fun sleep() = call(DeskProtocol.SLEEP, false, { }) { it.readInt() == 1 } == true
 
     class Tasks(
         val count: Int,

@@ -82,7 +82,7 @@
     <string name="desk_settings_natural">Obsah se při posouvání řídí prsty</string>
     <string name="desk_settings_phone">Telefon</string>
     <string name="desk_settings_phone_screen">Obrazovka telefonu při otevřené ploše</string>
-    <string name="desk_settings_phone_note">Monitor funguje i se zhasnutou obrazovkou telefonu; podržením prstu na touchpadu ji rozsvítíte. Vypínač uspí celý telefon včetně monitoru.</string>
+    <string name="desk_settings_phone_note">Monitor funguje i se zhasnutou obrazovkou telefonu; podržením prstu na touchpadu ji rozsvítíte.</string>
     <string name="desk_phone_keep">Zapnutá</string>
     <string name="desk_phone_dim">Zhasne po 30 s</string>
     <string name="desk_phone_off">Zhasnutá</string>
@@ -121,6 +121,10 @@
     <string name="desk_shell_chip_starting">Okna: spouštění</string>
     <string name="desk_settings_dock_size">Velikost</string>
     <string name="desk_phone_dark">Obrazovka telefonu je zhasnutá. Podržením prstu ji znovu rozsvítíte.</string>
+    <string name="desk_settings_power">Vypínač při otevřené ploše</string>
+    <string name="desk_power_screen">Jen obrazovka telefonu</string>
+    <string name="desk_power_usual">Jako obvykle</string>
+    <string name="desk_settings_power_note">„Jen obrazovka telefonu“ zapíná a zhasíná jen tuto obrazovku. Telefon se přitom nezamyká, takže ho může použít každý, kdo ho drží. Po odpojení monitoru nebo opuštění plochy funguje vypínač jako obvykle.</string>
     <plurals name="desk_files_items">
         <item quantity="one">%1$d položka</item>
         <item quantity="few">%1$d položky</item>

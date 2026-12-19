@@ -43,6 +43,10 @@ object DeskShell {
 
     @Volatile private var panelOff = false
     private var panelToken: IBinder? = null
+
+    @Volatile private var powerHeld = false
+    private var powerBefore: String? = null
+    private var powerWatched = false
     private var mediaStrategy: Any? = null
 
     private fun log(text: String) = println("${SystemClock.uptimeMillis()} $text")
@@ -184,6 +188,18 @@ object DeskShell {
             DeskProtocol.KEY -> {
                 val id = data.readInt()
                 send(KeyEvent.CREATOR.createFromParcel(data), id)
+            }
+            DeskProtocol.POWER_KEY -> {
+                val hold = data.readInt() == 1
+                val before = data.readString()
+                if (hold) holdPower(before) else releasePower()
+                reply?.writeInt(1)
+            }
+            DeskProtocol.SLEEP -> {
+                if (panelOff) panel(true)
+                run("input", "keyevent", "KEYCODE_SLEEP")
+                log("sleep")
+                reply?.writeInt(1)
             }
             DeskProtocol.PING -> reply?.writeInt(android.os.Process.myPid())
             DeskProtocol.EXIT -> {
@@ -364,7 +380,56 @@ object DeskShell {
         log("panel ${if (on) "on" else "off"}")
     }
 
+    @Synchronized
+    private fun holdPower(before: String?) {
+        powerBefore = before
+        powerHeld = true
+        run("settings", "put", "global", DeskProtocol.POWER_SETTING, "0")
+        if (!powerWatched) {
+            powerWatched = true
+            val devices = PowerKey.devices(run("getevent", "-lp"))
+            val key = PowerKey(SystemClock::uptimeMillis, ::powerPressed)
+            for (path in devices) Thread { watchKeys(path, key) }.apply { isDaemon = true }.start()
+            log("power key on $devices")
+        }
+        log("power held, was $before")
+    }
+
+    @Synchronized
+    private fun releasePower() {
+        if (!powerHeld) return
+        powerHeld = false
+        val before = powerBefore
+        if (before == null) run("settings", "delete", "global", DeskProtocol.POWER_SETTING) else run("settings", "put", "global", DeskProtocol.POWER_SETTING, before)
+        log("power released to $before")
+    }
+
+    private fun watchKeys(
+        path: String,
+        key: PowerKey,
+    ) {
+        runCatching {
+            java.io.DataInputStream(java.io.FileInputStream(path)).use { input ->
+                val event = ByteArray(PowerKey.EVENT_BYTES)
+                while (true) {
+                    input.readFully(event)
+                    key.event(event)
+                }
+            }
+        }.onFailure { log("keys $path: $it") }
+    }
+
+    private fun powerPressed() {
+        if (!powerHeld) return
+        log("power pressed")
+        val target = app ?: return
+        val data = Parcel.obtain()
+        runCatching { target.transact(DeskProtocol.EVENT_POWER_PRESSED, data, null, IBinder.FLAG_ONEWAY) }
+        data.recycle()
+    }
+
     private fun cleanUp() {
+        releasePower()
         val all = synchronized(virtual) { virtual.values.toList().also { virtual.clear() } }
         all.forEach { it.release() }
         if (panelOff) runCatching { panel(true) }

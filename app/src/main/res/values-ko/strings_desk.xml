@@ -82,7 +82,7 @@
     <string name="desk_settings_natural">스크롤할 때 콘텐츠가 손가락을 따라감</string>
     <string name="desk_settings_phone">휴대전화</string>
     <string name="desk_settings_phone_screen">데스크를 연 동안 휴대전화 화면</string>
-    <string name="desk_settings_phone_note">휴대전화 화면이 꺼져도 모니터는 계속 작동합니다. 터치패드를 길게 누르면 켜집니다. 전원 버튼은 모니터를 포함해 휴대전화 전체를 절전 모드로 만듭니다.</string>
+    <string name="desk_settings_phone_note">휴대전화 화면이 꺼져도 모니터는 계속 작동합니다. 터치패드를 길게 누르면 켜집니다.</string>
     <string name="desk_phone_keep">켜짐</string>
     <string name="desk_phone_dim">30초 후 꺼짐</string>
     <string name="desk_phone_off">꺼짐</string>
@@ -121,6 +121,10 @@
     <string name="desk_shell_chip_starting">창: 시작 중</string>
     <string name="desk_settings_dock_size">크기</string>
     <string name="desk_phone_dark">휴대전화 화면이 꺼졌습니다. 화면을 길게 누르면 다시 켜집니다.</string>
+    <string name="desk_settings_power">데스크를 연 동안 전원 버튼</string>
+    <string name="desk_power_screen">휴대전화 화면만</string>
+    <string name="desk_power_usual">평소대로</string>
+    <string name="desk_settings_power_note">‘휴대전화 화면만’은 그 화면만 켜고 끕니다. 그동안 휴대전화가 잠기지 않으므로 들고 있는 사람은 누구나 사용할 수 있습니다. 모니터를 분리하거나 데스크를 나가면 버튼이 평소대로 작동합니다.</string>
     <plurals name="desk_files_items">
         <item quantity="other">항목 %1$d개</item>
     </plurals>

@@ -22,7 +22,12 @@ object DeskProtocol {
     const val LIST = 19
     const val FILE_OP = 20
     const val MEDIA_URI = 21
-    const val LAST = MEDIA_URI
+    const val POWER_KEY = 22
+    const val SLEEP = 23
+    const val LAST = SLEEP
+
+    const val EVENT_POWER_PRESSED = 1
+    const val POWER_SETTING = "power_button_short_press"
 
     const val OP_DELETE = 1
     const val OP_RENAME = 2
