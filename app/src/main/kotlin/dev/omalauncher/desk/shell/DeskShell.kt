@@ -158,7 +158,11 @@ object DeskShell {
             }
             DeskProtocol.RESIZE -> {
                 val id = data.readInt()
-                display(id)?.resize(data.readInt(), data.readInt(), data.readInt())
+                val width = data.readInt()
+                val height = data.readInt()
+                val dpi = data.readInt()
+                display(id)?.resize(width, height, dpi)
+                log("resize $id ${width}x$height $dpi")
             }
             DeskProtocol.RELEASE -> {
                 val id = data.readInt()

@@ -73,6 +73,11 @@ class AndroidContent(
 
     override fun raised() = attachSurface()
 
+    override fun resizing(active: Boolean) {
+        val holder = surface?.holder ?: return
+        if (active && width > 0) holder.setFixedSize(width, height) else holder.setSizeFromLayout()
+    }
+
     override fun surfaceCreated(holder: SurfaceHolder) {
         if (display >= 0 && !closed) shell.surface(display, holder.surface)
     }

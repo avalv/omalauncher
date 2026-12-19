@@ -217,6 +217,7 @@ class DeskWindow(
     }
 
     private var resizeEdge = 0
+    private var resizing = false
     private var startRaw = floatArrayOf(0f, 0f)
     private var startBounds = Rect()
 
@@ -240,9 +241,19 @@ class DeskWindow(
                 val dx = (e.rawX - startRaw[0]).toInt()
                 val dy = (e.rawY - startRaw[1]).toInt()
                 restore = null
+                if (!resizing) {
+                    resizing = true
+                    content.resizing(true)
+                }
                 place(DeskLayout.resize(startBounds, resizeEdge, dx, dy, style.dp(360), style.dp(240), screen.workArea()))
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> resizeEdge = 0
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                resizeEdge = 0
+                if (resizing) {
+                    resizing = false
+                    content.resizing(false)
+                }
+            }
         }
         return true
     }

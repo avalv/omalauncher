@@ -74,6 +74,11 @@ class LinuxContent(
 
     override fun raised() = attachSurface()
 
+    override fun resizing(active: Boolean) {
+        val view = surface ?: return
+        if (active && view.width > 0) view.holder.setFixedSize(view.width, view.height) else view.holder.setSizeFromLayout()
+    }
+
     private fun hit(e: MotionEvent) = toplevel.renderer?.hitTest(e.x, e.y)
 
     private fun pointer(e: MotionEvent) {
